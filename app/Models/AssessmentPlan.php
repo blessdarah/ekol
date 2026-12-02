@@ -144,12 +144,34 @@ class AssessmentPlan extends Model
     }
 
     /**
+     * Whether results are settled: marks are closed or published, so
+     * the sheets and their coefficients must not change any more.
+     */
+    public function isFrozen(): bool
+    {
+        return in_array($this->state, static::frozenStates(), true);
+    }
+
+    /**
+     * @return list<AssessmentState>
+     */
+    public static function frozenStates(): array
+    {
+        return [AssessmentState::MarksClosed, AssessmentState::Published];
+    }
+
+    /**
      * Give every class in the plan's levels its assessment and one
      * mark sheet per subject it takes, each with the coefficient of the
-     * day. Safe to run again: it only adds what is missing.
+     * day. Safe to run again: it only adds what is missing. A closed
+     * or published plan is left exactly as it is.
      */
     public function sync(): void
     {
+        if ($this->isFrozen()) {
+            return;
+        }
+
         $term = Term::whereKey($this->term_id)->firstOrFail();
         $classes = SchoolClass::where('school_id', $this->school_id)
             ->where('academic_year_id', $term->academic_year_id)
@@ -190,7 +212,13 @@ class AssessmentPlan extends Model
 
                 $sheet = AssessmentSubject::firstOrCreate(
                     ['assessment_id' => $assessment->id, 'subject_id' => $lesson->subject_id],
-                    ['coefficient_id' => $coefficient->id, 'max_score' => static::OUT_OF, 'examiner_id' => $lesson->staff_id],
+                    [
+                        'coefficient_id' => $coefficient->id,
+                        'sequence_coeff' => $coefficient->sequence_coeff,
+                        'exam_coeff' => $coefficient->exam_coeff,
+                        'max_score' => static::OUT_OF,
+                        'examiner_id' => $lesson->staff_id,
+                    ],
                 );
 
                 if ($sheet->submitted_at === null && $sheet->examiner_id !== $lesson->staff_id) {
@@ -209,14 +237,15 @@ class AssessmentPlan extends Model
     public function sheets(): Collection
     {
         return AssessmentSubject::whereIn('assessment_id', $this->assessments()->select('id'))
-            ->with(['assessment.schoolClass.formMaster:id,full_name', 'subject:id,name', 'coefficient', 'examiner:id,full_name,initials,phone'])
+            ->with(['assessment.schoolClass.formMaster:id,full_name', 'subject:id,name', 'examiner:id,full_name,initials,phone'])
             ->withCount(['marks as entered_count' => fn ($query) => $query->where(fn ($inner) => $inner->whereNotNull('score')->orWhere('is_absent', true))])
             ->get();
     }
 
     /**
      * Each student of a class with their average in this assessment:
-     * the marks weighted by subject coefficient, out of 20. A student
+     * the marks weighted by the coefficient frozen on each sheet, out
+     * of 20. A student
      * marked absent in a subject is left out of that subject; one with
      * a mark still missing has an average so far but is not complete.
      *
@@ -226,7 +255,7 @@ class AssessmentPlan extends Model
     {
         $assessment = $this->assessments()->where('school_class_id', $class->id)->first();
         $sheets = $assessment
-            ? AssessmentSubject::where('assessment_id', $assessment->id)->with(['subject:id,name', 'coefficient', 'marks'])->get()
+            ? AssessmentSubject::where('assessment_id', $assessment->id)->with(['subject:id,name', 'marks'])->get()
                 ->sortBy(fn (AssessmentSubject $sheet) => $sheet->subject?->name)->values()
             : new Collection;
         $students = Enrolment::where('school_class_id', $class->id)
@@ -248,9 +277,7 @@ class AssessmentPlan extends Model
 
             foreach ($sheets as $sheet) {
                 $mark = $sheet->marks->firstWhere('student_id', $student->id);
-                $coefficient = (float) ($this->kind === AssessmentKind::Exam
-                    ? $sheet->coefficient?->exam_coeff
-                    : $sheet->coefficient?->sequence_coeff);
+                $coefficient = $sheet->weightFor($this->kind);
                 $name = (string) $sheet->subject?->name;
                 $score = $mark && ! $mark->is_absent && $mark->score !== null
                     ? round((float) $mark->score / max(1.0, (float) $sheet->max_score) * static::OUT_OF, 2)

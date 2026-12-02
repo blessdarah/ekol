@@ -27,7 +27,7 @@ class CorrectionController extends Controller
         $year = $this->schoolContext->year();
         $show = $request->query('show') === 'decided' ? 'decided' : 'pending';
         $all = MarkCorrection::where('school_id', $school->id)
-            ->with(['mark.student:id,full_name', 'mark.assessmentSubject.subject:id,name', 'mark.assessmentSubject.assessment.plan', 'mark.assessmentSubject.assessment.schoolClass:id,name', 'mark.assessmentSubject.coefficient', 'requester:id,full_name', 'decider:id,full_name'])
+            ->with(['mark.student:id,full_name', 'mark.assessmentSubject.subject:id,name', 'mark.assessmentSubject.assessment.plan', 'mark.assessmentSubject.assessment.schoolClass:id,name', 'requester:id,full_name', 'decider:id,full_name'])
             ->latest()
             ->get();
         $listed = $all->filter(fn (MarkCorrection $correction) => ($correction->status === 'pending') === ($show === 'pending'))->values();
@@ -144,7 +144,7 @@ class CorrectionController extends Controller
             'subject' => $sheet?->subject?->name,
             'class' => $class?->name,
             'plan' => $plan?->name,
-            'coefficient' => (float) $sheet?->coefficient?->sequence_coeff,
+            'coefficient' => $sheet && $plan ? $sheet->weightFor($plan->kind) : 0.0,
             'old' => $correction->old_score !== null ? (float) $correction->old_score : null,
             'new' => (float) $correction->new_score,
             'reason' => $correction->reason,
