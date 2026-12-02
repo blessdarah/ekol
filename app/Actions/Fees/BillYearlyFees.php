@@ -10,6 +10,7 @@ use App\Models\FeePlan;
 use App\Models\Invoice;
 use App\Models\Level;
 use App\Models\School;
+use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -69,11 +70,16 @@ class BillYearlyFees
         }
 
         DB::transaction(function () use ($school, $year, $enrolment) {
-            $term = Term::where('school_id', $school->id)->where('academic_year_id', $year->id)->orderBy('sequence')->first();
-            $plan = $this->plans($school, $year)->where('level_id', $enrolment->level_id)->first();
-            $student = $enrolment->student;
+            $student = Student::where('school_id', $school->id)->whereKey($enrolment->student_id)->lockForUpdate()->first();
+            $terms = Term::where('school_id', $school->id)->where('academic_year_id', $year->id)->orderBy('sequence')->get();
+            $term = $terms->first();
+            $level = $enrolment->level_id ?? $enrolment->loadMissing('schoolClass')->schoolClass?->level_id;
+            $plan = $level === null ? null : $this->plans($school, $year)->where('level_id', $level)->first();
 
-            if (! $term || ! $plan || ! $student || Invoice::where('student_id', $student->id)->where('term_id', $term->id)->exists()) {
+            if (! $term || ! $plan || ! $student) {
+                return;
+            }
+            if (Invoice::where('student_id', $student->id)->whereIn('term_id', $terms->modelKeys())->exists()) {
                 return;
             }
 
