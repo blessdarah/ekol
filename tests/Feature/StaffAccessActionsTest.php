@@ -104,6 +104,23 @@ test('saving access refuses roles that cannot be handed out', function () {
         ->and(AuditEvent::count())->toBe(0);
 });
 
+test('the last principal or administrator cannot be demoted', function () {
+    $world = staffAccessWorld();
+    $world['member']->update(['role' => UserRole::Principal]);
+
+    app(SaveStaffAccess::class)->handle($world['school'], $world['actor'], null, staffAccessData($world['actor'], [
+        'role' => 'teacher', 'create_now' => false,
+    ]));
+
+    expect(fn () => app(SaveStaffAccess::class)->handle($world['school'], $world['member'], null, staffAccessData($world['member'], [
+        'role' => 'teacher', 'email' => 'p@example.com', 'phone' => '+237677214999', 'create_now' => false,
+    ])))->toThrow(fn (ValidationException $exception) => expect($exception->errors())->toHaveKey('role'));
+
+    expect($world['actor']->fresh()->role)->toBe(UserRole::Teacher)
+        ->and($world['member']->fresh()->role)->toBe(UserRole::Principal)
+        ->and(AuditEvent::count())->toBe(1);
+});
+
 test('a reminder replaces the previous link and restarts the seven days', function () {
     Mail::fake();
     $world = staffAccessWorld();
