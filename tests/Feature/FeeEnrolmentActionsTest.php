@@ -84,15 +84,68 @@ it('bills the selected term once per year when billing enrolled students without
     );
 });
 
-it('bills the first term once for placement even when a later term already has an invoice', function () {
+it('does not bill enrolled students a placement billed after the bulk run started', function () {
+    $world = feeActionWorld();
+    $placed = false;
+    FeePlan::retrieved(function () use ($world, &$placed): void {
+        if (! $placed) {
+            $placed = true;
+            $world['plan']->billTo($world['student'], $world['terms'][1]);
+        }
+    });
+
+    $billed = app(BillYearlyFees::class)->billEnrolled($world['school'], $world['year'], $world['terms'][2], null);
+
+    expect($billed)->toBe(0);
+    $this->assertDatabaseCount('invoices', 1);
+    $this->assertDatabaseMissing('invoices', ['student_id' => $world['student']->id, 'term_id' => $world['terms'][2]->id]);
+});
+
+it('does not bill a placement when another term of the year already has an invoice', function () {
     $world = feeActionWorld();
     $world['plan']->billTo($world['student'], $world['terms'][2]);
     $billing = app(BillYearlyFees::class);
 
     $billing->billPlacement($world['school'], $world['year'], $world['enrolment']);
+
+    $this->assertDatabaseCount('invoices', 1);
+    $this->assertDatabaseMissing('invoices', ['student_id' => $world['student']->id, 'term_id' => $world['terms'][1]->id]);
+});
+
+it('bills the first term once for a placement with no invoice this year', function () {
+    $world = feeActionWorld();
+    $billing = app(BillYearlyFees::class);
+
+    $billing->billPlacement($world['school'], $world['year'], $world['enrolment']);
     $billing->billPlacement($world['school'], $world['year'], $world['enrolment']);
 
-    $this->assertDatabaseCount('invoices', 2);
+    $this->assertDatabaseCount('invoices', 1);
+    $this->assertDatabaseHas('invoices', ['student_id' => $world['student']->id, 'term_id' => $world['terms'][1]->id, 'amount_due' => '10000.00']);
+});
+
+it('does not bill again when a student billed in a later term is re-placed after confirmation', function () {
+    $world = feeActionWorld();
+    app(BillYearlyFees::class)->billEnrolled($world['school'], $world['year'], $world['terms'][2], null);
+    $world['year']->update(['enrolment_confirmed_at' => now()]);
+    $other = SchoolClass::create([
+        'school_id' => $world['school']->id, 'academic_year_id' => $world['year']->id,
+        'level_id' => $world['level']->id, 'name' => 'Form 1B', 'capacity' => 40,
+    ]);
+    $world['enrolment']->update(['school_class_id' => null]);
+
+    app(PlaceStudents::class)->inClass($world['school'], $world['year'], $other->id, [$world['enrolment']->id], null);
+
+    expect($world['enrolment']->fresh()->school_class_id)->toBe($other->id);
+    $this->assertDatabaseCount('invoices', 1);
+    $this->assertDatabaseHas('invoices', ['student_id' => $world['student']->id, 'term_id' => $world['terms'][2]->id]);
+});
+
+it('bills a placement whose level comes only from its class', function () {
+    $world = feeActionWorld();
+    $world['enrolment']->update(['level_id' => null]);
+
+    app(BillYearlyFees::class)->billPlacement($world['school'], $world['year'], $world['enrolment']->fresh());
+
     $this->assertDatabaseHas('invoices', ['student_id' => $world['student']->id, 'term_id' => $world['terms'][1]->id, 'amount_due' => '10000.00']);
 });
 
