@@ -3446,5 +3446,7 @@
     "Unconfirmed": "Non confirmé",
     "No answer yet, still checking": "Pas encore de réponse, vérification en cours",
     "Overpaid by :amount, to refund": "Trop-perçu de :amount, à rembourser",
-    "The operator has not confirmed this payment yet. It is checked again automatically.": "L’opérateur n’a pas encore confirmé ce paiement. Il est revérifié automatiquement."
+    "The operator has not confirmed this payment yet. It is checked again automatically.": "L’opérateur n’a pas encore confirmé ce paiement. Il est revérifié automatiquement.",
+    "You cannot change your own role. Ask another administrator.": "Vous ne pouvez pas modifier votre propre rôle. Demandez à un autre administrateur.",
+    "The school needs at least one principal or administrator. Give the role to someone else first.": "L’établissement doit garder au moins un chef d’établissement ou un administrateur. Confiez d’abord ce rôle à quelqu’un d’autre."
 }
