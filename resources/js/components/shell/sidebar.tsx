@@ -299,10 +299,7 @@ export default function Sidebar({
                     ? {
                           ...link,
                           href: link.fallback.href,
-                          activePaths: [
-                              link.href,
-                              ...(link.activePaths ?? []),
-                          ],
+                          activePaths: [link.href, ...(link.activePaths ?? [])],
                       }
                     : link,
             ),
