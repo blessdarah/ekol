@@ -2,6 +2,7 @@
 
 use App\Enums\AcademicYearStatus;
 use App\Enums\RoomKind;
+use App\Enums\SchemeStatus;
 use App\Enums\SchoolCycle;
 use App\Enums\SubjectDomain;
 use App\Enums\UserRole;
@@ -10,11 +11,13 @@ use App\Models\ClassSubject;
 use App\Models\Enrolment;
 use App\Models\Level;
 use App\Models\Room;
+use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Series;
 use App\Models\Student;
 use App\Models\Subject;
+use App\Models\Term;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -222,6 +225,34 @@ test('a class with students cannot be removed, an empty one can', function () {
 
     expect(SchoolClass::whereKey($busy->id)->exists())->toBeTrue()
         ->and(SchoolClass::withTrashed()->whereKey($empty->id)->exists())->toBeFalse();
+});
+
+test('a class with schemes of work cannot be removed', function () {
+    $school = structureSchool();
+    $admin = structureAdmin($school);
+    $year = structureYear($school);
+    $level = structureLevel($school);
+    $class = structureClass($school, $year, $level);
+    $subject = structureSubject($school, 'MATH', 'Mathematics');
+    $classSubject = ClassSubject::create([
+        'school_id' => $school->id, 'school_class_id' => $class->id,
+        'subject_id' => $subject->id, 'weekly_periods' => 4,
+    ]);
+    $term = Term::create([
+        'school_id' => $school->id, 'academic_year_id' => $year->id, 'label' => 'Term 1', 'sequence' => 1,
+        'starts_on' => '2025-09-01', 'ends_on' => '2025-12-12', 'week_count' => 15,
+    ]);
+    $scheme = Scheme::create([
+        'school_id' => $school->id, 'term_id' => $term->id,
+        'class_subject_id' => $classSubject->id, 'status' => SchemeStatus::Draft,
+    ]);
+
+    $this->actingAs($admin)
+        ->delete("http://structa.ekol.test/classes/classes/{$class->id}")
+        ->assertSessionHasErrors(['class' => 'Form 4 A has schemes of work. A class with schemes cannot be removed.']);
+
+    expect(SchoolClass::whereKey($class->id)->exists())->toBeTrue()
+        ->and(Scheme::whereKey($scheme->id)->exists())->toBeTrue();
 });
 
 test('the levels page lists classes with student counts and series ranges', function () {

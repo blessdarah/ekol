@@ -8,6 +8,7 @@ use App\Models\DemoRequest;
 use App\Models\Enrolment;
 use App\Models\FeePlan;
 use App\Models\Invoice;
+use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolVisit;
 use App\Models\Student;
@@ -38,6 +39,7 @@ class ExpirePlatformAccess extends Command
                 Enrolment::whereIn('student_id', Student::withTrashed()->where('school_id', $school->id)->select('id'))->delete();
                 Application::where('school_id', $school->id)->delete();
                 FeePlan::where('school_id', $school->id)->delete();
+                Scheme::where('school_id', $school->id)->delete();
                 $school->forceDelete();
             });
         });

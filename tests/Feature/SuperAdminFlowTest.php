@@ -1,16 +1,20 @@
 <?php
 
+use App\Enums\SchemeStatus;
 use App\Enums\SchoolCycle;
 use App\Enums\UserRole;
 use App\Models\AuditEvent;
+use App\Models\ClassSubject;
 use App\Models\DemoRequest;
 use App\Models\DemoSchoolBuilder;
 use App\Models\Invoice;
 use App\Models\Mark;
 use App\Models\MobilePayment;
+use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolVisit;
 use App\Models\Student;
+use App\Models\Term;
 use App\Models\User;
 use App\Notifications\PlatformSignInCode;
 use BlessDarah\PhpCampay\Campay;
@@ -287,6 +291,12 @@ test('demo extension is limited to once and expired demos close and are deleted 
     $admin = platformAdmin();
     $demo = platformDemo();
     $school = app(DemoSchoolBuilder::class)->create($demo);
+    Scheme::create([
+        'school_id' => $school->id,
+        'term_id' => Term::where('school_id', $school->id)->value('id'),
+        'class_subject_id' => ClassSubject::where('school_id', $school->id)->value('id'),
+        'status' => SchemeStatus::Draft,
+    ]);
     $base = 'http://admin.ekol.test/platform/demos/'.$demo->id;
     $this->actingAs($admin, 'platform')->post($base, ['action' => 'extend'])->assertSessionHasNoErrors();
     expect($school->fresh()->demo_expires_at->toDateString())->toBe(now()->addDays(21)->toDateString());
@@ -299,5 +309,6 @@ test('demo extension is limited to once and expired demos close and are deleted 
     $this->artisan('platform:expire')->assertSuccessful();
     expect(School::withTrashed()->find($school->id))->toBeNull();
     expect(Student::withTrashed()->where('school_id', $school->id)->count())->toBe(0);
+    expect(Scheme::withoutGlobalScopes()->where('school_id', $school->id)->count())->toBe(0);
     expect($demo->fresh()->demo_school_id)->toBeNull();
 });
