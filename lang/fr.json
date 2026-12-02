@@ -766,6 +766,7 @@
     "Enrolment for :label is already confirmed.": "Les inscriptions de :label sont déjà confirmées.",
     "Enrolment is confirmed": "Les inscriptions sont confirmées",
     "Enrolment is confirmed, so a class can no longer be emptied.": "Les inscriptions sont confirmées ; une classe ne peut donc plus être vidée.",
+    "Enrolment is confirmed, so re-enrolment decisions can no longer change.": "Les inscriptions sont confirmées ; les décisions de réinscription ne peuvent donc plus changer.",
     "Enrolment needs a planned academic year. Add next year in School Setup first.": "Les inscriptions exigent une année scolaire prévue. Ajoutez d’abord l’année prochaine dans Paramètres de l’établissement.",
     "Enrolment prepares the academic year after": "Les inscriptions préparent l’année scolaire qui suit",
     "Enrolment steps": "Étapes des inscriptions",
