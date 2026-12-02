@@ -23,7 +23,7 @@ interface StatusProps {
     issuer: Issuer;
     payment: {
         id: string;
-        state: 'waiting' | 'late' | 'paid' | 'failed';
+        state: 'waiting' | 'late' | 'unconfirmed' | 'paid' | 'failed';
         amount: number;
         phone: string;
         operator: string | null;
@@ -98,7 +98,7 @@ export default function PaymentStatus({
     return (
         <PayShell issuer={issuer}>
             <Head
-                title={`${t(pending ? 'Approve on your phone' : payment.state === 'paid' ? 'Payment received' : 'Payment not completed')} — ${issuer.name}`}
+                title={`${t(pending ? 'Approve on your phone' : payment.state === 'paid' ? 'Payment received' : payment.state === 'unconfirmed' ? 'Waiting for your operator' : 'Payment not completed')} — ${issuer.name}`}
             />
             {pending && <Waiting payment={payment} left={left} />}
             {payment.state === 'paid' && (
@@ -196,36 +196,64 @@ export default function PaymentStatus({
                     </Link>
                 </>
             )}
+            {payment.state === 'unconfirmed' && (
+                <div className="flex flex-col items-center gap-3 pt-2 text-center">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-warning-tint">
+                        <svg
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            className="text-warning-text"
+                        >
+                            <circle cx="12" cy="12" r="8.5" />
+                            <path d="M12 7.5V12l3 2" />
+                        </svg>
+                    </span>
+                    <PayHeading title={t('Waiting for your operator')} />
+                    <p className="text-[15px] text-text-muted">
+                        {t(
+                            'Your operator has not confirmed this payment yet. If you approved it, it will be added to your child’s account by itself, so do not pay again. If you did not approve it, you can send a new request.',
+                        )}
+                    </p>
+                </div>
+            )}
             {payment.state === 'failed' && (
+                <div className="flex flex-col items-center gap-3 pt-2 text-center">
+                    <span className="flex h-14 w-14 items-center justify-center rounded-full bg-danger-tint">
+                        <svg
+                            width="24"
+                            height="24"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            className="text-danger"
+                        >
+                            <path d="M7 7l10 10M17 7L7 17" />
+                        </svg>
+                    </span>
+                    <PayHeading
+                        title={t(
+                            REASONS[payment.reason ?? '']?.title ??
+                                'Payment not completed',
+                        )}
+                    />
+                    <p className="text-[15px] text-text-muted">
+                        {t(
+                            REASONS[payment.reason ?? '']?.body ??
+                                'No money left your account.',
+                        )}
+                    </p>
+                </div>
+            )}
+            {(payment.state === 'failed' ||
+                payment.state === 'unconfirmed') && (
                 <>
-                    <div className="flex flex-col items-center gap-3 pt-2 text-center">
-                        <span className="flex h-14 w-14 items-center justify-center rounded-full bg-danger-tint">
-                            <svg
-                                width="24"
-                                height="24"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2.5"
-                                strokeLinecap="round"
-                                className="text-danger"
-                            >
-                                <path d="M7 7l10 10M17 7L7 17" />
-                            </svg>
-                        </span>
-                        <PayHeading
-                            title={t(
-                                REASONS[payment.reason ?? '']?.title ??
-                                    'Payment not completed',
-                            )}
-                        />
-                        <p className="text-[15px] text-text-muted">
-                            {t(
-                                REASONS[payment.reason ?? '']?.body ??
-                                    'No money left your account.',
-                            )}
-                        </p>
-                    </div>
                     {student && (
                         <ChildSummary
                             student={student}
@@ -243,7 +271,11 @@ export default function PaymentStatus({
                                 disabled={processing}
                                 className={payButtonClass}
                             >
-                                {t('Try again')}
+                                {t(
+                                    payment.state === 'unconfirmed'
+                                        ? 'Send a new request'
+                                        : 'Try again',
+                                )}
                             </button>
                         )}
                     </Form>
