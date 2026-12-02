@@ -32,6 +32,7 @@ class DecideReEnrolment
         }
 
         DB::transaction(function () use ($actor, $school, $next, $enrolment, $decision, $successors) {
+            $this->lockOpenYear($school, $next, 'decision');
             $this->applyDecision($enrolment, $decision, $next, $successors);
             AuditEvent::record($school, $actor, 'enrolment', $enrolment->id, 'decided', [
                 'decision' => $decision?->value,
@@ -54,6 +55,8 @@ class DecideReEnrolment
             ->filter(fn (Enrolment $enrolment) => isset($successors[(string) $enrolment->schoolClass?->level_id]));
 
         DB::transaction(function () use ($actor, $school, $next, $undecided, $successors, $classId) {
+            $this->lockOpenYear($school, $next, 'class_id');
+
             foreach ($undecided as $enrolment) {
                 $this->applyDecision($enrolment, EnrolmentDecision::Promote, $next, $successors);
             }
@@ -111,6 +114,22 @@ class DecideReEnrolment
                 'level_id' => $target,
                 'school_class_id' => null,
                 'status' => EnrolmentStatus::Admitted,
+            ]);
+        }
+    }
+
+    /**
+     * Lock the coming year's row, the same row ConfirmEnrolment locks, so
+     * a decision racing a confirmation waits for it, then refuse once
+     * enrolment is confirmed: by then students are enrolled and billed.
+     */
+    private function lockOpenYear(School $school, AcademicYear $next, string $field): void
+    {
+        $locked = AcademicYear::where('school_id', $school->id)->whereKey($next->id)->lockForUpdate()->firstOrFail();
+
+        if ($locked->enrolment_confirmed_at !== null) {
+            throw ValidationException::withMessages([
+                $field => __('Enrolment is confirmed, so re-enrolment decisions can no longer change.'),
             ]);
         }
     }

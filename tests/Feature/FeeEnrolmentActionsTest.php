@@ -19,6 +19,7 @@ use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Term;
+use Illuminate\Validation\ValidationException;
 
 /** @return array<string, mixed> */
 function feeActionWorld(): array
@@ -173,3 +174,95 @@ it('rejects a foreign school before an action writes outside request tenancy', f
     $this->assertDatabaseCount('invoices', 1);
     expect($world['enrolment']->fresh()->status)->toBe(EnrolmentStatus::Enrolled);
 })->with(['billing', 'payment', 'exemption', 'decision', 'placement', 'confirmation']);
+
+/**
+ * Promote the world's student into a following year, then confirm that year.
+ *
+ * @param  array<string, mixed>  $world
+ * @return array{next: AcademicYear, upper: Level, coming: Enrolment}
+ */
+function confirmedReEnrolmentWorld(array $world): array
+{
+    $next = AcademicYear::create([
+        'school_id' => $world['school']->id, 'label' => '2026/27', 'status' => AcademicYearStatus::Planned,
+        'starts_on' => '2026-09-01', 'ends_on' => '2027-07-31',
+    ]);
+    $upper = Level::create([
+        'school_id' => $world['school']->id, 'name' => 'Form 2', 'code' => 'F2', 'ordinal' => 2,
+        'cycle' => SchoolCycle::Secondary, 'subsystem' => 'anglophone', 'uses_series' => false,
+    ]);
+    app(DecideReEnrolment::class)->decide($world['school'], $world['year'], $next, $world['enrolment']->id, EnrolmentDecision::Promote, null);
+    $next->update(['enrolment_confirmed_at' => now()]);
+    $coming = Enrolment::where('academic_year_id', $next->id)->where('student_id', $world['student']->id)->firstOrFail();
+
+    return compact('next', 'upper', 'coming');
+}
+
+it('refuses a re-enrolment decision once enrolment is confirmed and changes nothing', function (string $workflow) {
+    $world = feeActionWorld();
+    $reEnrolment = confirmedReEnrolmentWorld($world);
+    $before = $workflow === 'class' ? null : EnrolmentDecision::Promote;
+    $world['enrolment']->update(['decision' => $before]);
+    $audits = AuditEvent::count();
+
+    $run = fn () => match ($workflow) {
+        'student' => app(DecideReEnrolment::class)->decide($world['school'], $world['year'], $reEnrolment['next'], $world['enrolment']->id, EnrolmentDecision::Leaving, null),
+        'class' => app(DecideReEnrolment::class)->promoteClass($world['school'], $world['year'], $reEnrolment['next'], $world['class']->id, null),
+    };
+
+    expect($run)->toThrow(ValidationException::class, 'Enrolment is confirmed, so re-enrolment decisions can no longer change.');
+    expect($world['enrolment']->fresh()->decision)->toBe($before);
+    expect($reEnrolment['coming']->fresh()?->level_id)->toBe($reEnrolment['upper']->id);
+    expect(AuditEvent::count())->toBe($audits);
+})->with(['student', 'class']);
+
+/**
+ * Seat a rival student in the world's class the moment the year row is
+ * read, as a registrar whose placement committed while this one waited.
+ *
+ * @param  array<string, mixed>  $world
+ */
+function takeLastSeatWhenYearIsRead(array $world): void
+{
+    $taken = false;
+    AcademicYear::retrieved(function () use ($world, &$taken): void {
+        if ($taken) {
+            return;
+        }
+        $taken = true;
+        $rival = Student::create([
+            'school_id' => $world['school']->id, 'admission_no' => 'ACT-25-0002', 'full_name' => 'Bih Clarisse',
+            'gender' => 'female', 'date_of_birth' => '2013-02-01', 'guardian_name' => 'Guardian',
+            'guardian_phone' => '+237670000002', 'admitted_on' => '2025-09-01',
+        ]);
+        Enrolment::create([
+            'student_id' => $rival->id, 'academic_year_id' => $world['year']->id,
+            'school_class_id' => $world['class']->id, 'level_id' => $world['level']->id, 'status' => EnrolmentStatus::Placed,
+        ]);
+    });
+}
+
+it('counts free seats under the lock so placing in a class cannot exceed its capacity', function () {
+    $world = feeActionWorld();
+    $world['class']->update(['capacity' => 1]);
+    $world['enrolment']->update(['school_class_id' => null, 'status' => EnrolmentStatus::Admitted]);
+    takeLastSeatWhenYearIsRead($world);
+
+    $place = fn () => app(PlaceStudents::class)->inClass($world['school'], $world['year'], $world['class']->id, [$world['enrolment']->id], null);
+
+    expect($place)->toThrow(ValidationException::class, 'Form 1A is full. Choose another class or add one.');
+    expect($world['enrolment']->fresh()->school_class_id)->toBeNull();
+});
+
+it('counts free seats under the lock so placing across a level cannot exceed capacity', function () {
+    $world = feeActionWorld();
+    $world['class']->update(['capacity' => 1]);
+    $world['enrolment']->update(['school_class_id' => null, 'status' => EnrolmentStatus::Admitted]);
+    takeLastSeatWhenYearIsRead($world);
+
+    app(PlaceStudents::class)->acrossLevel($world['school'], $world['year'], $world['level']->id, null);
+
+    expect($world['enrolment']->fresh()->school_class_id)->toBeNull();
+    expect(Enrolment::where('school_class_id', $world['class']->id)->count())->toBe(1);
+    $this->assertDatabaseHas('audit_events', ['action' => 'students_placed', 'entity_id' => $world['level']->id, 'diff->students' => 0]);
+});

@@ -71,6 +71,7 @@ function ReEnrolment({
     const tally = (decision: Decision) =>
         students.filter((student) => student.decision === decision).length;
     const others = levels.filter((option) => option.id !== level?.id);
+    const locked = enrolment.confirmed;
 
     function choose(id: string, current: Decision | null, decision: Decision) {
         router.post(
@@ -119,14 +120,18 @@ function ReEnrolment({
                                 {t('Decide each student by hand for now')}
                             </p>
                             <p className="text-[13px] leading-4 text-text-muted">
-                                {t(
-                                    'Annual averages will suggest promote or repeat once marks are entered. Any decision can be changed until enrolment is confirmed.',
-                                )}
+                                {locked
+                                    ? t(
+                                          'Enrolment is confirmed, so re-enrolment decisions can no longer change.',
+                                      )
+                                    : t(
+                                          'Annual averages will suggest promote or repeat once marks are entered. Any decision can be changed until enrolment is confirmed.',
+                                      )}
                             </p>
                         </div>
                         <button
                             type="button"
-                            disabled={undecided === 0}
+                            disabled={locked || undecided === 0}
                             onClick={() =>
                                 router.post(
                                     promoteClass.url(),
@@ -298,6 +303,7 @@ function ReEnrolment({
                                                             type="button"
                                                             role="radio"
                                                             aria-checked={on}
+                                                            disabled={locked}
                                                             onClick={() =>
                                                                 choose(
                                                                     student.id,
@@ -308,8 +314,8 @@ function ReEnrolment({
                                                             className={`flex h-7 flex-1 items-center justify-center rounded-sm border border-solid text-[12px] leading-4 ${
                                                                 on
                                                                     ? choice.on
-                                                                    : 'border-border text-text hover:bg-surface'
-                                                            }`}
+                                                                    : 'border-border text-text enabled:hover:bg-surface'
+                                                            } disabled:cursor-not-allowed disabled:opacity-60`}
                                                         >
                                                             {t(choice.label)}
                                                         </button>
@@ -352,11 +358,13 @@ function ReEnrolment({
                                     {t('Next: class placement →')}
                                 </Link>
                             </div>
-                            <p className="text-[13px] leading-[19px] text-text-muted">
-                                {t(
-                                    'Click a chosen decision again to clear it. Fees owed are shown for the conversation with the parents; they do not block a decision.',
-                                )}
-                            </p>
+                            {!locked && (
+                                <p className="text-[13px] leading-[19px] text-text-muted">
+                                    {t(
+                                        'Click a chosen decision again to clear it. Fees owed are shown for the conversation with the parents; they do not block a decision.',
+                                    )}
+                                </p>
+                            )}
                         </div>
                     </div>
                 </>
