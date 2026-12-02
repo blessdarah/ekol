@@ -32,12 +32,16 @@ class BillYearlyFees
 
         return DB::transaction(function () use ($school, $year, $term, $actor, $levelId) {
             $terms = Term::where('academic_year_id', $year->id)->pluck('id');
-            $enrolments = Enrolment::where('academic_year_id', $year->id)
+            $plans = $this->plans($school, $year)->get()->keyBy('level_id');
+            $enrolled = fn () => Enrolment::where('academic_year_id', $year->id)
                 ->where('status', EnrolmentStatus::Enrolled)
-                ->whereHas('student', fn (Builder $query) => $query->where('school_id', $school->id))
+                ->whereHas('student', fn (Builder $query) => $query->where('school_id', $school->id));
+
+            $this->lockStudents($school, $enrolled()->select('student_id'));
+
+            $enrolments = $enrolled()
                 ->with(['schoolClass', 'student.invoices' => fn ($query) => $query->whereIn('term_id', $terms)])
                 ->get();
-            $plans = $this->plans($school, $year)->get()->keyBy('level_id');
             $billed = 0;
 
             foreach ($enrolments as $enrolment) {
@@ -85,6 +89,22 @@ class BillYearlyFees
 
             $plan->billTo($student, $term);
         });
+    }
+
+    /**
+     * Lock the students about to be billed, in a fixed order, so a
+     * placement billing one of them at the same time waits for this run
+     * (or this run for it) and the invoices read afterwards are current.
+     *
+     * @param  Builder<Enrolment>  $enrolments
+     */
+    private function lockStudents(School $school, Builder $enrolments): void
+    {
+        Student::where('school_id', $school->id)
+            ->whereIn('id', $enrolments)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
     }
 
     /** @return Builder<FeePlan> */

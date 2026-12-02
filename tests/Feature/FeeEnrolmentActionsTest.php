@@ -84,6 +84,23 @@ it('bills the selected term once per year when billing enrolled students without
     );
 });
 
+it('does not bill enrolled students a placement billed after the bulk run started', function () {
+    $world = feeActionWorld();
+    $placed = false;
+    FeePlan::retrieved(function () use ($world, &$placed): void {
+        if (! $placed) {
+            $placed = true;
+            $world['plan']->billTo($world['student'], $world['terms'][1]);
+        }
+    });
+
+    $billed = app(BillYearlyFees::class)->billEnrolled($world['school'], $world['year'], $world['terms'][2], null);
+
+    expect($billed)->toBe(0);
+    $this->assertDatabaseCount('invoices', 1);
+    $this->assertDatabaseMissing('invoices', ['student_id' => $world['student']->id, 'term_id' => $world['terms'][2]->id]);
+});
+
 it('does not bill a placement when another term of the year already has an invoice', function () {
     $world = feeActionWorld();
     $world['plan']->billTo($world['student'], $world['terms'][2]);
