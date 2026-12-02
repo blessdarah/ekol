@@ -242,6 +242,19 @@ function takeLastSeatWhenYearIsRead(array $world): void
     });
 }
 
+it('refuses to empty a class when enrolment was confirmed after the year was loaded', function () {
+    $world = feeActionWorld();
+    AcademicYear::whereKey($world['year']->id)->update(['enrolment_confirmed_at' => now()]);
+
+    $clear = fn () => app(PlaceStudents::class)->clearClass($world['school'], $world['year'], $world['class']->id, null);
+
+    expect($clear)->toThrow(ValidationException::class, 'Enrolment is confirmed, so a class can no longer be emptied.');
+    expect($world['enrolment']->fresh())
+        ->school_class_id->toBe($world['class']->id)
+        ->status->toBe(EnrolmentStatus::Enrolled);
+    $this->assertDatabaseMissing('audit_events', ['action' => 'students_unplaced']);
+});
+
 it('counts free seats under the lock so placing in a class cannot exceed its capacity', function () {
     $world = feeActionWorld();
     $world['class']->update(['capacity' => 1]);

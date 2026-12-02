@@ -135,15 +135,18 @@ class PlaceStudents
     public function clearClass(School $school, AcademicYear $next, string $classId, ?User $actor): void
     {
         $this->assertYear($school, $next);
-        SchoolClass::where('school_id', $school->id)->where('academic_year_id', $next->id)->whereKey($classId)->firstOrFail();
 
-        if ($next->enrolment_confirmed_at) {
-            throw ValidationException::withMessages([
-                'class_id' => __('Enrolment is confirmed, so a class can no longer be emptied.'),
-            ]);
-        }
+        DB::transaction(function () use ($actor, $school, $next, $classId) {
+            $year = $this->lockYear($school, $next);
+            SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)
+                ->whereKey($classId)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($actor, $school, $classId) {
+            if ($year->enrolment_confirmed_at !== null) {
+                throw ValidationException::withMessages([
+                    'class_id' => __('Enrolment is confirmed, so a class can no longer be emptied.'),
+                ]);
+            }
+
             $moved = Enrolment::where('school_class_id', $classId)
                 ->update(['school_class_id' => null, 'status' => EnrolmentStatus::Admitted]);
 
