@@ -292,15 +292,17 @@ export default function Sidebar({
         user?.portal === 'teacher' ? TEACHER_NAV_SECTIONS : NAV_SECTIONS
     ).map((section) => ({
         ...section,
-        links: section.links.map((link) =>
-            link.fallback && !props.can[link.fallback.ability]
-                ? {
-                      ...link,
-                      href: link.fallback.href,
-                      activePaths: [link.href, ...(link.activePaths ?? [])],
-                  }
-                : link,
-        ),
+        links: section.links
+            .filter((link) => !link.ability || props.can[link.ability])
+            .map((link) =>
+                link.fallback && !props.can[link.fallback.ability]
+                    ? {
+                          ...link,
+                          href: link.fallback.href,
+                          activePaths: [link.href, ...(link.activePaths ?? [])],
+                      }
+                    : link,
+            ),
     }));
     const path = url.split('?')[0];
     const covers = (href: string) =>

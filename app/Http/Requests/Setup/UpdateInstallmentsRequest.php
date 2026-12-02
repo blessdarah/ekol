@@ -6,6 +6,11 @@ use App\Http\Requests\SchoolRequest;
 
 class UpdateInstallmentsRequest extends SchoolRequest
 {
+    public function authorize(): bool
+    {
+        return (bool) $this->user()?->can('manage-setup');
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -8,6 +8,11 @@ use Illuminate\Validation\Rule;
 
 class UpdateProfileRequest extends SchoolRequest
 {
+    public function authorize(): bool
+    {
+        return (bool) $this->user()?->can('manage-setup');
+    }
+
     /**
      * @return array<string, mixed>
      */

@@ -1,4 +1,4 @@
-import { Head } from '@inertiajs/react';
+import { Head, usePage } from '@inertiajs/react';
 import { show as setup } from '@/actions/App/Http/Controllers/SetupController';
 import { t } from '../../../lib/i18n';
 import Breadcrumbs from '../../shell/breadcrumbs';
@@ -6,6 +6,8 @@ import { NoYear } from '../ui';
 
 /** Shown until the next school year is set up. */
 export function NoYearYet({ currentLabel }: { currentLabel: string | null }) {
+    const { can } = usePage().props;
+
     return (
         <div className="flex flex-col gap-5">
             <Head title={t('New school year')} />
@@ -15,7 +17,10 @@ export function NoYearYet({ currentLabel }: { currentLabel: string | null }) {
                     {t('New school year')}
                 </h1>
             </div>
-            <NoYear currentLabel={currentLabel} setupHref={setup.url()} />
+            <NoYear
+                currentLabel={currentLabel}
+                setupHref={can['manage-setup'] ? setup.url() : null}
+            />
         </div>
     );
 }

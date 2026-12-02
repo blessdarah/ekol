@@ -7,6 +7,11 @@ use Illuminate\Validation\Rule;
 
 class UpdateYearRequest extends SchoolRequest
 {
+    public function authorize(): bool
+    {
+        return (bool) $this->user()?->can('manage-setup');
+    }
+
     /**
      * @return array<string, mixed>
      */
