@@ -21,7 +21,8 @@ declare module '@inertiajs/core' {
                 | 'follow-schemes'
                 | 'manage-fees'
                 | 'read-student-fees'
-                | 'manage-staff',
+                | 'manage-staff'
+                | 'manage-setup',
                 boolean
             >;
             sidebarOpen: boolean;

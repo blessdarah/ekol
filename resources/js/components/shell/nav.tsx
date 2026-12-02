@@ -80,6 +80,8 @@ export interface NavLink {
     badge?: number | null;
     activePaths?: string[];
     fallback?: { ability: string; href: string };
+    /** The ability needed to see the link at all. */
+    ability?: string;
 }
 
 export interface NavSection {
@@ -148,7 +150,12 @@ export const NAV_SECTIONS: NavSection[] = [
         links: [
             { href: '/fees', label: 'Fees', icon: 'fees' },
             { href: '/staff', label: 'Teachers & Staff', icon: 'staff' },
-            { href: '/setup', label: 'School Setup', icon: 'settings' },
+            {
+                href: '/setup',
+                label: 'School Setup',
+                icon: 'settings',
+                ability: 'manage-setup',
+            },
         ],
     },
 ];

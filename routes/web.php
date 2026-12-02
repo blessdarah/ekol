@@ -156,7 +156,7 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
             Route::inertia($uri, 'shell/stub', ['section' => $section, 'flow' => $flow])->name(trim($uri, '/'));
         }
 
-        Route::group(['prefix' => 'setup'], function () {
+        Route::group(['prefix' => 'setup', 'middleware' => 'can:manage-setup'], function () {
             Route::get('/', [SetupController::class, 'show'])->name('setup');
             Route::patch('/profile', [SetupController::class, 'updateProfile'])->name('setup.profile');
             Route::post('/years', [SetupController::class, 'storeYear'])->name('setup.years.store');
