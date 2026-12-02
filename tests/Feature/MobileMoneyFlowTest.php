@@ -104,7 +104,7 @@ function momoWorld(): array
  */
 function fakeCampay(string $status = 'PENDING', ?string $reason = null, int $collectStatus = 200): ArrayObject
 {
-    $state = new ArrayObject(['status' => $status, 'reason' => $reason, 'collects' => [], 'checks' => 0]);
+    $state = new ArrayObject(['status' => $status, 'reason' => $reason, 'collects' => [], 'checks' => 0, 'amount' => null]);
     $handler = function (RequestInterface $request) use ($state, $collectStatus) {
         $path = $request->getUri()->getPath();
 
@@ -130,7 +130,8 @@ function fakeCampay(string $status = 'PENDING', ?string $reason = null, int $col
         $state['checks']++;
 
         return Create::promiseFor(new Response(200, [], json_encode(array_filter([
-            'reference' => basename($path), 'status' => $state['status'], 'amount' => 30000,
+            'reference' => basename($path), 'status' => $state['status'],
+            'amount' => $state['amount'] ?? (int) (end($state['collects'])['amount'] ?? 30000),
             'operator' => 'MTN', 'operator_reference' => 'MP251001.0912.A1', 'reason' => $state['reason'],
         ]))));
     };
@@ -487,6 +488,41 @@ test('money collected for an invoice settled meanwhile is recorded and flagged a
     $this->actingAs($world['admin'])
         ->get('http://momo.ekol.test/fees/mobile-money')
         ->assertInertia(fn (Assert $page) => $page->where('requests.rows.0.overpaid', 10000));
+});
+
+test('a settled request records what Campay collected, not what was asked', function () {
+    $world = momoWorld();
+    $campay = fakeCampay('PENDING');
+
+    startPaying(30000);
+    $campay['status'] = 'SUCCESSFUL';
+    $campay['amount'] = 20000;
+    $request = MobilePayment::sole()->refreshStatus(app(Campay::class));
+
+    expect($request->status)->toBe(MobilePayment::SUCCESSFUL)
+        ->and((float) $request->payment?->amount)->toBe(20000.0)
+        ->and($request->overpaid_amount)->toBeNull()
+        ->and($world['invoice']->refresh()->ledger()['balance'])->toBe(40000.0)
+        ->and(AuditEvent::where('entity_id', $request->id)->where('action', 'amount_differs')->value('diff'))
+        ->toMatchArray(['requested' => '30000.00', 'collected' => '20000.00']);
+});
+
+test('a student cannot keep more open requests than the cap allows', function () {
+    $world = momoWorld();
+    $campay = fakeCampay('PENDING');
+
+    foreach (range(1, MobilePayment::MAX_OPEN_PER_STUDENT) as $attempt) {
+        MobilePayment::start($world['invoice'], $world['student'], 30000, '677123456', app(Campay::class));
+        $this->travel(MobilePayment::GIVE_UP_MINUTES + 1)->minutes();
+        $this->artisan('payments:check-mobile')->assertSuccessful();
+    }
+
+    $latest = MobilePayment::latest()->first();
+    $again = MobilePayment::start($world['invoice'], $world['student'], 30000, '677123456', app(Campay::class));
+
+    expect(MobilePayment::whereIn('status', MobilePayment::OPEN)->count())->toBe(MobilePayment::MAX_OPEN_PER_STUDENT)
+        ->and($again->id)->toBe($latest->id)
+        ->and($campay['collects'])->toHaveCount(MobilePayment::MAX_OPEN_PER_STUDENT);
 });
 
 test('only mobile money numbers are accepted', function () {

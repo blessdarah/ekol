@@ -83,6 +83,13 @@ class MobilePayment extends Model
      */
     public const int RECHECK_MINUTES = 5;
 
+    /**
+     * How many requests a student may have open at once. Each open one
+     * is asked about until CONFIRM_HOURS, so past this a parent is
+     * shown the latest one instead of sending another prompt.
+     */
+    public const int MAX_OPEN_PER_STUDENT = 3;
+
     protected $fillable = [
         'school_id',
         'student_id',
@@ -151,7 +158,7 @@ class MobilePayment extends Model
         [$request, $opened] = DB::transaction(function () use ($invoice, $student, $amount, $digits): array {
             $lock = DB::getDriverName() === 'pgsql' ? 'for no key update' : true;
             Student::withoutGlobalScopes()->whereKey($student->id)->lock($lock)->first();
-            $waiting = static::waitingFor($student);
+            $waiting = static::waitingFor($student) ?? static::latestOpenWhenAtCap($student);
 
             return $waiting !== null ? [$waiting, false] : [static::create([
                 'school_id' => $student->school_id,
@@ -191,6 +198,19 @@ class MobilePayment extends Model
         }
 
         return $request;
+    }
+
+    /**
+     * The student's latest open request, when they already have as many
+     * open as MAX_OPEN_PER_STUDENT allows.
+     */
+    protected static function latestOpenWhenAtCap(Student $student): ?self
+    {
+        $open = static::where('student_id', $student->id)
+            ->whereIn('status', static::OPEN)
+            ->where('created_at', '>=', now()->subHours(static::CONFIRM_HOURS));
+
+        return (clone $open)->count() >= static::MAX_OPEN_PER_STUDENT ? $open->latest()->first() : null;
     }
 
     /**
@@ -298,11 +318,20 @@ class MobilePayment extends Model
                 return;
             }
 
+            $requested = Money::units($fresh->amount);
+            $collected = static::collectedFrom($answer) ?? $requested;
+
+            if ($collected <= 0) {
+                Log::warning('Campay reported a successful payment with no amount collected.', ['mobile_payment' => $fresh->id, 'campay' => $answer]);
+
+                return;
+            }
+
             $invoice = Invoice::lockForLedger($fresh->invoice_id);
-            $overpaid = max(0, Money::units($fresh->amount) - $invoice->ledgerMinor()['balance']);
+            $overpaid = max(0, $collected - $invoice->ledgerMinor()['balance']);
             $operatorReference = $answer['operator_reference'] ?? null;
             $payment = $invoice->recordPayment(
-                $fresh->amount,
+                Money::decimal($collected),
                 PaymentMethod::MobileMoney,
                 null,
                 null,
@@ -320,16 +349,40 @@ class MobilePayment extends Model
                 'checked_at' => now(),
             ]);
 
+            if ($collected !== $requested) {
+                Log::warning('Campay collected a different amount than requested.', ['mobile_payment' => $fresh->id, 'requested' => $fresh->amount, 'collected' => Money::decimal($collected)]);
+                AuditEvent::record(School::findOrFail($fresh->school_id), null, 'mobile_payment', $fresh->id, 'amount_differs', [
+                    'receipt' => $payment->receipt_no,
+                    'requested' => $fresh->amount,
+                    'collected' => Money::decimal($collected),
+                ]);
+            }
+
             if ($overpaid > 0) {
                 AuditEvent::record(School::findOrFail($fresh->school_id), null, 'mobile_payment', $fresh->id, 'overpaid', [
                     'receipt' => $payment->receipt_no,
-                    'amount' => $fresh->amount,
+                    'amount' => Money::decimal($collected),
                     'overpaid' => Money::decimal($overpaid),
                 ]);
             }
         });
 
         return $this->refresh();
+    }
+
+    /**
+     * The amount Campay says it collected, in minor units, or null when
+     * its answer does not say.
+     *
+     * @param  array<string, mixed>  $answer
+     */
+    protected static function collectedFrom(array $answer): ?int
+    {
+        $amount = $answer['amount'] ?? null;
+
+        return is_int($amount) || is_float($amount) || (is_string($amount) && is_numeric($amount))
+            ? Money::units((string) $amount)
+            : null;
     }
 
     protected function fail(string $reason): self
