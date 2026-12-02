@@ -235,3 +235,46 @@ test('marks and the hand-in roll back when the audit event fails', function () {
     expect($world['sheet']->refresh()->submitted_at)->toBeNull();
     $this->assertDatabaseCount('marks', 0);
 });
+
+test('saving a submitted sheet as a draft takes it back until it is submitted again', function () {
+    $world = markSheetWorld();
+    $save = app(SaveMarkSheet::class);
+    $save->handle($world['school'], $world['sheet'], $world['teacher'], [
+        'marks' => markRows($world['students'], [0 => ['score' => 20], 1 => ['score' => 10], 2 => ['absent' => true]]),
+        'submit' => true,
+    ]);
+
+    $save->handle($world['school'], $world['sheet']->refresh(), $world['teacher'], [
+        'marks' => markRows($world['students'], [0 => ['score' => null]]),
+    ]);
+
+    $sheet = $world['sheet']->refresh();
+    $audit = AuditEvent::where('entity_id', $sheet->id)->where('action', 'marks_saved')->firstOrFail();
+
+    expect($sheet->submitted_at)->toBeNull()
+        ->and($sheet->submitted_by)->toBeNull()
+        ->and($audit->diff)->toBe(['marks' => 1, 'withdrawn' => true]);
+
+    expect(fn () => $save->handle($world['school'], $sheet, $world['teacher'], [
+        'marks' => markRows($world['students'], [1 => ['score' => 12]]),
+        'submit' => true,
+    ]))->toThrow(ValidationException::class, 'Fill 1 empty mark before submitting, or mark the student absent.');
+
+    expect($sheet->refresh()->submitted_at)->toBeNull()
+        ->and((float) Mark::where('student_id', $world['students'][1]->id)->value('score'))->toBe(10.0);
+});
+
+test('submitting counts marks saved earlier as well as the ones sent', function () {
+    $world = markSheetWorld();
+    $save = app(SaveMarkSheet::class);
+    $save->handle($world['school'], $world['sheet'], $world['teacher'], [
+        'marks' => markRows($world['students'], [0 => ['score' => 20], 1 => ['score' => 10]]),
+    ]);
+
+    $save->handle($world['school'], $world['sheet'], $world['teacher'], [
+        'marks' => [['student_id' => $world['students'][2]->id, 'score' => null, 'absent' => true, 'remark' => null]],
+        'submit' => true,
+    ]);
+
+    expect($world['sheet']->refresh()->submitted_at)->not->toBeNull();
+});

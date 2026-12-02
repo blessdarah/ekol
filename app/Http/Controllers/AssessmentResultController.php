@@ -9,6 +9,7 @@ use App\Models\SchoolClass;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -81,16 +82,20 @@ class AssessmentResultController extends Controller
         $school = $this->schoolContext->school();
         $target = AssessmentPlan::forSchool($school->id)->whereKey($plan)->with('term')->firstOrFail();
 
-        if ($target->state !== AssessmentState::MarksClosed) {
-            throw ValidationException::withMessages([
-                'publish' => $target->state === AssessmentState::Published
-                    ? __(':name is already published.', ['name' => $target->name])
-                    : __('Close marks entry before publishing results.'),
-            ]);
-        }
+        DB::transaction(function () use ($request, $school, $target) {
+            $locked = AssessmentPlan::whereKey($target->id)->lockForUpdate()->firstOrFail();
 
-        $target->moveTo(AssessmentState::Published, ['published_at' => now(), 'published_by' => $request->user()?->id]);
-        AuditEvent::record($school, $request->user(), 'assessment_plan', $target->id, 'published', []);
+            if ($locked->state !== AssessmentState::MarksClosed) {
+                throw ValidationException::withMessages([
+                    'publish' => $locked->state === AssessmentState::Published
+                        ? __(':name is already published.', ['name' => $locked->name])
+                        : __('Close marks entry before publishing results.'),
+                ]);
+            }
+
+            $locked->moveTo(AssessmentState::Published, ['published_at' => now(), 'published_by' => $request->user()?->id]);
+            AuditEvent::record($school, $request->user(), 'assessment_plan', $locked->id, 'published', []);
+        });
 
         $this->notify('Results published.');
 

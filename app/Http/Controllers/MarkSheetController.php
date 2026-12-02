@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Actions\Assessments\SaveMarkSheet;
 use App\Enums\AssessmentState;
 use App\Enums\EnrolmentStatus;
+use App\Http\Requests\Assessments\SaveMarkSheetRequest;
 use App\Models\AssessmentPlan;
 use App\Models\AssessmentSubject;
 use App\Models\Enrolment;
@@ -14,7 +15,6 @@ use App\Models\Term;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -137,31 +137,19 @@ class MarkSheetController extends Controller
 
     /**
      * Save a sheet, and hand it in when asked. Marks can only change
-     * while the window is open.
+     * while the window is open. Saving a submitted sheet as a draft
+     * takes it back until it is submitted again.
      */
-    public function update(Request $request, string $sheet, SaveMarkSheet $saveMarkSheet): RedirectResponse
+    public function update(SaveMarkSheetRequest $request, string $sheet, SaveMarkSheet $saveMarkSheet): RedirectResponse
     {
         $school = $this->schoolContext->school();
-        [$target, $plan] = $this->sheet($request, $school, $sheet);
-        $saveMarkSheet->ensureAcceptsMarks($plan);
-
-        $max = (float) $target->max_score;
-        $data = $request->validate([
-            'marks' => ['present', 'array'],
-            'marks.*.student_id' => ['required', 'distinct', Rule::in($saveMarkSheet->eligibleStudentIds($target))],
-            'marks.*.score' => ['nullable', 'numeric', 'min:0', "max:{$max}"],
-            'marks.*.absent' => ['required', 'boolean'],
-            'marks.*.remark' => ['nullable', 'string', 'max:200'],
-            'submit' => ['sometimes', 'boolean'],
-        ], [
-            'marks.*.score.max' => __('A mark can\'t be above :max.', ['max' => $max]),
-            'marks.*.score.min' => __('A mark can\'t be below 0.'),
-            'marks.*.score.numeric' => __('Enter the mark as a number.'),
-        ]);
+        $target = $request->markSheet();
+        $data = $request->markSheetData();
+        $withdrawn = ! $data['submit'] && $target->submitted_at !== null;
 
         $saveMarkSheet->handle($school, $target, $request->user(), $data);
 
-        $this->notify('Marks saved.');
+        $this->notify($withdrawn ? 'Marks saved. Submit the sheet again so it counts.' : 'Marks saved.');
 
         return back();
     }

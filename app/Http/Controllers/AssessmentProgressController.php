@@ -110,12 +110,16 @@ class AssessmentProgressController extends Controller
         $school = $this->schoolContext->school();
         $target = AssessmentPlan::forSchool($school->id)->whereKey($plan)->with('term')->firstOrFail()->refreshState();
 
-        if ($target->state !== AssessmentState::MarksOpen) {
-            throw ValidationException::withMessages(['close' => __('Marks are not open for :name.', ['name' => $target->name])]);
-        }
+        DB::transaction(function () use ($request, $school, $target) {
+            $locked = AssessmentPlan::whereKey($target->id)->lockForUpdate()->firstOrFail();
 
-        $target->moveTo(AssessmentState::MarksClosed, ['closed_at' => now()]);
-        AuditEvent::record($school, $request->user(), 'assessment_plan', $target->id, 'marks_closed', []);
+            if ($locked->state !== AssessmentState::MarksOpen) {
+                throw ValidationException::withMessages(['close' => __('Marks are not open for :name.', ['name' => $locked->name])]);
+            }
+
+            $locked->moveTo(AssessmentState::MarksClosed, ['closed_at' => now()]);
+            AuditEvent::record($school, $request->user(), 'assessment_plan', $locked->id, 'marks_closed', []);
+        });
 
         $this->notify('Marks entry closed.');
 
