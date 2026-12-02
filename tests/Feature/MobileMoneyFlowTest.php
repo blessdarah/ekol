@@ -5,6 +5,7 @@ use App\Enums\EnrolmentStatus;
 use App\Enums\SchoolCycle;
 use App\Enums\UserRole;
 use App\Models\AcademicYear;
+use App\Models\AuditEvent;
 use App\Models\Enrolment;
 use App\Models\FeeInstallmentTemplate;
 use App\Models\Invoice;
@@ -393,7 +394,7 @@ test('a request Campay refuses is closed as rejected with Campay’s answer in t
     Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => str_contains((string) $context['campay'], 'demo limit'));
 });
 
-test('a request nobody approves is closed as timed out by the scheduled check', function () {
+test('a request nobody approves is marked timed out, then closed as failed after a day', function () {
     momoWorld();
     fakeCampay('PENDING');
 
@@ -402,9 +403,90 @@ test('a request nobody approves is closed as timed out by the scheduled check', 
     $this->travel(MobilePayment::GIVE_UP_MINUTES + 1)->minutes();
     $this->artisan('payments:check-mobile')->assertSuccessful();
 
+    expect(MobilePayment::sole()->status)->toBe(MobilePayment::TIMED_OUT)
+        ->and(Payment::count())->toBe(0);
+    $this->get('http://ekol.test/parents/pay/requests/'.MobilePayment::sole()->id)
+        ->assertInertia(fn (Assert $page) => $page->where('payment.state', 'unconfirmed'));
+
+    $this->travel(MobilePayment::CONFIRM_HOURS)->hours();
+    $this->artisan('payments:check-mobile')->assertSuccessful();
+
     expect(MobilePayment::sole()->status)->toBe(MobilePayment::FAILED)
         ->and(MobilePayment::sole()->failure_reason)->toBe('timeout')
         ->and(Payment::count())->toBe(0);
+});
+
+test('a timed-out request that Campay later reports successful is still recorded', function () {
+    $world = momoWorld();
+    $campay = fakeCampay('PENDING');
+
+    startPaying(30000);
+    $this->travel(MobilePayment::GIVE_UP_MINUTES + 1)->minutes();
+    $this->artisan('payments:check-mobile')->assertSuccessful();
+    expect(MobilePayment::sole()->status)->toBe(MobilePayment::TIMED_OUT);
+
+    $campay['status'] = 'SUCCESSFUL';
+    $this->travel(2)->hours();
+    $this->artisan('payments:check-mobile')->assertSuccessful();
+
+    expect(MobilePayment::sole()->status)->toBe(MobilePayment::SUCCESSFUL)
+        ->and(MobilePayment::sole()->failure_reason)->toBeNull()
+        ->and(MobilePayment::sole()->payment_id)->toBe(Payment::sole()->id)
+        ->and($world['invoice']->refresh()->ledger()['balance'])->toBe(30000.0);
+});
+
+test('a poller that lost the race never turns a settled request into a failed one', function () {
+    momoWorld();
+    $campay = fakeCampay('PENDING');
+
+    startPaying(30000);
+    $stale = MobilePayment::sole();
+
+    $campay['status'] = 'SUCCESSFUL';
+    MobilePayment::sole()->refreshStatus(app(Campay::class));
+
+    $campay['status'] = 'FAILED';
+    $stale->refreshStatus(app(Campay::class));
+
+    expect(MobilePayment::sole()->status)->toBe(MobilePayment::SUCCESSFUL)
+        ->and(MobilePayment::sole()->payment_id)->toBe(Payment::sole()->id);
+});
+
+test('a second request while one is waiting is refused and sends no second prompt', function () {
+    $world = momoWorld();
+    $campay = fakeCampay('PENDING');
+
+    startPaying(30000);
+    $first = MobilePayment::sole();
+
+    $this->post('http://ekol.test/parents/pay/phone', ['phone' => '677123456'])
+        ->assertRedirect(route('parents.pay.status', $first->id));
+    $again = MobilePayment::start($world['invoice'], $world['student'], 30000, '677123456', app(Campay::class));
+
+    expect($again->id)->toBe($first->id)
+        ->and(MobilePayment::count())->toBe(1)
+        ->and($campay['collects'])->toHaveCount(1);
+});
+
+test('money collected for an invoice settled meanwhile is recorded and flagged as overpaid', function () {
+    $world = momoWorld();
+    $campay = fakeCampay('PENDING');
+
+    startPaying(30000);
+    $world['invoice']->recordPayment('40000.00', 'cash', $world['admin']);
+
+    $campay['status'] = 'SUCCESSFUL';
+    $request = MobilePayment::sole()->refreshStatus(app(Campay::class));
+
+    expect($request->status)->toBe(MobilePayment::SUCCESSFUL)
+        ->and((float) $request->payment?->amount)->toBe(30000.0)
+        ->and((float) $request->overpaid_amount)->toBe(10000.0)
+        ->and(AuditEvent::where('entity_id', $request->id)->where('action', 'overpaid')->value('diff'))
+        ->toMatchArray(['overpaid' => '10000.00']);
+
+    $this->actingAs($world['admin'])
+        ->get('http://momo.ekol.test/fees/mobile-money')
+        ->assertInertia(fn (Assert $page) => $page->where('requests.rows.0.overpaid', 10000));
 });
 
 test('only mobile money numbers are accepted', function () {

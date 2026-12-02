@@ -3437,5 +3437,12 @@
     "{1} You can add :count more elective.|[2,*] You can add :count more electives.": "{1} Vous pouvez encore ajouter :count option.|[2,*] Vous pouvez encore ajouter :count options.",
     "{1} day|[2,*] days": "{1} jour|[2,*] jours",
     "{1} of :count day with a register|[2,*] of :count days with a register": "{1} sur :count jour avec appel|[2,*] sur :count jours avec appel",
-    "{1} whole day|[2,*] whole days": "{1} journée entière|[2,*] journées entières"
+    "{1} whole day|[2,*] whole days": "{1} journée entière|[2,*] journées entières",
+    "Waiting for your operator": "En attente de votre opérateur",
+    "Your operator has not confirmed this payment yet. If you approved it, it will be added to your child’s account by itself, so do not pay again. If you did not approve it, you can send a new request.": "Votre opérateur n’a pas encore confirmé ce paiement. Si vous l’avez validé, il sera ajouté automatiquement au compte de votre enfant : ne payez pas une seconde fois. Si vous ne l’avez pas validé, vous pouvez envoyer une nouvelle demande.",
+    "Send a new request": "Envoyer une nouvelle demande",
+    "Unconfirmed": "Non confirmé",
+    "No answer yet, still checking": "Pas encore de réponse, vérification en cours",
+    "Overpaid by :amount, to refund": "Trop-perçu de :amount, à rembourser",
+    "The operator has not confirmed this payment yet. It is checked again automatically.": "L’opérateur n’a pas encore confirmé ce paiement. Il est revérifié automatiquement."
 }
