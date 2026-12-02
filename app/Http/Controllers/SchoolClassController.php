@@ -7,8 +7,10 @@ use App\Models\Assessment;
 use App\Models\AuditEvent;
 use App\Models\Enrolment;
 use App\Models\Level;
+use App\Models\Scheme;
 use App\Models\SchoolClass;
 use App\Models\TimetableSlot;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -93,6 +95,12 @@ class SchoolClassController extends Controller
         if ($inUse) {
             throw ValidationException::withMessages([
                 'class' => __(':name has students, lessons or assessments. Move them before removing the class.', ['name' => $target->name]),
+            ]);
+        }
+
+        if (Scheme::whereHas('classSubject', fn (Builder $query) => $query->where('school_class_id', $target->id))->exists()) {
+            throw ValidationException::withMessages([
+                'class' => __(':name has schemes of work. A class with schemes cannot be removed.', ['name' => $target->name]),
             ]);
         }
 
