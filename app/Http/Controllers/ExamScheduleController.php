@@ -132,6 +132,10 @@ class ExamScheduleController extends Controller
         $school = $this->schoolContext->school();
         $target = $this->exam($school, $plan);
 
+        if ($target->state === AssessmentState::Published) {
+            throw ValidationException::withMessages(['held_on' => __('This exam is published. Its schedule can no longer change.')]);
+        }
+
         $target->papers()->whereKey($paper)->delete();
         AuditEvent::record($school, $request->user(), 'assessment_plan', $target->id, 'paper_removed', ['paper' => $paper]);
 

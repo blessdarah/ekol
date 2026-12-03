@@ -3447,5 +3447,7 @@
     "Unconfirmed": "Non confirmé",
     "No answer yet, still checking": "Pas encore de réponse, vérification en cours",
     "Overpaid by :amount, to refund": "Trop-perçu de :amount, à rembourser",
-    "The operator has not confirmed this payment yet. It is checked again automatically.": "L’opérateur n’a pas encore confirmé ce paiement. Il est revérifié automatiquement."
+    "The operator has not confirmed this payment yet. It is checked again automatically.": "L’opérateur n’a pas encore confirmé ce paiement. Il est revérifié automatiquement.",
+    "Marks saved. Submit the sheet again so it counts.": "Notes enregistrées. Soumettez à nouveau le relevé pour qu’il soit pris en compte.",
+    "This sheet was submitted. Saving a draft takes it back until you submit again.": "Ce relevé a été soumis. Enregistrer un brouillon le retire jusqu’à ce que vous le soumettiez à nouveau."
 }

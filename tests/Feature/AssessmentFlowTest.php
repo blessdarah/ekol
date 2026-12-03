@@ -9,6 +9,7 @@ use App\Enums\UserRole;
 use App\Models\AcademicYear;
 use App\Models\AssessmentPlan;
 use App\Models\AssessmentSubject;
+use App\Models\AuditEvent;
 use App\Models\ClassSubject;
 use App\Models\Enrolment;
 use App\Models\ExamPaper;
@@ -317,6 +318,76 @@ test('progress follows the sheets, and closing marks entry stops teachers', func
         ->and($plan->window_ends_on->toDateString())->toBe('2025-10-10');
 });
 
+test('the marks window cannot reopen results published after the plan was read', function () {
+    $world = examWorld();
+    $plan = schedulePlan($world);
+    $plan->moveTo(AssessmentState::MarksClosed, ['closed_at' => now()]);
+    $published = false;
+    AssessmentPlan::retrieved(function (AssessmentPlan $read) use ($plan, &$published): void {
+        if (! $published && $read->id === $plan->id) {
+            $published = true;
+            AssessmentPlan::whereKey($plan->id)->toBase()->update(['state' => AssessmentState::Published->value, 'published_at' => now()]);
+        }
+    });
+
+    $this->actingAs($world['admin'])
+        ->post("http://exama.ekol.test/assessments/{$plan->id}/window", ['window_ends_on' => '2025-10-10'])
+        ->assertSessionHasErrors(['window_ends_on' => 'Results are published, so the window cannot be reopened. Use Corrections.']);
+
+    expect($plan->refresh()->state)->toBe(AssessmentState::Published)
+        ->and($plan->assessments()->where('state', AssessmentState::MarksOpen->value)->exists())->toBeFalse();
+});
+
+test('a submitted sheet emptied and saved as a draft stops counting as submitted', function () {
+    $world = examWorld();
+    $plan = schedulePlan($world);
+    $sheet = sheetFor($plan, $world['subjects']['Mathematics']);
+    enterMarks($world, $plan, 'Mathematics', [14, 10, 8]);
+    enterMarks($world, $plan, 'Mathematics', [14, null, null], false);
+
+    expect($sheet->refresh()->submitted_at)->toBeNull();
+
+    $this->actingAs($world['admin'])
+        ->get('http://exama.ekol.test/assessments/progress')
+        ->assertInertia(fn (Assert $page) => $page->where('stats.submitted', 0));
+
+    $this->actingAs($world['teachers']['Mathematics'])
+        ->patch("http://exama.ekol.test/assessments/sheets/{$sheet->id}", [
+            'submit' => true,
+            'marks' => [['student_id' => $world['students'][0]->id, 'score' => 15, 'absent' => false, 'remark' => null]],
+        ])
+        ->assertSessionHasErrors('marks');
+
+    expect($sheet->refresh()->submitted_at)->toBeNull();
+});
+
+test('closing and publishing roll back when the audit event fails', function () {
+    $world = examWorld();
+    $plan = schedulePlan($world);
+    enterMarks($world, $plan, 'Mathematics', [14, 10, 8]);
+    AuditEvent::creating(fn () => throw new RuntimeException('Audit store unavailable.'));
+
+    $this->withoutExceptionHandling();
+
+    expect(fn () => $this->actingAs($world['admin'])->post("http://exama.ekol.test/assessments/{$plan->id}/close"))
+        ->toThrow(RuntimeException::class, 'Audit store unavailable.');
+
+    expect($plan->refresh()->state)->toBe(AssessmentState::MarksOpen)
+        ->and($plan->closed_at)->toBeNull()
+        ->and($plan->assessments()->where('state', '!=', AssessmentState::MarksOpen)->count())->toBe(0);
+
+    AuditEvent::flushEventListeners();
+    $plan->moveTo(AssessmentState::MarksClosed, ['closed_at' => now()]);
+    AuditEvent::creating(fn () => throw new RuntimeException('Audit store unavailable.'));
+
+    expect(fn () => $this->actingAs($world['admin'])->post("http://exama.ekol.test/assessments/{$plan->id}/publish"))
+        ->toThrow(RuntimeException::class, 'Audit store unavailable.');
+
+    expect($plan->refresh()->state)->toBe(AssessmentState::MarksClosed)
+        ->and($plan->published_at)->toBeNull()
+        ->and($plan->assessments()->where('state', '!=', AssessmentState::MarksClosed)->count())->toBe(0);
+});
+
 test('results weight marks by coefficient, rank ties together and leave out missing marks', function () {
     $world = examWorld();
     $plan = schedulePlan($world);
@@ -610,6 +681,26 @@ test('an exam schedule needs a paper per subject and no clash before it is publi
 
     expect(ExamPaper::count())->toBe(2)
         ->and($plan->refresh()->schedule_published_at)->not->toBeNull();
+});
+
+test('an exam paper cannot be removed once the exam is published', function () {
+    $world = examWorld();
+    $plan = schedulePlan($world, [
+        'name' => 'Term 1 exam', 'kind' => 'exam', 'held_from' => '2025-12-08', 'held_until' => '2025-12-12',
+        'window_starts_on' => '2025-12-08', 'window_ends_on' => '2025-12-16',
+    ]);
+    $paper = ExamPaper::create([
+        'assessment_plan_id' => $plan->id, 'level_id' => $world['level']->id, 'subject_id' => $world['subjects']['Mathematics']->id,
+        'held_on' => '2025-12-08', 'starts_at' => '08:00', 'hours' => 2, 'invigilator_ids' => [],
+    ]);
+    $plan->moveTo(AssessmentState::Published, ['published_at' => now()]);
+
+    $this->actingAs($world['admin'])
+        ->delete("http://exama.ekol.test/assessments/schedule/{$plan->id}/papers/{$paper->id}")
+        ->assertSessionHasErrors('held_on');
+
+    expect(ExamPaper::whereKey($paper->id)->exists())->toBeTrue();
+    $this->assertDatabaseMissing('audit_events', ['entity_id' => $plan->id, 'action' => 'paper_removed']);
 });
 
 test('the student academics tab shows marks, average and position for the term', function () {
