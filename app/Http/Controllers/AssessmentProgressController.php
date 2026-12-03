@@ -135,26 +135,28 @@ class AssessmentProgressController extends Controller
         $school = $this->schoolContext->school();
         $target = AssessmentPlan::forSchool($school->id)->whereKey($plan)->with('term')->firstOrFail()->refreshState();
 
-        if (! in_array($target->state, [AssessmentState::Scheduled, AssessmentState::MarksOpen, AssessmentState::MarksClosed], true)) {
-            throw ValidationException::withMessages([
-                'window_ends_on' => $target->state === AssessmentState::Published
-                    ? __('Results are published, so the window cannot be reopened. Use Corrections.')
-                    : __('Schedule the assessment first.'),
-            ]);
-        }
-
         $data = $request->validated();
 
         DB::transaction(function () use ($request, $school, $target, $data) {
-            $before = $target->window_ends_on?->toDateString();
-            $target->update(['window_ends_on' => $data['window_ends_on']]);
-            $target->assessments()->update(['window_ends_on' => $data['window_ends_on']]);
+            $locked = AssessmentPlan::whereKey($target->id)->lockForUpdate()->firstOrFail();
 
-            if ($target->state === AssessmentState::MarksClosed) {
-                $target->moveTo(AssessmentState::MarksOpen, ['closed_at' => null]);
+            if (! in_array($locked->state, [AssessmentState::Scheduled, AssessmentState::MarksOpen, AssessmentState::MarksClosed], true)) {
+                throw ValidationException::withMessages([
+                    'window_ends_on' => $locked->state === AssessmentState::Published
+                        ? __('Results are published, so the window cannot be reopened. Use Corrections.')
+                        : __('Schedule the assessment first.'),
+                ]);
             }
 
-            AuditEvent::record($school, $request->user(), 'assessment_plan', $target->id, 'window_moved', ['from' => $before, 'to' => $data['window_ends_on']]);
+            $before = $locked->window_ends_on?->toDateString();
+            $locked->update(['window_ends_on' => $data['window_ends_on']]);
+            $locked->assessments()->update(['window_ends_on' => $data['window_ends_on']]);
+
+            if ($locked->state === AssessmentState::MarksClosed) {
+                $locked->moveTo(AssessmentState::MarksOpen, ['closed_at' => null]);
+            }
+
+            AuditEvent::record($school, $request->user(), 'assessment_plan', $locked->id, 'window_moved', ['from' => $before, 'to' => $data['window_ends_on']]);
         });
 
         $this->notify('Marks window updated.');

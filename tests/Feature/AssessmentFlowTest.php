@@ -318,6 +318,26 @@ test('progress follows the sheets, and closing marks entry stops teachers', func
         ->and($plan->window_ends_on->toDateString())->toBe('2025-10-10');
 });
 
+test('the marks window cannot reopen results published after the plan was read', function () {
+    $world = examWorld();
+    $plan = schedulePlan($world);
+    $plan->moveTo(AssessmentState::MarksClosed, ['closed_at' => now()]);
+    $published = false;
+    AssessmentPlan::retrieved(function (AssessmentPlan $read) use ($plan, &$published): void {
+        if (! $published && $read->id === $plan->id) {
+            $published = true;
+            AssessmentPlan::whereKey($plan->id)->toBase()->update(['state' => AssessmentState::Published->value, 'published_at' => now()]);
+        }
+    });
+
+    $this->actingAs($world['admin'])
+        ->post("http://exama.ekol.test/assessments/{$plan->id}/window", ['window_ends_on' => '2025-10-10'])
+        ->assertSessionHasErrors(['window_ends_on' => 'Results are published, so the window cannot be reopened. Use Corrections.']);
+
+    expect($plan->refresh()->state)->toBe(AssessmentState::Published)
+        ->and($plan->assessments()->where('state', AssessmentState::MarksOpen->value)->exists())->toBeFalse();
+});
+
 test('a submitted sheet emptied and saved as a draft stops counting as submitted', function () {
     $world = examWorld();
     $plan = schedulePlan($world);

@@ -43,7 +43,12 @@ class SaveMarkSheet
 
         $max = (float) $sheet->max_score;
 
-        DB::transaction(function () use ($school, $sheet, $actor, $rows, $submit, $max, $students) {
+        DB::transaction(function () use ($school, $sheet, $actor, $rows, $submit, $max, $students, $plan) {
+            // Recheck the window under the plan's lock, the one close and
+            // publish take, so a save in flight cannot land after either.
+            $this->ensureAcceptsMarks(AssessmentPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail());
+            $sheet = AssessmentSubject::whereKey($sheet->id)->lockForUpdate()->firstOrFail();
+
             foreach ($rows as $row) {
                 $score = $row['absent'] || ($row['score'] ?? null) === null ? null : round((float) $row['score'], 2);
                 $band = GradeBand::forScore($school->id, $score !== null ? $score / max(1.0, $max) * AssessmentPlan::OUT_OF : null);

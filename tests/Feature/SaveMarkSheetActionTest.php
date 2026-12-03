@@ -278,3 +278,21 @@ test('submitting counts marks saved earlier as well as the ones sent', function 
 
     expect($world['sheet']->refresh()->submitted_at)->not->toBeNull();
 });
+
+test('a save that passed the window check is refused when marks close before it writes', function () {
+    $world = markSheetWorld();
+    $closed = false;
+    AssessmentPlan::retrieved(function (AssessmentPlan $plan) use (&$closed): void {
+        if (! $closed) {
+            $closed = true;
+            AssessmentPlan::whereKey($plan->id)->toBase()->update(['state' => AssessmentState::MarksClosed->value]);
+        }
+    });
+
+    expect(fn () => app(SaveMarkSheet::class)->handle($world['school'], $world['sheet'], $world['teacher'], [
+        'marks' => markRows($world['students'], [0 => ['score' => 20]]),
+    ]))->toThrow(ValidationException::class, 'Marks entry is closed for this assessment.');
+
+    $this->assertDatabaseCount('marks', 0);
+    $this->assertDatabaseCount('audit_events', 0);
+});
