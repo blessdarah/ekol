@@ -161,9 +161,20 @@ test('a teacher places sub-topics, adds their own and submits, and the right hea
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
             ->component('schemes/mine')
+            ->has('schemes', 1)
+            ->where('schemes.0.subject', 'Physics')
+            ->where('schemes.0.status', 'not_started')
+            ->where('schemes.0.total', 3)
+            ->where('schemes.0.placed', 3));
+
+    $this->get("http://schemes.ekol.test/my-scheme/{$scheme->id}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('schemes/plan')
             ->where('scheme.subject', 'Physics')
-            ->has('scheme.weeks', 15)
-            ->where('scheme.weeks.0.starts_on', '2025-09-01'));
+            ->where('syllabus', 3)
+            ->has('weeks', 15)
+            ->where('weeks.0.starts_on', '2025-09-01'));
 
     $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/{$vectors->id}", ['week' => 3])->assertSessionHasNoErrors();
     $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/{$vectors->id}", ['week' => 16])->assertSessionHasErrors('week');
@@ -192,8 +203,10 @@ test('a teacher places sub-topics, adds their own and submits, and the right hea
     expect($scheme->fresh()->status)->toBe(SchemeStatus::ChangesRequested);
 
     $this->actingAs($world['teacher'])
-        ->get('http://schemes.ekol.test/my-scheme')
-        ->assertInertia(fn (Assert $page) => $page->where('scheme.last_note.note', 'Move vectors back to week 2.'));
+        ->get("http://schemes.ekol.test/my-scheme/{$scheme->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('scheme.status', 'changes_requested')
+            ->where('history', fn ($history) => collect($history)->contains('note', 'Move vectors back to week 2.')));
     $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/{$vectors->id}", ['week' => 2]);
     $this->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/submit");
 
@@ -290,4 +303,135 @@ test('closing the term locks schemes, reports coverage and carries untaught topi
     $this->actingAs($world['teacher'])
         ->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/items", ['topic' => 'Late', 'periods' => 1])
         ->assertSessionHasErrors('scheme');
+});
+
+test('a teacher starts a scheme blank, from the syllabus or from another of their schemes', function () {
+    $world = schemeWorld();
+    physicsSyllabus($world);
+    $otherClass = SchoolClass::where('name', 'Form 5 B')->firstOrFail();
+    $secondPhysics = ClassSubject::create(['school_id' => $world['school']->id, 'school_class_id' => $otherClass->id, 'subject_id' => $world['physics']->id, 'staff_id' => $world['teacher']->id, 'weekly_periods' => 4]);
+    openSchemes($world);
+    $scheme = physicsScheme($world);
+    $second = Scheme::where('class_subject_id', $secondPhysics->id)->firstOrFail();
+
+    $this->actingAs($world['teacher'])
+        ->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/start", ['from' => 'blank'])
+        ->assertRedirect("http://schemes.ekol.test/my-scheme/{$scheme->id}");
+    expect($scheme->fresh()->status)->toBe(SchemeStatus::Draft)
+        ->and(physicsScheme($world)->items->whereNotNull('week'))->toHaveCount(0)
+        ->and(physicsScheme($world)->items)->toHaveCount(3)
+        ->and($scheme->events()->where('action', 'started')->value('note'))->toBe('blank');
+
+    $this->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/start", ['from' => 'syllabus'])->assertSessionHasErrors('from');
+
+    $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/".physicsScheme($world)->items->first()->id, ['week' => 5]);
+
+    $this->get("http://schemes.ekol.test/my-scheme/{$second->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('schemes/plan')
+            ->where('scheme.status', 'not_started')
+            ->has('copyFrom', 1)
+            ->where('copyFrom.0.id', $scheme->id)
+            ->where('copyFrom.0.placed', 1));
+
+    $this->post("http://schemes.ekol.test/my-scheme/{$second->id}/start", ['from' => 'copy'])->assertSessionHasErrors('copy_from');
+    $this->post("http://schemes.ekol.test/my-scheme/{$second->id}/start", ['from' => 'copy', 'copy_from' => $scheme->id])->assertSessionHasNoErrors();
+
+    $copied = $second->fresh()->load('items');
+    expect($copied->status)->toBe(SchemeStatus::Draft)
+        ->and($copied->items->whereNotNull('week')->pluck('week')->all())->toBe([5])
+        ->and($copied->items)->toHaveCount(3);
+});
+
+test('a teacher adds to a week from the syllabus, moves, reorders, removes and takes a submitted scheme back', function () {
+    $world = schemeWorld();
+    physicsSyllabus($world);
+    openSchemes($world);
+    $scheme = physicsScheme($world);
+    $base = "http://schemes.ekol.test/my-scheme/{$scheme->id}";
+
+    $this->actingAs($world['teacher'])->post("{$base}/start", ['from' => 'blank']);
+    [$units, $errors, $vectors] = physicsScheme($world)->items->sortBy('position')->values()->all();
+
+    $this->post("{$base}/weeks/3", ['items' => []])->assertSessionHasErrors('items');
+    $this->post("{$base}/weeks/3", ['items' => [$units->id, $errors->id]])->assertSessionHasNoErrors();
+    expect($units->fresh()->week)->toBe(3)
+        ->and($errors->fresh()->week)->toBe(3)
+        ->and($vectors->fresh()->week)->toBeNull();
+
+    $this->patch("{$base}/items/{$errors->id}/shift", ['direction' => 'up'])->assertSessionHasNoErrors();
+    expect(physicsScheme($world)->items->where('week', 3)->map(fn (SchemeItem $item) => $item->label())->values()->all())
+        ->toBe(['Errors', 'SI units']);
+    $this->patch("{$base}/items/{$errors->id}/shift", ['direction' => 'sideways'])->assertSessionHasErrors('direction');
+
+    $this->patch("{$base}/items/{$units->id}", ['periods' => 3])->assertSessionHasNoErrors();
+    expect($units->fresh()->periods)->toBe(3)
+        ->and($units->fresh()->week)->toBe(3);
+
+    $this->post("{$base}/items", ['topic' => 'Revision', 'name' => 'Past GCE questions', 'periods' => 1, 'week' => 4])->assertSessionHasNoErrors();
+    $own = SchemeItem::where('scheme_id', $scheme->id)->where('added_by_teacher', true)->firstOrFail();
+
+    $this->delete("{$base}/items/{$units->id}")->assertSessionHasNoErrors();
+    expect($units->fresh())->not->toBeNull()
+        ->and($units->fresh()->week)->toBeNull();
+    $this->delete("{$base}/items/{$own->id}")->assertSessionHasNoErrors();
+    expect($own->fresh())->toBeNull();
+
+    $this->post("{$base}/withdraw")->assertSessionHasErrors('scheme');
+    $this->post("{$base}/submit", ['note' => 'Units go in week 4 after the test.'])->assertSessionHasNoErrors();
+    expect($scheme->fresh()->status)->toBe(SchemeStatus::Submitted)
+        ->and($scheme->events()->where('action', 'submitted')->value('note'))->toBe('Units go in week 4 after the test.');
+
+    $this->post("{$base}/withdraw")->assertSessionHasNoErrors();
+    expect($scheme->fresh()->status)->toBe(SchemeStatus::Draft)
+        ->and($scheme->fresh()->submitted_at)->toBeNull();
+
+    $this->actingAs($world['scienceHead'])->get($base)->assertNotFound();
+});
+
+test('a teacher starts a scheme from a template upload', function () {
+    $world = schemeWorld();
+    physicsSyllabus($world);
+    openSchemes($world);
+    $scheme = physicsScheme($world);
+
+    $this->actingAs($world['teacher'])
+        ->get('http://schemes.ekol.test/my-scheme/template')
+        ->assertOk()
+        ->assertDownload('scheme-template.xlsx')
+        ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+    $csv = "Topic,Sub-topic,Periods\nMeasurement,SI units,2\nVectors,,3\n,Missing topic,1\n";
+    $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('scheme.csv', $csv);
+
+    $this->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/start", ['from' => 'template', 'file' => $file])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect("http://schemes.ekol.test/my-scheme/{$scheme->id}");
+
+    $scheme->refresh()->load('items');
+    expect($scheme->status)->toBe(SchemeStatus::Draft)
+        ->and($scheme->events()->where('action', 'started')->value('note'))->toBe('template');
+
+    $items = $scheme->items->where('added_by_teacher', true)->values();
+    expect($items)->toHaveCount(2)
+        ->and($items[0]->topic)->toBe('Measurement')
+        ->and($items[0]->name)->toBe('SI units')
+        ->and($items[0]->periods)->toBe(2)
+        ->and($items[0]->week)->toBeNull()
+        ->and($items[1]->topic)->toBe('Vectors')
+        ->and($items[1]->name)->toBeNull()
+        ->and($items[1]->periods)->toBe(3);
+
+    $otherClass = SchoolClass::where('name', 'Form 5 B')->firstOrFail();
+    $secondPhysics = ClassSubject::create(['school_id' => $world['school']->id, 'school_class_id' => $otherClass->id, 'subject_id' => $world['physics']->id, 'staff_id' => $world['teacher']->id, 'weekly_periods' => 4]);
+    Scheme::create(['school_id' => $world['school']->id, 'term_id' => $world['term']->id, 'class_subject_id' => $secondPhysics->id, 'status' => SchemeStatus::NotStarted]);
+    $second = Scheme::where('class_subject_id', $secondPhysics->id)->firstOrFail();
+
+    $emptyFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('empty.csv', "Topic,Sub-topic,Periods\n");
+
+    $this->post("http://schemes.ekol.test/my-scheme/{$second->id}/start", ['from' => 'template', 'file' => $emptyFile])
+        ->assertSessionHasErrors('file');
+
+    $this->post("http://schemes.ekol.test/my-scheme/{$second->id}/start", ['from' => 'template'])
+        ->assertSessionHasErrors('file');
 });

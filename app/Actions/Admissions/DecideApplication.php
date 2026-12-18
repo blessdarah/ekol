@@ -28,7 +28,10 @@ class DecideApplication
 
         DB::transaction(function () use ($school, $year, $application, $actor, $stage, $condition): void {
             School::whereKey($school->id)->lockForUpdate()->firstOrFail();
-            $target = Application::where('school_id', $school->id)->whereKey($application->id)->lockForUpdate()->firstOrFail();
+            $target = Application::where('school_id', $school->id)
+                ->whereKey($application->id)
+                ->lockForUpdate()
+                ->firstOrFail();
             abort_unless(Level::where('school_id', $school->id)->whereKey($target->level_id)->exists(), 404);
 
             if ($target->stage === ApplicationStage::Admitted) {

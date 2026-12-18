@@ -38,6 +38,17 @@ class Scheme extends Model
      */
     public const int COVERED_PERCENT = 80;
 
+    /** How a teacher begins a scheme: the ways offered on the start page. */
+    public const string START_SYLLABUS = 'syllabus';
+
+    public const string START_COPY = 'copy';
+
+    public const string START_BLANK = 'blank';
+
+    public const string START_TEMPLATE = 'template';
+
+    public const array STARTS = [self::START_SYLLABUS, self::START_COPY, self::START_BLANK, self::START_TEMPLATE];
+
     protected $fillable = [
         'school_id',
         'term_id',
@@ -157,7 +168,7 @@ class Scheme extends Model
      *
      * @return list<array<string, mixed>>
      */
-    protected static function fromSyllabus(Term $term, ClassSubject $classSubject): array
+    public static function fromSyllabus(Term $term, ClassSubject $classSubject, bool $placed = true): array
     {
         $topics = SyllabusTopic::where('level_id', $classSubject->schoolClass?->level_id)
             ->where('subject_id', $classSubject->subject_id)
@@ -168,7 +179,7 @@ class Scheme extends Model
         $items = [];
 
         foreach ($topics as $topic) {
-            $week = $topic->week_from !== null ? min($topic->week_from, max(1, $term->week_count)) : null;
+            $week = $placed && $topic->week_from !== null ? min($topic->week_from, max(1, $term->week_count)) : null;
 
             if ($topic->subtopics->isEmpty()) {
                 $items[] = ['syllabus_topic_id' => $topic->id, 'topic' => $topic->name, 'name' => null, 'week' => $week, 'periods' => $topic->periods];
@@ -336,10 +347,10 @@ class Scheme extends Model
     }
 
     /**
-     * Hand the scheme in. With no approval set for the term it is
-     * approved straight away.
+     * Hand the scheme in, with an optional note for the approver. With
+     * no approval set for the term it is approved straight away.
      */
-    public function submit(User $by, ?SchemeOpening $opening): void
+    public function submit(User $by, ?SchemeOpening $opening, ?string $note = null): void
     {
         $approved = $opening?->approval === SchemeOpening::NONE;
 
@@ -349,7 +360,124 @@ class Scheme extends Model
             'approved_at' => $approved ? now() : null,
             'approved_by' => null,
         ]);
-        $this->record('submitted', $by);
+        $this->record('submitted', $by, $note);
+    }
+
+    /**
+     * Take a submitted scheme back to edit it before it is decided.
+     */
+    public function withdraw(User $by): void
+    {
+        $this->update(['status' => SchemeStatus::Draft, 'submitted_at' => null]);
+        $this->record('withdrawn', $by);
+    }
+
+    /**
+     * Begin a scheme that is not started: from the syllabus with its
+     * weeks, from another scheme of the same subject and level, or blank
+     * with every syllabus sub-topic waiting to be placed. What the
+     * previous term left untaught stays at the start either way.
+     */
+    public function startFrom(string $from, User $by, ?self $source = null): void
+    {
+        $term = $this->term;
+        $classSubject = $this->classSubject;
+
+        DB::transaction(function () use ($from, $by, $source, $term, $classSubject) {
+            $carried = $this->items()->where('carried_over', true)->count();
+            $this->items()->where('carried_over', false)->delete();
+
+            $items = match (true) {
+                $from === self::START_COPY && $source !== null => $source->items
+                    ->reject(fn (SchemeItem $item) => $item->carried_over)
+                    ->map(fn (SchemeItem $item) => [
+                        'syllabus_topic_id' => $item->syllabus_topic_id,
+                        'syllabus_subtopic_id' => $item->syllabus_subtopic_id,
+                        'topic' => $item->topic,
+                        'name' => $item->name,
+                        'week' => $item->week !== null ? min($item->week, max(1, $term->week_count)) : null,
+                        'periods' => $item->periods,
+                        'added_by_teacher' => $item->added_by_teacher,
+                    ])
+                    ->values()
+                    ->all(),
+                $from === self::START_TEMPLATE => [],
+                $term !== null && $classSubject !== null => static::fromSyllabus($term, $classSubject, $from !== self::START_BLANK),
+                default => [],
+            };
+
+            foreach ($items as $position => $item) {
+                $this->items()->create([...$item, 'position' => $carried + $position + 1]);
+            }
+
+            $this->update(['status' => SchemeStatus::Draft]);
+            $this->record('started', $by, $from);
+        });
+    }
+
+    /**
+     * The teacher's other schemes of the same subject and level, this
+     * term or the same term last year, that a new scheme can copy.
+     *
+     * @return Collection<int, Scheme>
+     */
+    public function copyCandidates(): Collection
+    {
+        $classSubject = $this->classSubject;
+        $term = $this->term;
+
+        if (! $classSubject?->staff_id || ! $term) {
+            return collect();
+        }
+
+        $year = AcademicYear::whereKey($term->academic_year_id)->first();
+        $lastYear = $year ? AcademicYear::where('school_id', $term->school_id)->where('starts_on', '<', $year->starts_on)->orderByDesc('starts_on')->first() : null;
+        $terms = array_filter([
+            $term->id,
+            $lastYear ? Term::where('academic_year_id', $lastYear->id)->where('sequence', $term->sequence)->value('id') : null,
+        ]);
+
+        return static::whereIn('term_id', $terms)
+            ->whereKeyNot($this->id)
+            ->whereNotIn('status', [SchemeStatus::NotStarted])
+            ->whereHas('classSubject', fn ($query) => $query
+                ->where('subject_id', $classSubject->subject_id)
+                ->where('staff_id', $classSubject->staff_id)
+                ->whereHas('schoolClass', fn ($inner) => $inner->where('level_id', $classSubject->schoolClass?->level_id)))
+            ->whereHas('items')
+            ->with(['items', 'term.academicYear', 'classSubject.schoolClass'])
+            ->get()
+            ->sortBy(fn (Scheme $scheme) => [$scheme->term_id === $term->id ? 0 : 1, $scheme->classSubject?->schoolClass?->name])
+            ->values();
+    }
+
+    /**
+     * Move a sub-topic one place up or down among those of its week.
+     */
+    public function shift(SchemeItem $item, string $direction): void
+    {
+        $siblings = $this->items()->where('week', $item->week)->get()->values();
+        $at = $siblings->search(fn (SchemeItem $sibling) => $sibling->id === $item->id);
+        $other = $at === false ? null : $siblings->get($direction === 'up' ? $at - 1 : $at + 1);
+
+        if (! $other) {
+            return;
+        }
+
+        DB::transaction(function () use ($siblings, $item, $other) {
+            foreach ($siblings as $position => $sibling) {
+                $sibling->position = $position + 1;
+            }
+
+            [$mine, $theirs] = [$siblings->firstWhere('id', $item->id), $siblings->firstWhere('id', $other->id)];
+            [$mine->position, $theirs->position] = [$theirs->position, $mine->position];
+
+            foreach ($siblings as $sibling) {
+                if ($sibling->isDirty('position')) {
+                    $sibling->save();
+                }
+            }
+        });
     }
 
     public function approve(User $by, ?string $note = null): void

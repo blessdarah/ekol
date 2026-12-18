@@ -61,6 +61,7 @@ use App\Http\Controllers\SubjectTemplateController;
 use App\Http\Controllers\SyllabusController;
 use App\Http\Controllers\TeacherSchemeController;
 use App\Http\Controllers\TeacherTimetableController;
+use App\Http\Controllers\TeachingLogController;
 use App\Http\Controllers\TermReportController;
 use App\Http\Controllers\TermResultController;
 use App\Http\Controllers\TimetableChangeController;
@@ -138,16 +139,28 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
         Route::post('/attendance/{slot}', [AttendanceController::class, 'store'])->name('attendance.store');
 
         Route::group(['prefix' => 'my-scheme'], function () {
-            Route::get('/', [TeacherSchemeController::class, 'show'])->name('my-scheme');
+            Route::get('/', [TeacherSchemeController::class, 'index'])->name('my-scheme');
+            Route::get('/template', [TeacherSchemeController::class, 'template'])->name('my-scheme.template');
+            Route::get('/{scheme}', [TeacherSchemeController::class, 'show'])->name('my-scheme.show');
+            Route::post('/{scheme}/start', [TeacherSchemeController::class, 'start'])->name('my-scheme.start');
             Route::post('/{scheme}/items', [TeacherSchemeController::class, 'add'])->name('my-scheme.items.store');
+            Route::post('/{scheme}/weeks/{week}', [TeacherSchemeController::class, 'fill'])->whereNumber('week')->name('my-scheme.weeks.fill');
             Route::patch('/{scheme}/items/{item}', [TeacherSchemeController::class, 'place'])->name('my-scheme.items.place');
+            Route::patch('/{scheme}/items/{item}/shift', [TeacherSchemeController::class, 'shift'])->name('my-scheme.items.shift');
             Route::delete('/{scheme}/items/{item}', [TeacherSchemeController::class, 'remove'])->name('my-scheme.items.destroy');
             Route::patch('/{scheme}/items/{item}/taught', [TeacherSchemeController::class, 'tick'])->name('my-scheme.items.tick');
             Route::post('/{scheme}/submit', [TeacherSchemeController::class, 'submit'])->name('my-scheme.submit');
+            Route::post('/{scheme}/withdraw', [TeacherSchemeController::class, 'withdraw'])->name('my-scheme.withdraw');
+        });
+
+        Route::group(['prefix' => 'teaching-log'], function () {
+            Route::get('/', [TeachingLogController::class, 'index'])->name('teaching-log');
+            Route::get('/{slot}/{date}', [TeachingLogController::class, 'show'])->where('date', '\d{4}-\d{2}-\d{2}')->name('teaching-log.show');
+            Route::put('/{slot}/{date}', [TeachingLogController::class, 'save'])->where('date', '\d{4}-\d{2}-\d{2}')->name('teaching-log.save');
+            Route::post('/{slot}/{date}/corrections', [TeachingLogController::class, 'correct'])->where('date', '\d{4}-\d{2}-\d{2}')->name('teaching-log.correct');
         });
 
         $teacherStubs = [
-            '/teaching-log' => ['Teaching Log', 'teaching log flow'],
             '/lesson-notes' => ['Lesson Notes', 'lesson notes flow'],
             '/question-bank' => ['Question Bank', 'question bank flow'],
         ];

@@ -17,7 +17,7 @@ class UploadStudentImportRequest extends SchoolRequest
     public function rules(): array
     {
         return [
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:2048'],
+            'file' => ['required', 'file', 'extensions:csv,txt,xlsx,xls,ods', 'max:2048'],
         ];
     }
 
@@ -27,7 +27,7 @@ class UploadStudentImportRequest extends SchoolRequest
     public function messages(): array
     {
         return [
-            'file.mimes' => __('Upload a CSV file. In Excel or Google Sheets, use Save as or Download as CSV.'),
+            'file.extensions' => __('Upload an Excel (.xlsx, .xls), OpenDocument (.ods) or CSV file.'),
         ];
     }
 }

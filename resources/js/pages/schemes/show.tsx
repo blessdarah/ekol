@@ -57,7 +57,9 @@ interface ShowProps {
 
 const ACTIONS: Record<string, string> = {
     opened: 'opened',
+    started: 'started by the teacher',
     submitted: 'submitted',
+    withdrawn: 'taken back by the teacher',
     approved: 'approved',
     changes_requested: 'sent back for changes',
     reopened: 'changed after approval',
