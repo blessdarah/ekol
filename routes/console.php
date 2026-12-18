@@ -74,13 +74,17 @@ Schedule::command('platform:expire')->everyMinute()->withoutOverlapping();
 
 Artisan::command('payments:check-mobile', function () {
     $campay = app(Campay::class);
-    $pending = MobilePayment::where('status', MobilePayment::PENDING)
-        ->where(fn ($query) => $query->whereNull('checked_at')->orWhere('checked_at', '<', now()->subSeconds(30)))
+    $pending = MobilePayment::where(fn ($query) => $query
+        ->where('status', MobilePayment::PENDING)
+        ->where(fn ($inner) => $inner->whereNull('checked_at')->orWhere('checked_at', '<', now()->subSeconds(30))))
+        ->orWhere(fn ($query) => $query
+            ->where('status', MobilePayment::TIMED_OUT)
+            ->where(fn ($inner) => $inner->whereNull('checked_at')->orWhere('checked_at', '<', now()->subMinutes(MobilePayment::RECHECK_MINUTES))))
         ->get();
 
     $pending->each(fn (MobilePayment $payment) => $payment->refreshStatus($campay));
 
     $this->comment("Checked {$pending->count()} mobile money requests.");
-})->purpose('Ask Campay about mobile money payments still waiting for an answer');
+})->purpose('Ask Campay about mobile money payments still waiting for an answer, or timed out within the last day');
 
 Schedule::command('payments:check-mobile')->everyMinute()->withoutOverlapping();

@@ -22,19 +22,20 @@ class RecordFeePayment
         if ($student->school_id !== $school->id || $invoice->student_id !== $student->id) {
             throw new InvalidArgumentException('The invoice and student must belong to the school.');
         }
-        $invoice->load(['installments', 'lines', 'payments', 'exemption']);
-        $balance = $invoice->ledgerMinor()['balance'];
-
-        if (Money::units((string) $data['amount']) > $balance) {
-            throw ValidationException::withMessages([
-                'amount' => $balance > 0
-                    ? __('That is more than the :amount still owed.', ['amount' => number_format(Money::number($balance), 2)])
-                    : __('This invoice is already paid in full.'),
-            ]);
-        }
 
         return DB::transaction(function () use ($actor, $school, $invoice, $data) {
-            $payment = $invoice->recordPayment(
+            $locked = Invoice::lockForLedger($invoice->id);
+            $balance = $locked->ledgerMinor()['balance'];
+
+            if (Money::units((string) $data['amount']) > $balance) {
+                throw ValidationException::withMessages([
+                    'amount' => $balance > 0
+                        ? __('That is more than the :amount still owed.', ['amount' => number_format(Money::number($balance), 2)])
+                        : __('This invoice is already paid in full.'),
+                ]);
+            }
+
+            $payment = $locked->recordPayment(
                 Money::decimal(Money::units((string) $data['amount'])),
                 $data['method'],
                 $actor,

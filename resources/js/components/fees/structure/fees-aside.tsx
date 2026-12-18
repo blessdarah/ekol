@@ -1,5 +1,5 @@
 import { show as schoolSetup } from '@/actions/App/Http/Controllers/SetupController';
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import { t, tChoice } from '../../../lib/i18n';
 import { capsLabelClass, solidButtonClass } from '../../structure/ui';
 import { amberText, dayMonth } from '../ui';
@@ -16,15 +16,18 @@ export function FeesAside({ fees }: { fees: FeeStructure }) {
         hasUpfront,
         billStudents,
     } = fees;
+    const { can } = usePage().props;
 
     return (
         <>
             <div className="flex flex-col gap-3 rounded-lg border border-solid border-border bg-surface p-4">
                 <div className="flex items-baseline justify-between">
                     <p className={capsLabelClass}>{t('Installments')}</p>
-                    <Link href={schoolSetup.url()} className={linkClass}>
-                        {t('Edit in School Setup')}
-                    </Link>
+                    {can['manage-setup'] && (
+                        <Link href={schoolSetup.url()} className={linkClass}>
+                            {t('Edit in School Setup')}
+                        </Link>
+                    )}
                 </div>
                 {installments.length === 0 ? (
                     <p className="text-[13px] leading-[19px] text-text">

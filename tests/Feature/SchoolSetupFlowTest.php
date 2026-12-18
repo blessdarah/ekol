@@ -647,3 +647,98 @@ test('making a year active closes the old one and moves the active term', functi
         ->and($nextTerm->fresh()->is_current)->toBeTrue()
         ->and($oldTerm->fresh()->is_current)->toBeFalse();
 });
+
+test('staff who do not run the school cannot make a year active', function (UserRole $role) {
+    $school = setupSchool();
+    $old = setupYear($school);
+    $next = AcademicYear::create([
+        'school_id' => $school->id, 'label' => '2026/27',
+        'starts_on' => '2026-09-01', 'ends_on' => '2027-07-31',
+        'status' => AcademicYearStatus::Planned,
+    ]);
+    $member = User::factory()->create(['school_id' => $school->id, 'role' => $role]);
+
+    $this->actingAs($member)
+        ->patch("http://setupa.ekol.test/setup/years/{$next->id}/active")
+        ->assertForbidden();
+
+    expect($next->fresh()->status)->toBe(AcademicYearStatus::Planned)
+        ->and($old->fresh()->status)->toBe(AcademicYearStatus::Current);
+})->with([
+    'teacher' => UserRole::Teacher,
+    'form master' => UserRole::FormMaster,
+    'head of department' => UserRole::HeadOfDepartment,
+    'academic lead' => UserRole::AcademicLead,
+    'registrar' => UserRole::Registrar,
+    'bursar' => UserRole::Bursar,
+    'accountant' => UserRole::Accountant,
+]);
+
+test('every school setup page and save is closed to a bursar', function (string $method, string $path) {
+    $school = setupSchool();
+    $year = setupYear($school);
+    $term = Term::create([
+        'school_id' => $school->id, 'academic_year_id' => $year->id,
+        'label' => 'Term 1', 'sequence' => 1,
+        'starts_on' => '2025-09-01', 'ends_on' => '2025-12-19',
+        'week_count' => 16,
+    ]);
+    $bursar = User::factory()->create(['school_id' => $school->id, 'role' => UserRole::Bursar]);
+    $path = str_replace(['{year}', '{term}'], [$year->id, $term->id], $path);
+
+    $this->actingAs($bursar)
+        ->call($method, "http://setupa.ekol.test{$path}")
+        ->assertForbidden();
+})->with([
+    'setup page' => ['GET', '/setup'],
+    'profile' => ['PATCH', '/setup/profile'],
+    'new year' => ['POST', '/setup/years'],
+    'edit year' => ['PATCH', '/setup/years/{year}'],
+    'active year' => ['PATCH', '/setup/years/{year}/active'],
+    'terms' => ['PATCH', '/setup/terms'],
+    'active term' => ['PATCH', '/setup/terms/{term}/active'],
+    'installments' => ['PATCH', '/setup/installments'],
+    'marks windows' => ['PATCH', '/setup/windows'],
+    'school day' => ['PATCH', '/setup/schoolday'],
+]);
+
+test('marks windows save their dates and refuse another school\'s assessment', function () {
+    $school = setupSchool();
+    $admin = setupAdmin($school);
+    $year = setupYear($school);
+    $assessment = Assessment::create([
+        'school_id' => $school->id,
+        'term_id' => Term::create([
+            'school_id' => $school->id, 'academic_year_id' => $year->id,
+            'label' => 'Term 1', 'sequence' => 1,
+            'starts_on' => '2025-09-01', 'ends_on' => '2025-12-19',
+            'week_count' => 16, 'is_current' => true,
+        ])->id,
+        'school_class_id' => SchoolClass::create([
+            'school_id' => $school->id, 'academic_year_id' => $year->id,
+            'level_id' => Level::create([
+                'school_id' => $school->id, 'name' => 'Form 4', 'ordinal' => 4,
+                'cycle' => SchoolCycle::Secondary,
+            ])->id,
+            'name' => 'Form 4A', 'capacity' => 60,
+        ])->id,
+        'kind' => 'sequence', 'name' => 'Sequence 1', 'state' => 'scheduled',
+        'sequence_weight' => '1.0', 'exam_weight' => '0.0',
+    ]);
+
+    $this->actingAs($admin)
+        ->patch('http://setupa.ekol.test/setup/windows', ['assessments' => [
+            ['id' => $assessment->id, 'window_starts_on' => '2025-10-06', 'window_ends_on' => '2025-10-17'],
+        ]])
+        ->assertRedirect()
+        ->assertSessionHasNoErrors();
+
+    expect($assessment->fresh()->window_starts_on->toDateString())->toBe('2025-10-06')
+        ->and($assessment->fresh()->window_ends_on->toDateString())->toBe('2025-10-17');
+
+    $this->actingAs($admin)
+        ->patch('http://setupa.ekol.test/setup/windows', ['assessments' => [
+            ['id' => (string) Str::uuid(), 'window_starts_on' => '2025-10-06', 'window_ends_on' => '2025-10-17'],
+        ]])
+        ->assertNotFound();
+});

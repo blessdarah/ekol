@@ -21,7 +21,13 @@ class CreatePlatformAdmin extends Command
 
             return self::FAILURE;
         }
-        $data = ['email' => strtolower((string) $this->argument('email')), 'name' => $this->option('name') ?: $this->ask('Full name'), 'password' => $this->secret('Password')];
+        $email = $this->argument('email');
+        if (! is_string($email)) {
+            $this->error('Give one email address.');
+
+            return self::FAILURE;
+        }
+        $data = ['email' => strtolower($email), 'name' => $this->option('name') ?: $this->ask('Full name'), 'password' => $this->secret('Password')];
         $validator = Validator::make($data, ['email' => ['required', 'email', 'unique:users,email'], 'name' => ['required', 'string', 'max:150'], 'password' => ['required', Password::min(12)->mixedCase()->numbers()]]);
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $message) {

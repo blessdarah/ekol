@@ -27,6 +27,7 @@ enum UserRole: string
         'manage-fees',
         'read-student-fees',
         'manage-staff',
+        'manage-setup',
     ];
 
     /**
@@ -150,6 +151,15 @@ enum UserRole: string
     }
 
     /**
+     * Whether the role may change school setup: the profile, academic
+     * years and terms, installments, marks windows and the school day.
+     */
+    public function managesSetup(): bool
+    {
+        return in_array($this, [self::Admin, self::Principal], true);
+    }
+
+    /**
      * Whether the role holds an ability from ABILITIES.
      */
     public function allows(string $ability): bool
@@ -164,6 +174,7 @@ enum UserRole: string
             'manage-fees' => $this->managesFees(),
             'read-student-fees' => $this->managesFees() || $this->managesStudents(),
             'manage-staff' => $this->managesStaff(),
+            'manage-setup' => $this->managesSetup(),
             default => false,
         };
     }

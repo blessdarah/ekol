@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\AcademicYearStatus;
+use App\Enums\SchemeStatus;
 use App\Enums\SchoolCycle;
 use App\Enums\SubjectDomain;
 use App\Enums\UserRole;
@@ -8,10 +9,12 @@ use App\Models\AcademicYear;
 use App\Models\ClassSubject;
 use App\Models\Coefficient;
 use App\Models\Level;
+use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Series;
 use App\Models\Subject;
+use App\Models\Term;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -153,6 +156,96 @@ test('editing a subject replaces its classes and updates the coefficient', funct
             ->where('subject.rows.0.teacher', 'Mary Tebo')
             ->where('subject.not_offered', ['Form 1 A'])
             ->where('subject.unstaffed', 0));
+});
+
+/**
+ * A term and a scheme of work for the class subject, in the year given.
+ */
+function subjectScheme(ClassSubject $classSubject, AcademicYear $year, string $label = 'Term 1'): Scheme
+{
+    $term = Term::create([
+        'school_id' => $classSubject->school_id, 'academic_year_id' => $year->id, 'label' => $label, 'sequence' => 1,
+        'starts_on' => $year->starts_on, 'ends_on' => $year->starts_on->copy()->addMonths(3), 'week_count' => 12,
+    ]);
+
+    return Scheme::create([
+        'school_id' => $classSubject->school_id, 'term_id' => $term->id,
+        'class_subject_id' => $classSubject->id, 'status' => SchemeStatus::Approved,
+    ]);
+}
+
+test('editing a subject this year leaves earlier years classes and their schemes alone', function () {
+    $world = subjectWorld();
+    $teacher = subjectTeacher($world['school'], 'Mary', 'Tebo');
+    [$form1a, $form1b] = $world['classes'];
+    $lastYear = AcademicYear::create([
+        'school_id' => $world['school']->id, 'label' => '2024/25',
+        'starts_on' => '2024-09-01', 'ends_on' => '2025-07-31',
+        'status' => AcademicYearStatus::Closed,
+    ]);
+    $oldClass = SchoolClass::create([
+        'school_id' => $world['school']->id, 'academic_year_id' => $lastYear->id,
+        'level_id' => $world['levels'][0]->id, 'name' => 'Form 1 A', 'capacity' => 45,
+    ]);
+    $subject = Subject::create([
+        'school_id' => $world['school']->id, 'code' => 'MATH-101', 'name' => 'Mathematics',
+        'department' => 'Sciences', 'domain' => SubjectDomain::General, 'weekly_periods' => 4,
+    ]);
+    $oldRow = ClassSubject::create([
+        'school_id' => $world['school']->id, 'school_class_id' => $oldClass->id,
+        'subject_id' => $subject->id, 'staff_id' => $teacher->id, 'weekly_periods' => 4,
+    ]);
+    $oldScheme = subjectScheme($oldRow, $lastYear);
+    ClassSubject::create([
+        'school_id' => $world['school']->id, 'school_class_id' => $form1a->id,
+        'subject_id' => $subject->id, 'staff_id' => $teacher->id, 'weekly_periods' => 4,
+    ]);
+
+    $this->actingAs($world['admin'])
+        ->patch("http://subjecta.ekol.test/classes/subjects/{$subject->id}", subjectPayload([
+            ['class_id' => $form1b->id, 'staff_id' => $teacher->id, 'weekly_periods' => 4],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect(ClassSubject::whereKey($oldRow->id)->exists())->toBeTrue()
+        ->and(Scheme::whereKey($oldScheme->id)->exists())->toBeTrue()
+        ->and($subject->classSubjects()->pluck('school_class_id')->sort()->values()->all())
+        ->toEqual(collect([$oldClass->id, $form1b->id])->sort()->values()->all());
+});
+
+test('unticking a class that has a scheme of work is refused, one without a scheme is removed', function () {
+    $world = subjectWorld();
+    $teacher = subjectTeacher($world['school'], 'Mary', 'Tebo');
+    [$form1a, $form1b, $form2a] = $world['classes'];
+
+    $this->actingAs($world['admin'])
+        ->post('http://subjecta.ekol.test/classes/subjects', subjectPayload([
+            ['class_id' => $form1a->id, 'staff_id' => $teacher->id, 'weekly_periods' => 5],
+            ['class_id' => $form1b->id, 'staff_id' => $teacher->id, 'weekly_periods' => 5],
+        ]));
+
+    $subject = Subject::firstOrFail();
+    $planned = ClassSubject::where('school_class_id', $form1a->id)->firstOrFail();
+    $scheme = subjectScheme($planned, $world['year']);
+
+    $this->actingAs($world['admin'])
+        ->patch("http://subjecta.ekol.test/classes/subjects/{$subject->id}", subjectPayload([
+            ['class_id' => $form2a->id, 'staff_id' => $teacher->id, 'weekly_periods' => 4],
+        ]))
+        ->assertSessionHasErrors(['classes' => 'This subject already has a scheme of work in Form 1 A, so it cannot be removed there.']);
+
+    expect($subject->classSubjects()->pluck('school_class_id')->sort()->values()->all())
+        ->toEqual(collect([$form1a->id, $form1b->id])->sort()->values()->all())
+        ->and(Scheme::whereKey($scheme->id)->exists())->toBeTrue();
+
+    $this->actingAs($world['admin'])
+        ->patch("http://subjecta.ekol.test/classes/subjects/{$subject->id}", subjectPayload([
+            ['class_id' => $form1a->id, 'staff_id' => $teacher->id, 'weekly_periods' => 5],
+        ]))
+        ->assertSessionHasNoErrors();
+
+    expect($subject->classSubjects()->pluck('school_class_id')->all())->toBe([$form1a->id])
+        ->and(Scheme::whereKey($scheme->id)->exists())->toBeTrue();
 });
 
 test('the roster counts, filters by needs teacher and searches by teacher', function () {

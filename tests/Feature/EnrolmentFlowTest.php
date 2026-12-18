@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Enrolment\ConfirmEnrolment;
 use App\Enums\AcademicYearStatus;
 use App\Enums\ApplicationStage;
 use App\Enums\EnrolmentDecision;
@@ -8,6 +9,7 @@ use App\Enums\SchoolCycle;
 use App\Enums\UserRole;
 use App\Models\AcademicYear;
 use App\Models\Application;
+use App\Models\AuditEvent;
 use App\Models\Enrolment;
 use App\Models\FeePlan;
 use App\Models\Invoice;
@@ -18,6 +20,7 @@ use App\Models\Student;
 use App\Models\StudentGuardian;
 use App\Models\Term;
 use App\Models\User;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -495,4 +498,34 @@ test('enrolment is confirmed only when every check passes', function () {
     $this->actingAs($world['admin'])
         ->post('http://enrola.ekol.test/enrolment/confirm')
         ->assertSessionHasErrors('confirm');
+});
+
+test('a double submitted confirmation only runs once', function () {
+    $world = enrolmentWorld();
+    $term = Term::create([
+        'school_id' => $world['school']->id, 'academic_year_id' => $world['next']->id,
+        'label' => 'Term 1', 'sequence' => 1,
+        'starts_on' => '2026-09-07', 'ends_on' => '2026-12-18',
+        'week_count' => 15, 'is_current' => false,
+    ]);
+    FeePlan::create([
+        'school_id' => $world['school']->id, 'level_id' => $world['levels'][2]->id,
+        'academic_year_id' => $world['next']->id, 'annual_amount' => '60000.00',
+        'currency' => 'XAF', 'is_active' => true,
+    ]);
+    $this->actingAs($world['admin'])
+        ->post('http://enrola.ekol.test/enrolment/re-enrolment/promote', ['class_id' => $world['classes'][1]->id]);
+    $this->actingAs($world['admin'])->post('http://enrola.ekol.test/enrolment/classes');
+    $this->actingAs($world['admin'])
+        ->post('http://enrola.ekol.test/enrolment/placement/all', ['level_id' => $world['levels'][2]->id]);
+    $first = AcademicYear::findOrFail($world['next']->id);
+    $second = AcademicYear::findOrFail($world['next']->id);
+    $confirm = app(ConfirmEnrolment::class);
+
+    $confirm->handle($world['school'], $world['year'], $first, $world['admin']);
+
+    expect(fn () => $confirm->handle($world['school'], $world['year'], $second, $world['admin']))
+        ->toThrow(ValidationException::class);
+    expect(AuditEvent::where('action', 'enrolment_confirmed')->count())->toBe(1)
+        ->and(Invoice::where('term_id', $term->id)->count())->toBe(2);
 });

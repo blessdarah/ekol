@@ -10,6 +10,7 @@ use App\Models\FeePlan;
 use App\Models\Invoice;
 use App\Models\Level;
 use App\Models\School;
+use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,12 +32,16 @@ class BillYearlyFees
 
         return DB::transaction(function () use ($school, $year, $term, $actor, $levelId) {
             $terms = Term::where('academic_year_id', $year->id)->pluck('id');
-            $enrolments = Enrolment::where('academic_year_id', $year->id)
+            $plans = $this->plans($school, $year)->get()->keyBy('level_id');
+            $enrolled = fn () => Enrolment::where('academic_year_id', $year->id)
                 ->where('status', EnrolmentStatus::Enrolled)
-                ->whereHas('student', fn (Builder $query) => $query->where('school_id', $school->id))
+                ->whereHas('student', fn (Builder $query) => $query->where('school_id', $school->id));
+
+            $this->lockStudents($school, $enrolled()->select('student_id'));
+
+            $enrolments = $enrolled()
                 ->with(['schoolClass', 'student.invoices' => fn ($query) => $query->whereIn('term_id', $terms)])
                 ->get();
-            $plans = $this->plans($school, $year)->get()->keyBy('level_id');
             $billed = 0;
 
             foreach ($enrolments as $enrolment) {
@@ -69,16 +74,37 @@ class BillYearlyFees
         }
 
         DB::transaction(function () use ($school, $year, $enrolment) {
-            $term = Term::where('school_id', $school->id)->where('academic_year_id', $year->id)->orderBy('sequence')->first();
-            $plan = $this->plans($school, $year)->where('level_id', $enrolment->level_id)->first();
-            $student = $enrolment->student;
+            $student = Student::where('school_id', $school->id)->whereKey($enrolment->student_id)->lockForUpdate()->first();
+            $terms = Term::where('school_id', $school->id)->where('academic_year_id', $year->id)->orderBy('sequence')->get();
+            $term = $terms->first();
+            $level = $enrolment->level_id ?? $enrolment->loadMissing('schoolClass')->schoolClass?->level_id;
+            $plan = $level === null ? null : $this->plans($school, $year)->where('level_id', $level)->first();
 
-            if (! $term || ! $plan || ! $student || Invoice::where('student_id', $student->id)->where('term_id', $term->id)->exists()) {
+            if (! $term || ! $plan || ! $student) {
+                return;
+            }
+            if (Invoice::where('student_id', $student->id)->whereIn('term_id', $terms->modelKeys())->exists()) {
                 return;
             }
 
             $plan->billTo($student, $term);
         });
+    }
+
+    /**
+     * Lock the students about to be billed, in a fixed order, so a
+     * placement billing one of them at the same time waits for this run
+     * (or this run for it) and the invoices read afterwards are current.
+     *
+     * @param  Builder<Enrolment>  $enrolments
+     */
+    private function lockStudents(School $school, Builder $enrolments): void
+    {
+        Student::where('school_id', $school->id)
+            ->whereIn('id', $enrolments)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->pluck('id');
     }
 
     /** @return Builder<FeePlan> */

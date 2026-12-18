@@ -202,7 +202,8 @@ export function NoYear({
     setupHref,
 }: {
     currentLabel: string | null;
-    setupHref: string;
+    /** Left out for those who cannot open School Setup. */
+    setupHref: string | null;
 }) {
     return (
         <div className="flex flex-col gap-3 rounded-md bg-surface p-5">
@@ -216,9 +217,11 @@ export function NoYear({
                     ': new applications, who is promoted or repeats, and which class each student sits in. Add that year in School Setup and it opens here.',
                 )}
             </p>
-            <Link href={setupHref} className={linkClass}>
-                {t('Open School Setup →')}
-            </Link>
+            {setupHref && (
+                <Link href={setupHref} className={linkClass}>
+                    {t('Open School Setup →')}
+                </Link>
+            )}
         </div>
     );
 }

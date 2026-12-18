@@ -42,7 +42,7 @@ class PayController extends Controller
 
         $school = $student->school;
 
-        if ($waiting = $this->waitingFor($student)) {
+        if ($waiting = MobilePayment::waitingFor($student)) {
             return redirect()->route('parents.pay.status', $waiting->id);
         }
 
@@ -127,7 +127,7 @@ class PayController extends Controller
             return redirect()->route('parents');
         }
 
-        if ($waiting = $this->waitingFor($student)) {
+        if ($waiting = MobilePayment::waitingFor($student)) {
             return redirect()->route('parents.pay.status', $waiting->id);
         }
 
@@ -159,7 +159,7 @@ class PayController extends Controller
 
         $target = MobilePayment::where('student_id', $student->id)->whereKey($payment)->with('payment')->firstOrFail();
 
-        if ($target->status === MobilePayment::PENDING
+        if ($target->isOpen()
             && ($target->checked_at === null || $target->checked_at->lt(now()->subSeconds(static::CHECK_EVERY_SECONDS)))) {
             $target->refreshStatus($campay);
         }
@@ -170,6 +170,7 @@ class PayController extends Controller
         $state = match (true) {
             $target->status === MobilePayment::SUCCESSFUL => 'paid',
             $target->status === MobilePayment::FAILED => 'failed',
+            $target->status === MobilePayment::TIMED_OUT => 'unconfirmed',
             $target->awaitingApproval() => 'waiting',
             default => 'late',
         };
@@ -213,7 +214,9 @@ class PayController extends Controller
     }
 
     /**
-     * Send the same request again, after one that did not go through.
+     * Send the same request again, after one that did not go through or
+     * that the operator has not confirmed. Should a timed-out one still
+     * settle later, the extra money is recorded and flagged as overpaid.
      */
     public function retry(Request $request, string $payment, Campay $campay): RedirectResponse
     {
@@ -226,11 +229,11 @@ class PayController extends Controller
         $target = MobilePayment::where('student_id', $student->id)->whereKey($payment)->firstOrFail();
         $invoice = $student->openInvoice();
 
-        if ($target->status !== MobilePayment::FAILED || ! $invoice) {
+        if (! in_array($target->status, [MobilePayment::FAILED, MobilePayment::TIMED_OUT], true) || ! $invoice) {
             return redirect()->route('parents.pay.status', $target->id);
         }
 
-        if ($waiting = $this->waitingFor($student)) {
+        if ($waiting = MobilePayment::waitingFor($student)) {
             return redirect()->route('parents.pay.status', $waiting->id);
         }
 
@@ -241,15 +244,6 @@ class PayController extends Controller
         }
 
         return redirect()->route('parents.pay.status', MobilePayment::start($invoice, $student, $amount, $target->phone, $campay)->id);
-    }
-
-    protected function waitingFor(Student $student): ?MobilePayment
-    {
-        return MobilePayment::where('student_id', $student->id)
-            ->where('status', MobilePayment::PENDING)
-            ->where('created_at', '>=', now()->subMinutes(MobilePayment::GIVE_UP_MINUTES))
-            ->latest()
-            ->first();
     }
 
     protected function day(string $iso): string

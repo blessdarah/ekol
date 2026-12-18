@@ -1,5 +1,7 @@
 <?php
 
+use App\Actions\Fees\GrantInvoiceExemption;
+use App\Actions\Fees\RecordFeePayment;
 use App\Enums\AcademicYearStatus;
 use App\Enums\EnrolmentStatus;
 use App\Enums\InvoiceStatus;
@@ -18,7 +20,9 @@ use App\Models\SchoolClass;
 use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -791,3 +795,96 @@ test('a full percentage exemption clears a fractional invoice exactly', function
         ->and($invoice->fresh()->ledgerMinor()['balance'])->toBe(0)
         ->and($invoice->fresh()->status)->toBe(InvoiceStatus::Paid);
 })->with([['30.80', 3080], ['0.01', 1]]);
+
+/**
+ * Have another payment land the moment the invoice row is next read, as
+ * a second cashier's would if it committed just before this one took
+ * the lock. The competing write shares the test connection, so it is
+ * rolled back with the refused one.
+ */
+function payInFullOnNextRead(Invoice $invoice, User $cashier): void
+{
+    $fired = false;
+
+    Invoice::retrieved(function (Invoice $read) use ($invoice, $cashier, &$fired): void {
+        if ($fired || $read->id !== $invoice->id) {
+            return;
+        }
+
+        $fired = true;
+        $read->recordPayment('60000.00', 'cash', $cashier);
+    });
+}
+
+test('a payment refuses an amount that another payment landing first has already covered', function () {
+    $world = feeWorld();
+    setFees($world, [$world['levels'][1]->id => 60000]);
+    billEveryone($world);
+    $student = $world['students'][0];
+    $invoice = Invoice::where('student_id', $student->id)->firstOrFail();
+    payInFullOnNextRead($invoice, $world['admin']);
+
+    expect(fn () => app(RecordFeePayment::class)->handle($world['school'], $student, $invoice, $world['admin'], [
+        'amount' => '60000', 'method' => 'cash', 'date' => '2025-10-01',
+    ]))->toThrow(ValidationException::class, 'This invoice is already paid in full.');
+});
+
+test('paying the full balance twice records it once', function () {
+    $world = feeWorld();
+    setFees($world, [$world['levels'][1]->id => 60000]);
+    billEveryone($world);
+    $student = $world['students'][0];
+    $invoice = Invoice::where('student_id', $student->id)->firstOrFail();
+    $pay = fn () => $this->actingAs($world['admin'])->post("http://feesa.ekol.test/fees/students/{$student->id}/payments", [
+        'invoice_id' => $invoice->id, 'amount' => 60000, 'method' => 'cash', 'date' => '2025-10-01',
+    ]);
+
+    $pay()->assertSessionHasNoErrors();
+    $pay()->assertSessionHasErrors(['amount' => 'This invoice is already paid in full.']);
+
+    expect($invoice->payments()->count())->toBe(1)
+        ->and($invoice->fresh()->ledgerMinor()['paid'])->toBe(6_000_000);
+});
+
+test('an exemption refuses to take off what a payment landing first has already paid', function () {
+    $world = feeWorld();
+    setFees($world, [$world['levels'][1]->id => 60000]);
+    billEveryone($world);
+    $invoice = Invoice::where('student_id', $world['students'][0]->id)->firstOrFail();
+    payInFullOnNextRead($invoice, $world['admin']);
+
+    expect(fn () => app(GrantInvoiceExemption::class)->handle($world['school'], $invoice, $world['admin'], [
+        'kind' => 'amount', 'value' => '30000', 'reason' => 'Hardship',
+    ]))->toThrow(ValidationException::class, '60,000.00 is already paid, so at most 0.00 can be taken off.');
+
+    expect($invoice->exemption()->exists())->toBeFalse();
+});
+
+test('receipt numbers carry on from those already issued, per school, and cannot repeat', function () {
+    $world = feeWorld();
+    setFees($world, [$world['levels'][1]->id => 60000]);
+    billEveryone($world);
+    [$achu, $bih] = $world['students'];
+    $first = Invoice::where('student_id', $achu->id)->firstOrFail();
+    $second = Invoice::where('student_id', $bih->id)->firstOrFail();
+    Payment::create(['invoice_id' => $first->id, 'amount' => '100.00', 'method' => 'cash', 'received_at' => now(), 'receipt_no' => 'RC-25-0041']);
+    Payment::create(['invoice_id' => $first->id, 'amount' => '100.00', 'method' => 'cash', 'received_at' => now(), 'receipt_no' => 'RC-24-0090']);
+
+    $receipts = [
+        $first->recordPayment('1000.00', 'cash', $world['admin'])->receipt_no,
+        $second->recordPayment('1000.00', 'cash', $world['admin'])->receipt_no,
+        $first->recordPayment('1000.00', 'cash', $world['admin'])->receipt_no,
+    ];
+
+    $other = feeWorld('feesb');
+    $this->actingAs($other['admin'])
+        ->patch('http://feesb.ekol.test/fees/structure', feeItems($other, [['name' => 'School fees', 'amounts' => [$other['levels'][1]->id => 60000]]]))
+        ->assertSessionHasNoErrors();
+    $this->post('http://feesb.ekol.test/fees/structure/bill', ['year_id' => $other['year']->id])->assertSessionHasNoErrors();
+    $elsewhere = Invoice::where('student_id', $other['students'][0]->id)->firstOrFail()->recordPayment('1000.00', 'cash', $other['admin']);
+
+    expect($receipts)->toBe(['RC-25-0042', 'RC-25-0043', 'RC-25-0044'])
+        ->and($elsewhere->receipt_no)->toBe('RC-25-0001')
+        ->and(fn () => Payment::create(['invoice_id' => $second->id, 'amount' => '100.00', 'method' => 'cash', 'received_at' => now(), 'receipt_no' => 'RC-25-0043']))
+        ->toThrow(QueryException::class);
+});

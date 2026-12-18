@@ -7,10 +7,12 @@ use App\Enums\SubjectDomain;
 use App\Models\AuditEvent;
 use App\Models\ClassSubject;
 use App\Models\Coefficient;
+use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Subject;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -75,7 +77,7 @@ class SaveSubject
             )->id;
         }
 
-        ClassSubject::where('subject_id', $subject->id)->whereNotIn('id', $keep)->delete();
+        $this->removeUntickedClasses($school, $subject, $keep);
 
         $levelIds = SchoolClass::whereIn('id', collect($data['classes'])->pluck('class_id'))
             ->distinct()
@@ -94,5 +96,40 @@ class SaveSubject
         }
 
         return $subject;
+    }
+
+    /**
+     * Drop the subject from this year's classes that were unticked.
+     *
+     * Only classes of the current year are offered on the form, so rows
+     * from earlier years are never touched. A class that already has a
+     * scheme of work for the subject keeps it: removing the row would
+     * take the scheme with it.
+     *
+     * @param  list<string>  $keep
+     *
+     * @throws ValidationException
+     */
+    protected function removeUntickedClasses(School $school, Subject $subject, array $keep): void
+    {
+        $yearId = $school->academicYears()->current()->value('id');
+
+        $removed = ClassSubject::query()
+            ->where('subject_id', $subject->id)
+            ->whereNotIn('id', $keep)
+            ->whereHas('schoolClass', fn (Builder $query) => $query->where('academic_year_id', $yearId))
+            ->get();
+
+        $planned = Scheme::whereIn('class_subject_id', $removed->modelKeys())->pluck('class_subject_id')->unique();
+
+        if ($planned->isNotEmpty()) {
+            $names = SchoolClass::whereIn('id', $removed->whereIn('id', $planned)->pluck('school_class_id'))->orderBy('name')->pluck('name');
+
+            throw ValidationException::withMessages([
+                'classes' => __('This subject already has a scheme of work in :classes, so it cannot be removed there.', ['classes' => $names->implode(', ')]),
+            ]);
+        }
+
+        ClassSubject::whereIn('id', $removed->modelKeys())->delete();
     }
 }

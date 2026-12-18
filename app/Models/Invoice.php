@@ -237,8 +237,9 @@ class Invoice extends Model
     ): Payment {
         return DB::transaction(function () use ($amount, $method, $receivedBy, $installmentId, $reference, $receivedAt) {
             $receivedAt ??= now();
-            $schoolId = (string) $this->student()->withTrashed()->value('school_id');
-            $targetId = $installmentId ?? $this->oldestUnpaidInstallmentId();
+            $locked = static::lockForLedger($this->id);
+            $schoolId = $locked->school_id ?? (string) $this->student()->withTrashed()->value('school_id');
+            $targetId = $installmentId ?? $locked->oldestUnpaidInstallmentId();
 
             $payment = $this->payments()->create([
                 'installment_id' => $targetId,
@@ -524,6 +525,23 @@ class Invoice extends Model
         }
 
         return $cells;
+    }
+
+    /**
+     * Lock an invoice row for the rest of the open transaction and load
+     * what its balance is worked out from, as it stands now. Whoever
+     * pays, exempts or settles against an invoice takes this first, so
+     * two of them cannot both pass a balance check made before the
+     * other wrote. On PostgreSQL the lock is FOR NO KEY UPDATE, as in
+     * syncStatuses(): it still queues the writers behind one another
+     * but does not wait on the key-share locks foreign key checks take.
+     */
+    public static function lockForLedger(string $id): self
+    {
+        $lock = DB::getDriverName() === 'pgsql' ? 'for no key update' : true;
+        $invoice = static::withoutGlobalScope('school')->whereKey($id)->lock($lock)->firstOrFail();
+
+        return $invoice->load(['payments' => fn ($query) => $query->withoutGlobalScope('school'), 'exemption', 'installments', 'lines']);
     }
 
     /**

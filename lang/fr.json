@@ -3703,5 +3703,15 @@
     "Split evenly": "Répartir également",
     "Total: 100%": "Total : 100 %",
     "Total: :total%. Must be 100%.": "Total : :total %. Il doit faire 100 %.",
-    "Add installment": "Ajouter la tranche"
+    "Add installment": "Ajouter la tranche",
+    ":name has schemes of work. A class with schemes cannot be removed.": ":name a des progressions. Une classe qui a des progressions ne peut pas être supprimée.",
+    "Enrolment is confirmed, so re-enrolment decisions can no longer change.": "Les inscriptions sont confirmées ; les décisions de réinscription ne peuvent donc plus changer.",
+    "This subject already has a scheme of work in :classes, so it cannot be removed there.": "Cette matière a déjà une progression en :classes ; elle ne peut donc pas y être retirée.",
+    "Waiting for your operator": "En attente de votre opérateur",
+    "Your operator has not confirmed this payment yet. If you approved it, it will be added to your child’s account by itself, so do not pay again. If you did not approve it, you can send a new request.": "Votre opérateur n’a pas encore confirmé ce paiement. Si vous l’avez validé, il sera ajouté automatiquement au compte de votre enfant : ne payez pas une seconde fois. Si vous ne l’avez pas validé, vous pouvez envoyer une nouvelle demande.",
+    "Send a new request": "Envoyer une nouvelle demande",
+    "Unconfirmed": "Non confirmé",
+    "No answer yet, still checking": "Pas encore de réponse, vérification en cours",
+    "Overpaid by :amount, to refund": "Trop-perçu de :amount, à rembourser",
+    "The operator has not confirmed this payment yet. It is checked again automatically.": "L’opérateur n’a pas encore confirmé ce paiement. Il est revérifié automatiquement."
 }

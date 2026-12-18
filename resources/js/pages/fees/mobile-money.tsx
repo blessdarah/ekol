@@ -20,8 +20,9 @@ interface MobileRequest {
     amount: number;
     phone: string;
     operator: string | null;
-    status: 'pending' | 'successful' | 'failed';
+    status: 'pending' | 'timed_out' | 'successful' | 'failed';
     reason: string | null;
+    overpaid: number | null;
     reference: string | null;
     receipt: { id: string; no: string | null } | null;
     requested_at: string;
@@ -55,6 +56,7 @@ const TABS = [
 const STATUS: Record<string, { label: string; pill: string }> = {
     successful: { label: 'Paid', pill: 'bg-success-tint text-success' },
     pending: { label: 'Waiting', pill: `bg-warning-tint ${amberText}` },
+    timed_out: { label: 'Unconfirmed', pill: `bg-warning-tint ${amberText}` },
     failed: { label: 'Failed', pill: 'bg-danger-tint text-danger' },
 };
 
@@ -262,9 +264,29 @@ function MobileMoney({
                                                     )}
                                                 </span>
                                             )}
+                                        {row.status === 'timed_out' && (
+                                            <span className="text-[12px] leading-4 text-text-muted">
+                                                {t(
+                                                    'No answer yet, still checking',
+                                                )}
+                                            </span>
+                                        )}
+                                        {row.overpaid !== null && (
+                                            <span className="text-[12px] leading-4 text-danger">
+                                                {t(
+                                                    'Overpaid by :amount, to refund',
+                                                    {
+                                                        amount: figure(
+                                                            row.overpaid,
+                                                        ),
+                                                    },
+                                                )}
+                                            </span>
+                                        )}
                                     </span>
                                     <span className="flex w-[100px] shrink-0 justify-end">
-                                        {row.status === 'pending' && (
+                                        {(row.status === 'pending' ||
+                                            row.status === 'timed_out') && (
                                             <button
                                                 type="button"
                                                 onClick={() =>

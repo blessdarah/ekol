@@ -30,7 +30,7 @@ class MobilePaymentController extends Controller
         $listed = (clone $base)
             ->when($filter === 'today', fn (Builder $query) => $query->where('created_at', '>=', today()))
             ->when($filter === 'paid', fn (Builder $query) => $query->where('status', MobilePayment::SUCCESSFUL))
-            ->when($filter === 'waiting', fn (Builder $query) => $query->where('status', MobilePayment::PENDING))
+            ->when($filter === 'waiting', fn (Builder $query) => $query->whereIn('status', MobilePayment::OPEN))
             ->when($filter === 'failed', fn (Builder $query) => $query->where('status', MobilePayment::FAILED))
             ->with(['student:id,full_name,admission_no', 'payment:id,receipt_no'])
             ->latest()
@@ -42,7 +42,7 @@ class MobilePaymentController extends Controller
             'totals' => [
                 'collected_today' => Money::number(Money::sum((clone $today)->where('status', MobilePayment::SUCCESSFUL)->pluck('amount'))),
                 'paid_today' => (clone $today)->where('status', MobilePayment::SUCCESSFUL)->count(),
-                'waiting' => (clone $base)->where('status', MobilePayment::PENDING)->count(),
+                'waiting' => (clone $base)->whereIn('status', MobilePayment::OPEN)->count(),
                 'failed_today' => (clone $today)->where('status', MobilePayment::FAILED)->count(),
             ],
             'filters' => ['show' => $filter],
@@ -55,6 +55,7 @@ class MobilePaymentController extends Controller
                     'operator' => $payment->operator,
                     'status' => $payment->status,
                     'reason' => $payment->failure_reason,
+                    'overpaid' => $payment->overpaid_amount !== null ? Money::number(Money::units($payment->overpaid_amount)) : null,
                     'reference' => $payment->reference,
                     'receipt' => $payment->payment ? ['id' => $payment->payment->id, 'no' => $payment->payment->receipt_no] : null,
                     'requested_at' => $payment->created_at->toIso8601String(),
@@ -67,14 +68,14 @@ class MobilePaymentController extends Controller
     }
 
     /**
-     * Ask Campay again about a request still waiting.
+     * Ask Campay again about a request still waiting or unconfirmed.
      */
     public function check(Request $request, string $payment, Campay $campay): RedirectResponse
     {
         $school = $this->schoolContext->school();
         $target = MobilePayment::where('school_id', $school->id)->whereKey($payment)->firstOrFail();
 
-        if ($target->status !== MobilePayment::PENDING) {
+        if (! $target->isOpen()) {
             return back();
         }
 
@@ -83,6 +84,7 @@ class MobilePaymentController extends Controller
         $this->notify(match ($target->status) {
             MobilePayment::SUCCESSFUL => 'The payment went through and is on the student’s account.',
             MobilePayment::FAILED => 'The payment did not go through.',
+            MobilePayment::TIMED_OUT => 'The operator has not confirmed this payment yet. It is checked again automatically.',
             default => 'Still waiting for the parent to approve.',
         }, match ($target->status) {
             MobilePayment::SUCCESSFUL => 'success',

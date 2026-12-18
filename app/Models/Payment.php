@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Append-only receipt. A null installment_id is a lump-sum top-up
@@ -75,18 +76,47 @@ class Payment extends Model
 
     /**
      * The next receipt number for a school and year, like RC-25-0388.
+     *
+     * Numbers come from one counter row per school and year, locked for
+     * the rest of the caller's transaction, so two payments taken at the
+     * same moment queue for it instead of both reading the same last
+     * number. The row is started from the highest receipt the school
+     * already issued that year, so numbering carries on where it was.
      */
     public static function nextReceipt(string $schoolId, \DateTimeInterface $receivedAt): string
     {
-        $prefix = 'RC-'.$receivedAt->format('y').'-';
+        $year = $receivedAt->format('y');
+        $prefix = 'RC-'.$year.'-';
 
-        $last = static::where('receipt_no', 'like', $prefix.'%')
-            ->whereHas('invoice.student', fn ($query) => $query->withTrashed()->where('school_id', $schoolId))
+        return DB::transaction(function () use ($schoolId, $year, $prefix): string {
+            $counter = fn () => DB::table('receipt_counters')->where('school_id', $schoolId)->where('year', $year);
+
+            if (! $counter()->exists()) {
+                DB::table('receipt_counters')->insertOrIgnore([
+                    'school_id' => $schoolId,
+                    'year' => $year,
+                    'last_number' => static::highestReceiptNumber($schoolId, $prefix),
+                ]);
+            }
+
+            $next = ((int) $counter()->lockForUpdate()->value('last_number')) + 1;
+            $counter()->update(['last_number' => $next]);
+
+            return $prefix.str_pad((string) $next, 4, '0', STR_PAD_LEFT);
+        });
+    }
+
+    /**
+     * The highest number among a school's receipts with this prefix.
+     */
+    protected static function highestReceiptNumber(string $schoolId, string $prefix): int
+    {
+        return (int) static::withoutGlobalScope('school')
+            ->where('school_id', $schoolId)
+            ->where('receipt_no', 'like', $prefix.'%')
             ->pluck('receipt_no')
             ->map(fn (?string $number) => (int) substr((string) $number, strlen($prefix)))
             ->max();
-
-        return $prefix.str_pad((string) (((int) $last) + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /**

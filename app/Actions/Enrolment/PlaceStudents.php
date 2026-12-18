@@ -19,73 +19,95 @@ class PlaceStudents
 {
     public function __construct(private BillYearlyFees $billing) {}
 
-    /** @param list<string> $enrolmentIds */
+    /**
+     * Seat the chosen students in one class. The year, the class and the
+     * students' enrolment rows are locked before the seats are counted, so
+     * two registrars filling the last seats at once cannot overfill it.
+     *
+     * @param  list<string>  $enrolmentIds
+     */
     public function inClass(School $school, AcademicYear $next, string $classId, array $enrolmentIds, ?User $actor): void
     {
         $this->assertYear($school, $next);
 
-        $class = SchoolClass::where('school_id', $school->id)->where('academic_year_id', $next->id)->whereKey($classId)->firstOrFail();
-        $enrolments = Enrolment::where('academic_year_id', $next->id)
-            ->whereHas('student', fn ($query) => $query->where('school_id', $school->id))
-            ->where('level_id', $class->level_id)
-            ->whereNull('school_class_id')
-            ->whereIn('id', $enrolmentIds)
-            ->get();
+        DB::transaction(function () use ($actor, $school, $next, $classId, $enrolmentIds) {
+            $year = $this->lockYear($school, $next);
+            $class = SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)
+                ->whereKey($classId)->lockForUpdate()->firstOrFail();
+            $enrolments = Enrolment::where('academic_year_id', $year->id)
+                ->whereHas('student', fn ($query) => $query->where('school_id', $school->id))
+                ->where('level_id', $class->level_id)
+                ->whereNull('school_class_id')
+                ->whereIn('id', $enrolmentIds)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        if ($enrolments->count() !== count($enrolmentIds)) {
-            throw ValidationException::withMessages([
-                'enrolment_ids' => __('Some of those students are no longer waiting for a :name place. Reload and try again.', ['name' => $class->name]),
-            ]);
-        }
+            if ($enrolments->count() !== count($enrolmentIds)) {
+                throw ValidationException::withMessages([
+                    'enrolment_ids' => __('Some of those students are no longer waiting for a :name place. Reload and try again.', ['name' => $class->name]),
+                ]);
+            }
 
-        $free = $class->capacity - Enrolment::where('school_class_id', $class->id)->count();
+            $free = $class->capacity - Enrolment::where('school_class_id', $class->id)->count();
 
-        if ($enrolments->count() > $free) {
-            throw ValidationException::withMessages([
-                'class_id' => $free > 0
-                    ? __(':name has room for :free more, not :count.', ['name' => $class->name, 'free' => $free, 'count' => $enrolments->count()])
-                    : __(':name is full. Choose another class or add one.', ['name' => $class->name]),
-            ]);
-        }
+            if ($enrolments->count() > $free) {
+                throw ValidationException::withMessages([
+                    'class_id' => $free > 0
+                        ? __(':name has room for :free more, not :count.', ['name' => $class->name, 'free' => $free, 'count' => $enrolments->count()])
+                        : __(':name is full. Choose another class or add one.', ['name' => $class->name]),
+                ]);
+            }
 
-        DB::transaction(function () use ($actor, $school, $next, $class, $enrolments) {
             foreach ($enrolments as $enrolment) {
-                $this->seat($school, $next, $enrolment, $class);
+                $this->seat($school, $year, $enrolment, $class);
             }
 
             AuditEvent::record($school, $actor, 'school_class', $class->id, 'students_placed', [
                 'students' => $enrolments->count(),
-                'year' => $next->label,
+                'year' => $year->label,
             ]);
         });
     }
 
+    /**
+     * Fill the level's classes from its waiting students, emptiest class
+     * first. Seats and waiting students are read under lock, see inClass.
+     */
     public function acrossLevel(School $school, AcademicYear $next, string $levelId, ?User $actor): void
     {
         $this->assertYear($school, $next);
         Level::where('school_id', $school->id)->whereKey($levelId)->firstOrFail();
 
-        $classes = SchoolClass::where('school_id', $school->id)->where('academic_year_id', $next->id)
-            ->where('level_id', $levelId)
-            ->withCount('enrolments')
-            ->orderBy('name')
-            ->get();
-        $waiting = Enrolment::where('academic_year_id', $next->id)
-            ->whereHas('student', fn ($query) => $query->where('school_id', $school->id))
-            ->where('level_id', $levelId)
-            ->whereNull('school_class_id')
-            ->with('student:id,full_name')
-            ->get()
-            ->sortBy(fn (Enrolment $enrolment) => $enrolment->student?->full_name)
-            ->values();
+        DB::transaction(function () use ($actor, $school, $next, $levelId) {
+            $year = $this->lockYear($school, $next);
+            $classes = SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)
+                ->where('level_id', $levelId)
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->get();
 
-        if ($classes->isEmpty()) {
-            throw ValidationException::withMessages(['level_id' => __('This level has no classes yet. Add one first.')]);
-        }
+            if ($classes->isEmpty()) {
+                throw ValidationException::withMessages(['level_id' => __('This level has no classes yet. Add one first.')]);
+            }
 
-        $taken = $classes->mapWithKeys(fn (SchoolClass $class) => [$class->id => (int) $class->getAttribute('enrolments_count')])->all();
+            $seats = Enrolment::whereIn('school_class_id', $classes->modelKeys())
+                ->selectRaw('school_class_id, COUNT(*) as total')->groupBy('school_class_id')
+                ->pluck('total', 'school_class_id');
+            $taken = $classes->mapWithKeys(fn (SchoolClass $class) => [$class->id => (int) $seats->get($class->id, 0)])->all();
+            $classes = $classes->sortBy('name')->values();
 
-        DB::transaction(function () use ($actor, $school, $next, $classes, $waiting, $taken, $levelId) {
+            $waiting = Enrolment::where('academic_year_id', $year->id)
+                ->whereHas('student', fn ($query) => $query->where('school_id', $school->id))
+                ->where('level_id', $levelId)
+                ->whereNull('school_class_id')
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->with('student:id,full_name')
+                ->get()
+                ->sortBy(fn (Enrolment $enrolment) => $enrolment->student?->full_name)
+                ->values();
+
             $placed = 0;
 
             foreach ($waiting as $enrolment) {
@@ -98,14 +120,14 @@ class PlaceStudents
                     break;
                 }
 
-                $this->seat($school, $next, $enrolment, $class);
+                $this->seat($school, $year, $enrolment, $class);
                 $taken[$class->id]++;
                 $placed++;
             }
 
             AuditEvent::record($school, $actor, 'level', $levelId, 'students_placed', [
                 'students' => $placed,
-                'year' => $next->label,
+                'year' => $year->label,
             ]);
         });
     }
@@ -113,15 +135,18 @@ class PlaceStudents
     public function clearClass(School $school, AcademicYear $next, string $classId, ?User $actor): void
     {
         $this->assertYear($school, $next);
-        SchoolClass::where('school_id', $school->id)->where('academic_year_id', $next->id)->whereKey($classId)->firstOrFail();
 
-        if ($next->enrolment_confirmed_at) {
-            throw ValidationException::withMessages([
-                'class_id' => __('Enrolment is confirmed, so a class can no longer be emptied.'),
-            ]);
-        }
+        DB::transaction(function () use ($actor, $school, $next, $classId) {
+            $year = $this->lockYear($school, $next);
+            SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)
+                ->whereKey($classId)->lockForUpdate()->firstOrFail();
 
-        DB::transaction(function () use ($actor, $school, $classId) {
+            if ($year->enrolment_confirmed_at !== null) {
+                throw ValidationException::withMessages([
+                    'class_id' => __('Enrolment is confirmed, so a class can no longer be emptied.'),
+                ]);
+            }
+
             $moved = Enrolment::where('school_class_id', $classId)
                 ->update(['school_class_id' => null, 'status' => EnrolmentStatus::Admitted]);
 
@@ -145,6 +170,17 @@ class PlaceStudents
         if ($confirmed) {
             $this->billing->billPlacement($school, $next, $enrolment);
         }
+    }
+
+    /**
+     * Lock the year's row first, as ConfirmEnrolment does, so placement
+     * and confirmation serialise and a seat is billed if, and only if,
+     * enrolment is confirmed. Locks are always taken year, then class,
+     * then the student (in BillYearlyFees::billPlacement).
+     */
+    private function lockYear(School $school, AcademicYear $next): AcademicYear
+    {
+        return AcademicYear::where('school_id', $school->id)->whereKey($next->id)->lockForUpdate()->firstOrFail();
     }
 
     private function assertYear(School $school, AcademicYear $next): void
