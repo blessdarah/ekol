@@ -18,8 +18,15 @@ class OpenTermSchemes
      */
     public function handle(School $school, Term $term, ?User $actor, array $data): int
     {
-        if ($term->school_id !== $school->id || ! AcademicYear::whereKey($term->academic_year_id)->where('school_id', $school->id)->exists()) {
-            throw ValidationException::withMessages(['term' => __('The term must belong to the selected school and academic year.')]);
+        if (
+            $term->school_id !== $school->id ||
+            ! AcademicYear::whereKey($term->academic_year_id)
+                ->where('school_id', $school->id)
+                ->exists()
+        ) {
+            throw ValidationException::withMessages([
+                'term' => __('The term must belong to the selected school and academic year.'),
+            ]);
         }
 
         return DB::transaction(function () use ($school, $term, $actor, $data) {

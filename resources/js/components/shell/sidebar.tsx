@@ -278,11 +278,14 @@ export default function Sidebar({
     school,
     user,
     feeBadge,
+    logBadge = null,
     open = false,
 }: {
     school: ShellSchool | null;
     user: ShellUser | null;
     feeBadge: number | null;
+    /** Lessons taught but not logged yet, for a teacher. */
+    logBadge?: number | null;
     /** Whether the menu is slid in, on screens too narrow to keep it in view. */
     open?: boolean;
 }) {
@@ -336,7 +339,11 @@ export default function Sidebar({
                         {section.links.map((link) => {
                             const active = link.href === current;
                             const badge =
-                                link.href === '/fees' ? feeBadge : null;
+                                link.href === '/fees'
+                                    ? feeBadge
+                                    : link.href === '/teaching-log'
+                                      ? logBadge
+                                      : null;
 
                             return (
                                 <Link

@@ -6,7 +6,9 @@ use App\Enums\InvoiceStatus;
 use App\Enums\UserRole;
 use App\Models\Invoice;
 use App\Models\School;
+use App\Models\TeachingLog;
 use App\Models\Term;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Inertia\Middleware;
@@ -62,6 +64,7 @@ class HandleInertiaRequests extends Middleware
             'term' => fn () => $this->sharedTerm($request),
             'shellUser' => fn () => $this->sharedShellUser($request),
             'feeBadge' => fn () => $this->sharedFeeBadge($request),
+            'logBadge' => fn () => $this->sharedLogBadge($request),
         ];
     }
 
@@ -161,6 +164,25 @@ class HandleInertiaRequests extends Middleware
         $count = Invoice::where('status', InvoiceStatus::Overdue)
             ->whereHas('student', fn ($query) => $query->where('school_id', $school->id))
             ->count();
+
+        return $count > 0 ? $count : null;
+    }
+
+    /**
+     * Lessons a teacher has taught and can still log but has not, for
+     * the Teaching Log link.
+     */
+    protected function sharedLogBadge(Request $request): ?int
+    {
+        $user = $request->user();
+        $school = $this->currentSchool($request);
+
+        if (! $user instanceof User || ! $school || $user->is_platform_admin || ! $user->role->teaches()) {
+            return null;
+        }
+
+        $term = Term::where('school_id', $school->id)->where('is_current', true)->first();
+        $count = count(TeachingLog::waitingFor($user, $school, $term, now($school->timezone)));
 
         return $count > 0 ? $count : null;
     }

@@ -4,6 +4,8 @@ import {
     index as sheetsIndex,
     show as sheetPage,
 } from '@/actions/App/Http/Controllers/MarkSheetController';
+import { show as logLesson } from '@/actions/App/Http/Controllers/TeachingLogController';
+import { closesIn } from '../../components/teaching-log/ui';
 import { withAppShell } from '../../layouts/app-layout';
 import { t } from '../../lib/i18n';
 
@@ -45,6 +47,15 @@ interface TodayProps {
     sheets: SheetRow[];
     openSheets: number;
     closesOn: string | null;
+    toLog: {
+        slot: string;
+        date: string;
+        today: boolean;
+        starts_at: string;
+        class: string;
+        subject: string;
+        closes_at: string;
+    }[];
 }
 
 const MONTHS = [
@@ -152,6 +163,7 @@ function Today({
     sheets,
     openSheets,
     closesOn,
+    toLog,
 }: TodayProps) {
     const summary = [
         hasTimetable
@@ -444,12 +456,52 @@ function Today({
             </div>
 
             <div className="flex flex-col gap-6 xl:flex-row">
-                <Card title={t('Teaching log')} className="xl:flex-[1.75]">
-                    <Pending>
-                        {t(
-                            'Lessons you have taught but not logged will be listed here, with the topic and homework to fill in. The teaching log is not built yet.',
-                        )}
-                    </Pending>
+                <Card
+                    title={t('Teaching log')}
+                    note={
+                        toLog.length > 0
+                            ? t(':count to log', { count: toLog.length })
+                            : undefined
+                    }
+                    className="xl:flex-[1.75]"
+                >
+                    {toLog.length === 0 ? (
+                        <p className="px-4 py-[14px] text-[13px] leading-[19px] text-text-muted">
+                            {t(
+                                'Every lesson you have taught is logged. Each one appears here once it starts, for 48 hours after it ends.',
+                            )}
+                        </p>
+                    ) : (
+                        <ul className="flex flex-col">
+                            {toLog.map((lesson) => (
+                                <li
+                                    key={`${lesson.slot}-${lesson.date}`}
+                                    className="border-b border-solid border-border last:border-b-0"
+                                >
+                                    <Link
+                                        href={logLesson.url({
+                                            slot: lesson.slot,
+                                            date: lesson.date,
+                                        })}
+                                        className="flex items-center gap-3 px-4 py-3 text-[14px] hover:bg-surface"
+                                    >
+                                        <span className="w-[86px] shrink-0 font-mono text-[12px] text-text-muted">
+                                            {lesson.today
+                                                ? lesson.starts_at
+                                                : `${day(lesson.date)} ${lesson.starts_at}`}
+                                        </span>
+                                        <span className="min-w-0 flex-1 truncate font-medium text-text">
+                                            {lesson.class} · {lesson.subject}
+                                        </span>
+                                        <span className="shrink-0 text-[12px] text-warning-text">
+                                            {closesIn(lesson.closes_at)}
+                                        </span>
+                                        <span aria-hidden>→</span>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                 </Card>
                 <Card title={t('Lesson notes')} className="xl:flex-1">
                     <Pending>

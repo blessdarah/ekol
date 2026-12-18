@@ -11,6 +11,7 @@ import {
     shortDate,
     ZoneError,
 } from './shared';
+import { AddInstallmentDialog } from './add-installment-dialog';
 
 export function InstallmentsZone({
     year,
@@ -25,6 +26,7 @@ export function InstallmentsZone({
         (props) => ({ templates: props.templates }),
     );
     const [editingDue, setEditingDue] = useState<number | null>(null);
+    const [adding, setAdding] = useState(false);
     const rows = data.templates;
     const total = rows.reduce((sum, row) => sum + Number(row.percent || 0), 0);
     const balanced = Math.abs(total - 100) < 0.01;
@@ -50,14 +52,13 @@ export function InstallmentsZone({
     }
 
     function addRow() {
-        commit([
-            ...rows,
-            {
-                seq: rows.length + 1,
-                percent: rows.length === 0 ? 100 : 0,
-                due_on: null,
-            },
-        ]);
+        if (rows.length === 0) {
+            commit([{ seq: 1, percent: 100, due_on: null }]);
+
+            return;
+        }
+
+        setAdding(true);
     }
 
     function removeRow() {
@@ -189,6 +190,17 @@ export function InstallmentsZone({
                         </div>
                     ))}
                 </div>
+            )}
+            {adding && (
+                <AddInstallmentDialog
+                    year={year}
+                    rows={rows}
+                    onAdd={(next) => {
+                        commit(next);
+                        setAdding(false);
+                    }}
+                    onClose={() => setAdding(false)}
+                />
             )}
             <ZoneError
                 message={

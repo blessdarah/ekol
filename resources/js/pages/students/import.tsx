@@ -169,7 +169,7 @@ function UploadStep({ hasYear }: { hasYear: boolean }) {
                     <span className="text-[14px] leading-[18px] font-semibold text-text">
                         {form.data.file
                             ? form.data.file.name
-                            : t('Choose a CSV file')}
+                            : t('Choose an Excel or CSV file')}
                     </span>
                     <span className="text-[13px] leading-[19px] text-text-muted">
                         {t(
@@ -178,7 +178,7 @@ function UploadStep({ hasYear }: { hasYear: boolean }) {
                     </span>
                     <input
                         type="file"
-                        accept=".csv,text/csv"
+                        accept=".xlsx,.xls,.ods,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,application/vnd.oasis.opendocument.spreadsheet"
                         className="sr-only"
                         onChange={(e) =>
                             form.setData('file', e.target.files?.[0] ?? null)
@@ -227,17 +227,21 @@ function UploadStep({ hasYear }: { hasYear: boolean }) {
                             {t('Date of birth, as 2010-03-14 or 14/03/2010')}
                         </li>
                         <li>{t('Gender: boy or girl')}</li>
-                        <li>{t('Class, spelled as on the Levels page')}</li>
+                        <li>
+                            {t(
+                                'Class, spelled as on the Levels page. The template lists them in a dropdown.',
+                            )}
+                        </li>
                         <li>{t('A guardian’s name and phone number')}</li>
                     </ul>
                 </div>
                 <div className="flex flex-col gap-2 rounded-lg border border-dashed border-border bg-white p-4">
                     <p className="text-[13px] leading-4 font-semibold text-text">
-                        {t('Using Excel or Google Sheets?')}
+                        {t('Using Google Sheets?')}
                     </p>
                     <p className="text-[13px] leading-[19px] text-text-muted">
                         {t(
-                            'Save or download the sheet as CSV first. Excel files cannot be read directly yet.',
+                            'Download the sheet as Microsoft Excel (.xlsx) or CSV, then upload it here. Only the first sheet is read.',
                         )}
                     </p>
                 </div>
