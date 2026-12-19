@@ -20,6 +20,8 @@ use InvalidArgumentException;
  * Save a mark sheet, and hand it in when asked. Marks only change
  * while the plan's window is open, and a sheet is only handed in once
  * every student still in the class has a mark or is marked absent.
+ * Saving a handed-in sheet as a draft takes it back: it no longer
+ * counts as submitted until it is handed in again, complete.
  */
 class SaveMarkSheet
 {
@@ -39,20 +41,14 @@ class SaveMarkSheet
             throw new InvalidArgumentException('Marks can only be saved for students in the sheet\'s class.');
         }
 
-        if ($submit) {
-            $filled = collect($rows)->filter(fn (array $row) => $row['absent'] || ($row['score'] ?? null) !== null)->pluck('student_id')->all();
-            $left = count(array_diff($students, $filled));
-
-            if ($left > 0) {
-                throw ValidationException::withMessages([
-                    'marks' => trans_choice('{1} Fill :count empty mark before submitting, or mark the student absent.|[2,*] Fill :count empty marks before submitting, or mark the student absent.', $left, ['count' => $left]),
-                ]);
-            }
-        }
-
         $max = (float) $sheet->max_score;
 
-        DB::transaction(function () use ($school, $sheet, $actor, $rows, $submit, $max) {
+        DB::transaction(function () use ($school, $sheet, $actor, $rows, $submit, $max, $students, $plan) {
+            // Recheck the window under the plan's lock, the one close and
+            // publish take, so a save in flight cannot land after either.
+            $this->ensureAcceptsMarks(AssessmentPlan::whereKey($plan->id)->lockForUpdate()->firstOrFail());
+            $sheet = AssessmentSubject::whereKey($sheet->id)->lockForUpdate()->firstOrFail();
+
             foreach ($rows as $row) {
                 $score = $row['absent'] || ($row['score'] ?? null) === null ? null : round((float) $row['score'], 2);
                 $band = GradeBand::forScore($school->id, $score !== null ? $score / max(1.0, $max) * AssessmentPlan::OUT_OF : null);
@@ -70,11 +66,19 @@ class SaveMarkSheet
                 );
             }
 
+            $withdrawn = ! $submit && $sheet->submitted_at !== null;
+
             if ($submit) {
+                $this->ensureComplete($sheet, $students);
                 $sheet->update(['submitted_at' => now(), 'submitted_by' => $actor?->id]);
+            } elseif ($withdrawn) {
+                $sheet->update(['submitted_at' => null, 'submitted_by' => null]);
             }
 
-            AuditEvent::record($school, $actor, 'assessment_subject', $sheet->id, $submit ? 'marks_submitted' : 'marks_saved', ['marks' => count($rows)]);
+            AuditEvent::record($school, $actor, 'assessment_subject', $sheet->id, $submit ? 'marks_submitted' : 'marks_saved', [
+                'marks' => count($rows),
+                ...($withdrawn ? ['withdrawn' => true] : []),
+            ]);
         });
     }
 
@@ -95,6 +99,29 @@ class SaveMarkSheet
                 default => __('Marks are not open for this assessment yet.'),
             },
         ]);
+    }
+
+    /**
+     * Reject the hand-in unless every student still in the class has a
+     * stored mark or absence, counting marks saved earlier as well as
+     * the ones just written.
+     *
+     * @param  list<string>  $students
+     */
+    private function ensureComplete(AssessmentSubject $sheet, array $students): void
+    {
+        $filled = Mark::where('assessment_subject_id', $sheet->id)
+            ->whereIn('student_id', $students)
+            ->where(fn ($query) => $query->whereNotNull('score')->orWhere('is_absent', true))
+            ->pluck('student_id')
+            ->all();
+        $left = count(array_diff($students, $filled));
+
+        if ($left > 0) {
+            throw ValidationException::withMessages([
+                'marks' => trans_choice('{1} Fill :count empty mark before submitting, or mark the student absent.|[2,*] Fill :count empty marks before submitting, or mark the student absent.', $left, ['count' => $left]),
+            ]);
+        }
     }
 
     /**

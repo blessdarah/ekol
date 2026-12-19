@@ -12,6 +12,7 @@ use App\Models\Student;
 use App\Models\Term;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,17 +69,19 @@ class StudentAttendanceController extends Controller
     {
         $school = $this->schoolContext->school();
         $target = $this->student($school, $student);
-        $record = Attendance::where('student_id', $target->id)->where('id', $attendance)->firstOrFail();
-
         $data = $request->validated();
 
-        if ($record->status !== AttendanceStatus::Absent) {
-            throw ValidationException::withMessages(['note' => __('Only an absence can be excused.')]);
-        }
+        DB::transaction(function () use ($request, $school, $target, $attendance, $data) {
+            $record = Attendance::where('student_id', $target->id)->where('id', $attendance)->lockForUpdate()->firstOrFail();
 
-        $record->update(['status' => AttendanceStatus::Excused, 'note' => trim($data['note'])]);
+            if ($record->status !== AttendanceStatus::Absent) {
+                throw ValidationException::withMessages(['note' => __('Only an absence can be excused.')]);
+            }
 
-        AuditEvent::record($school, $request->user(), 'attendance', $record->id, 'excused', ['date' => $record->date->toDateString(), 'note' => $record->note]);
+            $record->update(['status' => AttendanceStatus::Excused, 'note' => trim($data['note'])]);
+
+            AuditEvent::record($school, $request->user(), 'attendance', $record->id, 'excused', ['date' => $record->date->toDateString(), 'note' => $record->note]);
+        });
 
         $this->notify('Absence excused.');
 

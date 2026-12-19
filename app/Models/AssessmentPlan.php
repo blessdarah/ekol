@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * One assessment for the whole school in a term: Sequence 1, the Term
@@ -124,12 +125,16 @@ class AssessmentPlan extends Model
     }
 
     /**
+     * Move the plan and its assessments to a state together, or not at all.
+     *
      * @param  array<string, mixed>  $extra
      */
     public function moveTo(AssessmentState $state, array $extra = []): void
     {
-        $this->update(['state' => $state, ...$extra]);
-        $this->assessments()->update(['state' => $state]);
+        DB::transaction(function () use ($state, $extra) {
+            $this->update(['state' => $state, ...$extra]);
+            $this->assessments()->update(['state' => $state]);
+        });
     }
 
     /**
