@@ -27,14 +27,23 @@ class SaveStaffAccess
 
         $role = $data['role'] instanceof UserRole ? $data['role'] : UserRole::tryFrom($data['role']);
 
-        if ($role === null || ! in_array($role, UserRole::assignable(), true)) {
+        if ($role === null) {
             throw ValidationException::withMessages(['role' => trans('validation.enum', ['attribute' => 'role'])]);
         }
 
         $invite = $data['create_now'];
 
         $member = DB::transaction(function () use ($school, $member, $actor, $data, $role, $invite): User {
+            $managerIds = User::where('school_id', $school->id)
+                ->whereIn('role', self::managerRoles())
+                ->orderBy('id')
+                ->lockForUpdate()
+                ->pluck('id');
             $target = User::where('school_id', $school->id)->whereKey($member->id)->lockForUpdate()->firstOrFail();
+
+            if ($role !== $target->role) {
+                $this->ensureRoleMayChange($target, $actor, $role, $managerIds->count());
+            }
 
             $before = $target->only(['role', 'email', 'phone']);
             $target->update([
@@ -58,5 +67,41 @@ class SaveStaffAccess
         }
 
         return $member;
+    }
+
+    /**
+     * A role the school cannot hand out is kept as it is, nobody changes
+     * their own role, and the school always keeps one person who can
+     * manage staff and setup.
+     */
+    private function ensureRoleMayChange(User $target, ?User $actor, UserRole $role, int $managerCount): void
+    {
+        if (! in_array($role, UserRole::assignable(), true)) {
+            throw ValidationException::withMessages(['role' => trans('validation.enum', ['attribute' => 'role'])]);
+        }
+
+        if ($actor !== null && $actor->is($target)) {
+            throw ValidationException::withMessages(['role' => __('You cannot change your own role. Ask another administrator.')]);
+        }
+
+        if (in_array($target->role, self::managerRoles(), true)
+            && ! in_array($role, self::managerRoles(), true)
+            && $managerCount <= 1) {
+            throw ValidationException::withMessages(['role' => __('The school needs at least one principal or administrator. Give the role to someone else first.')]);
+        }
+    }
+
+    /**
+     * Roles that can manage staff and setup, so the school is never left
+     * without one.
+     *
+     * @return array<int, UserRole>
+     */
+    private static function managerRoles(): array
+    {
+        return array_values(array_filter(
+            UserRole::cases(),
+            fn (UserRole $role): bool => $role->managesStaff() && $role->managesSetup(),
+        ));
     }
 }

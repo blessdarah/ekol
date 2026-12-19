@@ -167,6 +167,59 @@ test('the principal role cannot be handed out from portal access', function () {
         ->assertSessionHasErrors('role');
 });
 
+test('saving a principal access without touching the role keeps her principal', function () {
+    $school = staffSchool();
+    $admin = staffAdmin($school);
+    $principal = registeredMember($school, ['role' => UserRole::Principal]);
+
+    $this->actingAs($admin)
+        ->get("http://rostera.ekol.test/staff/{$principal->id}/access")
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('staff/access')
+            ->where('member.role', 'principal')
+            ->where('roles.0.value', 'principal')
+            ->where('roleLocked', false));
+
+    $this->actingAs($admin)
+        ->post("http://rostera.ekol.test/staff/{$principal->id}/access", [
+            'role' => 'principal',
+            'email' => 'new.principal@example.com',
+            'phone' => $principal->phone,
+            'channel' => 'email',
+            'create_now' => false,
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('staff.show', $principal->id));
+
+    expect($principal->fresh()->role)->toBe(UserRole::Principal)
+        ->and($principal->fresh()->email)->toBe('new.principal@example.com');
+});
+
+test('nobody changes their own role from portal access', function () {
+    $school = staffSchool();
+    $admin = staffAdmin($school);
+    staffAdmin($school);
+
+    $this->actingAs($admin)
+        ->get("http://rostera.ekol.test/staff/{$admin->id}/access")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('roleLocked', true)
+            ->has('roles', 1)
+            ->where('roles.0.value', 'admin'));
+
+    $this->actingAs($admin)
+        ->post("http://rostera.ekol.test/staff/{$admin->id}/access", [
+            'role' => 'teacher',
+            'email' => $admin->email,
+            'phone' => $admin->phone,
+            'channel' => 'email',
+            'create_now' => false,
+        ])
+        ->assertSessionHasErrors('role');
+
+    expect($admin->fresh()->role)->toBe(UserRole::Admin);
+});
+
 test('the invited person sets her password and is signed in', function () {
     $school = staffSchool();
     $member = registeredMember($school, [

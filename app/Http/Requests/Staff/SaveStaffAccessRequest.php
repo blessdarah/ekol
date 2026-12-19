@@ -21,7 +21,7 @@ class SaveStaffAccessRequest extends SchoolRequest
         $member = $this->route('staff');
 
         return [
-            'role' => ['required', Rule::enum(UserRole::class)->only(UserRole::assignable())],
+            'role' => ['required', Rule::enum(UserRole::class)],
             'email' => [
                 'required',
                 'email',
