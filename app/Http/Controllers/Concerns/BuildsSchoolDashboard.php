@@ -328,7 +328,7 @@ trait BuildsSchoolDashboard
         }
 
         $pass = (float) ($school->pass_mark ?: 10);
-        $coefficient = $plan->kind === AssessmentKind::Exam ? 'coefficients.exam_coeff' : 'coefficients.sequence_coeff';
+        $coefficient = $plan->kind === AssessmentKind::Exam ? 'assessment_subjects.exam_coeff' : 'assessment_subjects.sequence_coeff';
         $normalized = 'ROUND(marks.score * 20.0 / CASE WHEN assessment_subjects.max_score > 1 THEN assessment_subjects.max_score ELSE 1 END, 2)';
         $averages = DB::table('marks')
             ->join('assessment_subjects', 'assessment_subjects.id', '=', 'marks.assessment_subject_id')
@@ -338,7 +338,6 @@ trait BuildsSchoolDashboard
                 $join->on('enrolments.student_id', '=', 'marks.student_id')->on('enrolments.school_class_id', '=', 'school_classes.id');
             })
             ->join('students', 'students.id', '=', 'marks.student_id')
-            ->leftJoin('coefficients', 'coefficients.id', '=', 'assessment_subjects.coefficient_id')
             ->where('assessments.assessment_plan_id', $plan->id)->where('assessments.school_id', $school->id)
             ->where('school_classes.school_id', $school->id)->whereNull('school_classes.deleted_at')
             ->where('students.school_id', $school->id)->whereNull('students.deleted_at')

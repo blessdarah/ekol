@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AssessmentKind;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -9,13 +10,17 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * One row per subject covered by an assessment. The coefficient_id is a
- * frozen snapshot: later weight changes never rewrite this row.
+ * One row per subject covered by an assessment. The sheet carries its
+ * own copy of the coefficient, taken from coefficient_id when it is
+ * written. Editing the subject's coefficient reaches only sheets of
+ * plans still open, so closed and published results never move.
  *
  * @property string $id
  * @property string $assessment_id
  * @property string $subject_id
  * @property string $coefficient_id
+ * @property string $sequence_coeff
+ * @property string $exam_coeff
  * @property string $max_score
  * @property string|null $examiner_id
  * @property string|null $venue
@@ -32,12 +37,35 @@ class AssessmentSubject extends Model
         'assessment_id',
         'subject_id',
         'coefficient_id',
+        'sequence_coeff',
+        'exam_coeff',
         'max_score',
         'examiner_id',
         'venue',
         'submitted_at',
         'submitted_by',
     ];
+
+    protected static function booted(): void
+    {
+        static::creating(function (AssessmentSubject $sheet): void {
+            if ($sheet->getAttribute('sequence_coeff') !== null && $sheet->getAttribute('exam_coeff') !== null) {
+                return;
+            }
+
+            $coefficient = Coefficient::whereKey($sheet->coefficient_id)->firstOrFail();
+            $sheet->setAttribute('sequence_coeff', $sheet->getAttribute('sequence_coeff') ?? $coefficient->sequence_coeff);
+            $sheet->setAttribute('exam_coeff', $sheet->getAttribute('exam_coeff') ?? $coefficient->exam_coeff);
+        });
+    }
+
+    /**
+     * The weight this sheet's marks carry in an assessment of the kind.
+     */
+    public function weightFor(AssessmentKind $kind): float
+    {
+        return (float) ($kind === AssessmentKind::Exam ? $this->exam_coeff : $this->sequence_coeff);
+    }
 
     /**
      * @return array<string, string>
