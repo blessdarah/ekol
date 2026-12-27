@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SchoolCycle;
 use App\Models\Concerns\BelongsToSchool;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -45,6 +46,32 @@ class Level extends Model
         $cycle = $cycle instanceof SchoolCycle ? $cycle : SchoolCycle::from($cycle);
 
         return $cycle === SchoolCycle::HighSchool && $subsystem === 'anglophone';
+    }
+
+    /**
+     * Put a school's levels in the order students climb them: by cycle,
+     * keeping the order they already have inside each cycle. Promotion
+     * follows this order, so it is set again whenever levels are added.
+     */
+    public static function arrange(School $school): void
+    {
+        static::withTrashed()
+            ->where('school_id', $school->id)
+            ->orderBy('ordinal')
+            ->get()
+            ->sortBy(fn (Level $level) => $level->cycle->position())
+            ->values()
+            ->each(fn (Level $level, int $position) => $level->update(['ordinal' => $position + 1]));
+    }
+
+    /**
+     * Levels whose classes sit assessments: all but nursery.
+     *
+     * @param  Builder<Level>  $query
+     */
+    public function scopeAssessed(Builder $query): void
+    {
+        $query->whereIn('cycle', SchoolCycle::assessed());
     }
 
     /**

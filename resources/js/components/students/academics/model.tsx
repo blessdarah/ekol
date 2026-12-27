@@ -37,7 +37,12 @@ export interface AcademicsProps {
         teacher: string | null;
     }[];
     coefficients: number;
-    remark: { grade: string; text: string; form_master: string | null } | null;
+    remark: {
+        grade: string;
+        text: string;
+        form_master: string | null;
+        class_teacher: boolean;
+    } | null;
     termAverage: number | null;
     termComplete: boolean;
 }

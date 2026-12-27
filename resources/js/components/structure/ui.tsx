@@ -9,7 +9,14 @@ import { index as levelsIndex } from '@/actions/App/Http/Controllers/StructureCo
 import { index as subjectsIndex } from '@/actions/App/Http/Controllers/SubjectController';
 import { t } from '../../lib/i18n';
 
+export const SECTION_LABELS: Record<string, string> = {
+    nursery: 'Nursery',
+    primary: 'Primary',
+    secondary: 'Secondary school',
+};
+
 export const CYCLE_LABELS: Record<string, string> = {
+    nursery: 'Nursery',
     primary: 'Primary',
     secondary: 'Secondary',
     high_school: 'High school',

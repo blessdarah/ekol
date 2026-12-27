@@ -98,6 +98,7 @@ class SubjectPageData
         $classes = $year
             ? SchoolClass::where('school_id', $school->id)
                 ->where('academic_year_id', $year->id)
+                ->with('level')
                 ->orderBy('name')
                 ->get()
             : new Collection;
@@ -113,6 +114,7 @@ class SubjectPageData
                 'id' => $class->id,
                 'name' => $class->name,
                 'level_id' => $class->level_id,
+                'class_teacher_id' => $class->hasClassTeacher() ? $class->form_master_id : null,
                 'students' => (int) ($students[$class->id] ?? 0),
             ]),
             'staff' => User::where('school_id', $school->id)

@@ -41,11 +41,17 @@ export function ClassProgress({
                                         {row.name}
                                     </span>
                                     <span className="truncate text-[13px] leading-4 text-text-muted">
-                                        {row.form_master
-                                            ? t('Form master · :name', {
-                                                  name: row.form_master,
-                                              })
-                                            : t('No form master')}
+                                        {row.class_teacher
+                                            ? row.form_master
+                                                ? t('Class teacher · :name', {
+                                                      name: row.form_master,
+                                                  })
+                                                : t('No class teacher yet')
+                                            : row.form_master
+                                              ? t('Form master · :name', {
+                                                    name: row.form_master,
+                                                })
+                                              : t('No form master')}
                                     </span>
                                 </span>
                                 <span className="flex w-[200px] shrink-0 items-center gap-3">

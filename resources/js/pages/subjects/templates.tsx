@@ -1,5 +1,10 @@
-import { Head } from '@inertiajs/react';
-import { StructureHeader, subjectsCrumb } from '../../components/structure/ui';
+import { Head, Link } from '@inertiajs/react';
+import { create } from '@/actions/App/Http/Controllers/SubjectRegistrationController';
+import {
+    StructureHeader,
+    solidButtonClass,
+    subjectsCrumb,
+} from '../../components/structure/ui';
 import { ChooseSet } from '../../components/subjects/templates/choose-set';
 import { ClassesAndTeachers } from '../../components/subjects/templates/classes-and-teachers';
 import {
@@ -13,7 +18,43 @@ import { WizardSteps } from '../../components/subjects/templates/wizard-steps';
 import { withAppShell } from '../../layouts/app-layout';
 import { t } from '../../lib/i18n';
 
+/** Nursery and primary have no prepared set, so they start from a blank one. */
+function NoTemplates({ yearLabel }: { yearLabel: string | null }) {
+    return (
+        <div className="flex flex-col gap-7">
+            <Head title={t('Templates')} />
+            <StructureHeader
+                section="subjects"
+                trail={[subjectsCrumb, { label: t('Templates') }]}
+                title={t('Templates')}
+                tag={t('Subject setup:year_label', {
+                    year_label: yearLabel ? ` · ${yearLabel}` : '',
+                })}
+            />
+            <p className="max-w-[560px] text-[14px] leading-[21px] text-text">
+                {t(
+                    'There is no prepared list for your sections yet. Register each subject and tick the classes that take it.',
+                )}
+            </p>
+            <Link
+                href={create.url()}
+                className={`${solidButtonClass} self-start`}
+            >
+                {t('Register a subject')}
+            </Link>
+        </div>
+    );
+}
+
 function Templates(props: TemplatesProps) {
+    return props.sets.length > 0 ? (
+        <TemplateWizard {...props} />
+    ) : (
+        <NoTemplates yearLabel={props.yearLabel} />
+    );
+}
+
+function TemplateWizard(props: TemplatesProps) {
     const wizard = useTemplateWizard(props);
     const { yearLabel, step, picked, set } = wizard;
 

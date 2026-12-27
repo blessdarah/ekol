@@ -242,7 +242,7 @@ class AssessmentPlan extends Model
     public function sheets(): Collection
     {
         return AssessmentSubject::whereIn('assessment_id', $this->assessments()->select('id'))
-            ->with(['assessment.schoolClass.formMaster:id,full_name', 'subject:id,name', 'examiner:id,full_name,initials,phone'])
+            ->with(['assessment.schoolClass.formMaster:id,full_name', 'assessment.schoolClass.level', 'subject:id,name', 'examiner:id,full_name,initials,phone'])
             ->withCount(['marks as entered_count' => fn ($query) => $query->where(fn ($inner) => $inner->whereNotNull('score')->orWhere('is_absent', true))])
             ->get();
     }

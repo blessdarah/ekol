@@ -136,7 +136,7 @@ export function useTemplateWizard({
             for (const option of classes) {
                 if (subject.level_ids.includes(option.level_id)) {
                     assignments[option.id] = {
-                        staff_id: '',
+                        staff_id: option.class_teacher_id ?? '',
                         weekly_periods: String(subject.weekly_periods),
                     };
                 }

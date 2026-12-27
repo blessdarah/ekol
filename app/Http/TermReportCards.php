@@ -31,7 +31,7 @@ class TermReportCards
      */
     public function cards(School $school, ?AcademicYear $year, Collection $plans, SchoolClass $class, array $scope, ?AcademicYear $nextYear): array
     {
-        $class->loadMissing('formMaster:id,full_name');
+        $class->loadMissing(['formMaster:id,full_name', 'level']);
         $standings = $plans->mapWithKeys(fn (AssessmentPlan $plan) => [$plan->id => $plan->standings($class)]);
         $rows = AssessmentPlan::termRows($plans, $class);
         $ranks = static::ranks($rows);
@@ -142,6 +142,7 @@ class TermReportCards
                     ] : null),
                 'outcome' => $theYear ? ($outcomes[$studentId] ?? null) : null,
                 'class_master' => $classMaster,
+                'class_teacher' => $class->hasClassTeacher(),
                 'principal' => $principal,
             ];
         }

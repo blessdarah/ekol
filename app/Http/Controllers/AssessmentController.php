@@ -118,7 +118,12 @@ class AssessmentController extends Controller
             throw ValidationException::withMessages(['term' => __(':label already has assessments.', ['label' => $target->label])]);
         }
 
-        $levels = Level::where('school_id', $school->id)->orderBy('ordinal')->pluck('id')->all();
+        $levels = Level::where('school_id', $school->id)->assessed()->orderBy('ordinal')->pluck('id')->all();
+
+        if ($levels === []) {
+            throw ValidationException::withMessages(['term' => __('Add a level that sits assessments first. Nursery has none.')]);
+        }
+
         $first = ($target->sequence - 1) * 2 + 1;
 
         DB::transaction(function () use ($request, $school, $target, $levels, $first) {
@@ -143,7 +148,7 @@ class AssessmentController extends Controller
     protected function form(Request $request, School $school, AcademicYear $year, ?AssessmentPlan $plan): Response
     {
         $terms = Term::where('academic_year_id', $year->id)->orderBy('sequence')->get();
-        $levels = Level::where('school_id', $school->id)->orderBy('ordinal')->get(['id', 'name']);
+        $levels = Level::where('school_id', $school->id)->assessed()->orderBy('ordinal')->get(['id', 'name']);
         $unstaffed = ClassSubject::whereNull('staff_id')
             ->whereIn('school_class_id', SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)->select('id'))
             ->whereHas('subject')

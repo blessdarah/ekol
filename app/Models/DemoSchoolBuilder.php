@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\AcademicYearStatus;
 use App\Enums\AssessmentState;
 use App\Enums\SchoolCycle;
+use App\Enums\SchoolSection;
 use App\Enums\UserRole;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -51,7 +52,7 @@ class DemoSchoolBuilder
         $slug = Str::limit(Str::slug($request->school_name), 35, '').'-demo-'.Str::lower(Str::random(6));
         $school = School::create([
             'name' => $request->school_name.' · Demo '.Str::upper(Str::random(6)),
-            'slug' => $slug, 'code' => 'DEMO', 'cycle' => SchoolCycle::Secondary,
+            'slug' => $slug, 'code' => 'DEMO', 'sections' => [SchoolSection::Secondary],
             'currency' => 'XAF', 'timezone' => 'Africa/Douala', 'locale' => $request->locale,
             'ownership' => 'private', 'subsystem' => $request->locale === 'fr' ? 'francophone' : 'anglophone',
             'school_days' => 31, 'day_starts_at' => '08:00', 'period_minutes' => 45,

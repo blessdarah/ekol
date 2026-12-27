@@ -65,7 +65,7 @@ class PlatformController extends Controller
                 && (! ($data['q'] ?? '') || str_contains(mb_strtolower($s['name'].' '.$s['town'].' '.$s['address']), mb_strtolower($data['q']))))
                 ->sortByDesc('last_sign_in')->values(),
             'selected' => $selected ? [
-                ...$selected->only(['id', 'name', 'slug', 'town', 'region', 'cycle', 'created_at']),
+                ...$selected->only(['id', 'name', 'slug', 'town', 'region', 'sections', 'created_at']),
                 'administrator' => User::where('school_id', $selected->id)->whereIn('role', [UserRole::Principal, UserRole::Admin])->value('full_name'),
                 'term' => $term?->label,
                 'fees' => $term ? Money::number(Money::sum(Payment::whereHas('invoice', fn ($q) => $q->where('term_id', $term->id))->pluck('amount'))) : 0,

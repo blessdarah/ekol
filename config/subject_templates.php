@@ -8,6 +8,21 @@
  */
 
 return [
+    'primary' => [
+        'name' => 'Primary · Class 1–6',
+        'description' => 'A starting list. Add, change or remove subjects at any time.',
+        'cycle' => 'primary',
+        'subjects' => [
+            ['English Language', 'P-ENG', 'Languages', 1, 6, 0],
+            ['French', 'P-FRE', 'Languages', 1, 4, 0],
+            ['Mathematics', 'P-MATH', 'Sciences', 1, 6, 0],
+            ['Science and Technology', 'P-SCI', 'Sciences', 1, 3, 0],
+            ['Citizenship', 'P-CIT', 'General', 1, 2, 0],
+            ['Arts and Crafts', 'P-ART', 'Arts', 1, 2, 0],
+            ['Physical Education', 'P-PED', 'General', 1, 2, 0],
+            ['ICT', 'P-ICT', 'Sciences', 1, 2, 0],
+        ],
+    ],
     'secondary' => [
         'name' => 'Secondary · Forms 1–5 (GCE O-Level)',
         'description' => 'Core and elective subjects for the general stream.',

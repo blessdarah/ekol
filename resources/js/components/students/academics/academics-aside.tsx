@@ -29,9 +29,13 @@ export function AcademicsAside({ academics }: { academics: StudentAcademics }) {
                         <p className="text-[12px] leading-4 text-text-muted">
                             {focus.name} · {remark.grade}
                             {remark.form_master
-                                ? t(' · form master :form_master', {
-                                      form_master: remark.form_master,
-                                  })
+                                ? remark.class_teacher
+                                    ? t(' · class teacher :name', {
+                                          name: remark.form_master,
+                                      })
+                                    : t(' · form master :form_master', {
+                                          form_master: remark.form_master,
+                                      })
                                 : ''}
                         </p>
                     </>

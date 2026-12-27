@@ -4,6 +4,7 @@ namespace App\Http\Requests\Assessments;
 
 use App\Enums\AssessmentKind;
 use App\Enums\AssessmentState;
+use App\Enums\SchoolCycle;
 use App\Http\Requests\SchoolRequest;
 use App\Models\AssessmentPlan;
 use App\Models\Term;
@@ -54,7 +55,7 @@ class SaveAssessmentPlanRequest extends SchoolRequest
             'window_starts_on' => [$need, 'date', 'after_or_equal:held_from', ...$inside],
             'window_ends_on' => [$need, 'date', 'after_or_equal:window_starts_on', 'after_or_equal:held_until', ...$inside],
             'level_ids' => ['required', 'array', 'min:1'],
-            'level_ids.*' => ['distinct', Rule::exists('levels', 'id')->where('school_id', $school->id)->whereNull('deleted_at')],
+            'level_ids.*' => ['distinct', Rule::exists('levels', 'id')->where('school_id', $school->id)->whereIn('cycle', SchoolCycle::assessed())->whereNull('deleted_at')],
         ];
     }
 

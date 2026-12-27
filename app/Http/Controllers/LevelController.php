@@ -26,6 +26,7 @@ class LevelController extends Controller
         return Inertia::render('structure/level-create', [
             'yearLabel' => $this->schoolContext->year()?->label,
             'hasYear' => $this->schoolContext->year() !== null,
+            'cycles' => $school->cycles(),
             'defaultSubsystem' => $school->subsystem === 'francophone' ? 'francophone' : 'anglophone',
         ]);
     }
@@ -72,6 +73,8 @@ class LevelController extends Controller
                 ]);
             }
 
+            Level::arrange($school);
+
             AuditEvent::record($school, $request->user(), 'level', $level->id, 'created', [
                 'name' => $level->name,
                 'classes' => $data['class_count'],
@@ -95,7 +98,7 @@ class LevelController extends Controller
             'yearLabel' => $year?->label,
             'hasYear' => $year !== null,
             'defaultSeats' => SchoolClass::DEFAULT_SEATS,
-            'sets' => collect($this->levelTemplateSets())->map(fn (array $set, string $key) => [
+            'sets' => collect($this->levelTemplateSets($school))->map(fn (array $set, string $key) => [
                 'key' => $key,
                 'name' => $set['name'],
                 'description' => $set['description'],
@@ -114,7 +117,7 @@ class LevelController extends Controller
     {
         $school = $this->schoolContext->school();
         $year = $this->schoolContext->year();
-        $set = $this->levelTemplateSets()[$request->string('set')->toString()] ?? null;
+        $set = $this->levelTemplateSets($school)[$request->string('set')->toString()] ?? null;
 
         abort_unless($set !== null, 404);
 
@@ -168,6 +171,8 @@ class LevelController extends Controller
                     'template' => true,
                 ]);
             }
+
+            Level::arrange($school);
         });
 
         $this->notify('Levels created.');
@@ -176,11 +181,13 @@ class LevelController extends Controller
     }
 
     /**
+     * The standard structures of the school's own sections.
+     *
      * @return array<string, array{name: string, description: string, subsystem: string, levels: list<array{0: string, 1: string, 2: string, 3: bool}>}>
      */
-    protected function levelTemplateSets(): array
+    protected function levelTemplateSets(School $school): array
     {
-        return config('level_templates');
+        return array_filter(config('level_templates'), fn (array $set) => in_array($set['levels'][0][2], $school->cycles(), true));
     }
 
     public function updateLevel(UpdateLevelRequest $request, string $level): RedirectResponse

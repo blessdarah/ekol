@@ -108,6 +108,15 @@ class SchoolClass extends Model
     }
 
     /**
+     * Whether the person in charge is a class teacher, who takes the
+     * class's subjects, instead of a form master.
+     */
+    public function hasClassTeacher(): bool
+    {
+        return (bool) $this->level?->cycle->section()->hasClassTeacher();
+    }
+
+    /**
      * @return BelongsTo<User, $this>
      */
     public function formMaster(): BelongsTo
@@ -121,6 +130,16 @@ class SchoolClass extends Model
     public function homeRoom(): BelongsTo
     {
         return $this->belongsTo(Room::class, 'home_room_id');
+    }
+
+    /**
+     * The subjects the class takes, each with its own teacher.
+     *
+     * @return HasMany<ClassSubject, $this>
+     */
+    public function classSubjects(): HasMany
+    {
+        return $this->hasMany(ClassSubject::class, 'school_class_id');
     }
 
     /**
