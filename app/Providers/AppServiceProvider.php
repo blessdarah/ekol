@@ -74,6 +74,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         Gate::define('open-assessments', fn (User $user): bool => $user->role->teaches() || $user->can('manage-assessments'));
+        Gate::define('read-announcements', fn (User $user): bool => $user->role->teaches());
     }
 
     /**

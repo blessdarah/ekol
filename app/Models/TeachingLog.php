@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\SchemeStatus;
-use App\Http\Controllers\AttendanceController;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -91,7 +90,7 @@ class TeachingLog extends Model
                 continue;
             }
 
-            foreach (AttendanceController::lessonsOn($teacher, $school, $live, $day) as $slot) {
+            foreach (TimetableSlot::lessonsOn($teacher, $school, $live, $day) as $slot) {
                 if (! $slot->period) {
                     continue;
                 }

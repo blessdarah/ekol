@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Enums\AssessmentState;
 use App\Enums\EnrolmentStatus;
 use App\Enums\Gender;
+use App\Http\AnnouncementPresentation;
 use App\Http\Controllers\Concerns\BuildsSchoolDashboard;
+use App\Models\Announcement;
 use App\Models\AssessmentPlan;
 use App\Models\AssessmentSubject;
 use App\Models\Attendance;
@@ -105,6 +107,12 @@ class DashboardController extends Controller
             'name' => $this->formal($teacher),
             'hasTimetable' => $live !== null,
             'isSchoolDay' => ($school->school_days & (1 << ($now->dayOfWeekIso - 1))) !== 0,
+            'announcements' => Announcement::unreadBy($teacher)
+                ->with('author:id,full_name')
+                ->latest('publish_at')
+                ->limit(3)
+                ->get()
+                ->map(fn (Announcement $announcement) => AnnouncementPresentation::forReader($school, $announcement, true)),
             'lessons' => $lessons,
             'unmarked' => collect($lessons)->filter(fn (array $lesson) => ! $lesson['marked'] && in_array($lesson['state'], ['done', 'now'], true))->count(),
             'next' => $next,

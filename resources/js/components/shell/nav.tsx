@@ -4,6 +4,8 @@ import { index as seriesRegistration } from '@/actions/App/Http/Controllers/Seri
 import { index as seriesSetup } from '@/actions/App/Http/Controllers/SeriesController';
 import { index as schemesIndex } from '@/actions/App/Http/Controllers/SchemeController';
 import { index as ptaTeachersIndex } from '@/actions/App/Http/Controllers/PtaTeacherController';
+import { index as announcementsIndex } from '@/actions/App/Http/Controllers/AnnouncementController';
+import { index as teacherAnnouncementsIndex } from '@/actions/App/Http/Controllers/TeacherAnnouncementController';
 import { index as roomsIndex } from '@/actions/App/Http/Controllers/TimetableRoomController';
 
 function Icon({ d }: { d: string }) {
@@ -74,6 +76,9 @@ export const Icons = {
     notes: <Icon d="M6 3h9l5 5v13H6zM14 3v6h6M9 13h7M9 17h5" />,
     scheme: <Icon d="M4 6h16M4 12h16M4 18h10" />,
     bank: <Icon d="M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM21 21l-4.3-4.3" />,
+    announcements: (
+        <Icon d="M3 10v4h4l9 5V5L7 10zM19.5 9a4.5 4.5 0 0 1 0 6M8 14v5h3v-3.5" />
+    ),
     chevron: <Icon d="M6 9l6 6 6-6" />,
 };
 
@@ -103,7 +108,11 @@ export const NAV_SECTIONS: NavSection[] = [
                 href: levelsIndex.url(),
                 label: 'Levels and series',
                 icon: 'levels',
-                activePaths: [seriesRegistration.url(), seriesSetup.url(), roomsIndex.url()],
+                activePaths: [
+                    seriesRegistration.url(),
+                    seriesSetup.url(),
+                    roomsIndex.url(),
+                ],
                 fallback: {
                     ability: 'manage-structure',
                     href: seriesRegistration.url(),
@@ -152,6 +161,12 @@ export const NAV_SECTIONS: NavSection[] = [
         label: 'Administration',
         links: [
             { href: '/fees', label: 'Fees', icon: 'fees' },
+            {
+                href: announcementsIndex.url(),
+                label: 'Announcements',
+                icon: 'announcements',
+                ability: 'manage-announcements',
+            },
             { href: '/staff', label: 'Teachers & Staff', icon: 'staff' },
             {
                 href: ptaTeachersIndex.url(),
@@ -175,6 +190,11 @@ export const TEACHER_NAV_SECTIONS: NavSection[] = [
         links: [
             { href: '/dashboard', label: 'Today', icon: 'today' },
             { href: '/my-timetable', label: 'My Timetable', icon: 'timetable' },
+            {
+                href: teacherAnnouncementsIndex.url(),
+                label: 'Announcements',
+                icon: 'announcements',
+            },
         ],
     },
     {

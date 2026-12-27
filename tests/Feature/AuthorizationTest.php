@@ -23,7 +23,7 @@ test('each ability gate follows the role that holds it', function (UserRole $rol
         expect(Gate::forUser($user)->allows($ability))->toBe(in_array($ability, $allowed, true), "{$role->value} · {$ability}");
     }
 })->with([
-    'principal' => [UserRole::Principal, ['manage-structure', 'manage-students', 'see-private-student-details', 'manage-assessments', 'manage-schemes', 'follow-schemes', 'manage-fees', 'read-student-fees', 'manage-staff', 'pay-staff', 'set-salaries', 'manage-setup']],
+    'principal' => [UserRole::Principal, ['manage-structure', 'manage-students', 'see-private-student-details', 'manage-assessments', 'manage-schemes', 'follow-schemes', 'manage-fees', 'read-student-fees', 'manage-staff', 'pay-staff', 'set-salaries', 'manage-setup', 'manage-announcements']],
     'bursar' => [UserRole::Bursar, ['manage-fees', 'read-student-fees', 'pay-staff']],
     'registrar' => [UserRole::Registrar, ['manage-students', 'read-student-fees']],
     'head of department' => [UserRole::HeadOfDepartment, ['follow-schemes']],

@@ -154,6 +154,16 @@ class User extends Authenticatable
     }
 
     /**
+     * People whose work is in the classroom.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeTeaching(Builder $query): void
+    {
+        $query->whereIn('role', UserRole::teaching());
+    }
+
+    /**
      * Teachers the school pays itself, known as PTA teachers. Teachers
      * the government pays are never among them.
      *
