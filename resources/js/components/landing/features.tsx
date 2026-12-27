@@ -1,7 +1,7 @@
 import { t } from '../../lib/i18n';
 import { FEATURES, gutter, sectionTitle } from './model';
 
-/** What Campus does for a Cameroonian school. */
+/** What ekøl does for a Cameroonian school. */
 export function Features() {
     return (
         <section

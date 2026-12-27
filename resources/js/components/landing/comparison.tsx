@@ -1,7 +1,7 @@
 import { t } from '../../lib/i18n';
 import { COMPARISON, gutter, sectionTitle } from './model';
 
-/** Each term today, against each term with Campus. */
+/** Each term today, against each term with ekøl. */
 export function Comparison() {
     return (
         <section
@@ -9,7 +9,7 @@ export function Comparison() {
             className={`flex scroll-mt-6 flex-col gap-7 pb-16 lg:pb-24 ${gutter}`}
         >
             <h2 className={sectionTitle}>
-                {t('Notebooks and Excel, or Campus')}
+                {t('Notebooks and Excel, or ekøl')}
             </h2>
             <div className="flex flex-col overflow-clip rounded-2xl border border-solid border-brand-border">
                 <div className="hidden bg-brand-raised px-6 py-4 text-[13px] leading-4 font-semibold tracking-[0.06em] uppercase md:flex">
@@ -20,7 +20,7 @@ export function Comparison() {
                         {t('Today')}
                     </span>
                     <span className="flex-1 text-brand-accent">
-                        {t('With Campus')}
+                        {t('With ekøl')}
                     </span>
                 </div>
                 {COMPARISON.map((row) => (
@@ -39,9 +39,9 @@ export function Comparison() {
                         </span>
                         <span className="flex-1 text-primary-soft">
                             <span className="mr-2 text-[12px] font-semibold tracking-[0.06em] text-brand-accent uppercase md:hidden">
-                                {t('With Campus')}
+                                {t('With ekøl')}
                             </span>
-                            {t(row.campus)}
+                            {t(row.ekol)}
                         </span>
                     </div>
                 ))}

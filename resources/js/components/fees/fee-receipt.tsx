@@ -591,7 +591,7 @@ function PhoneCounterReceipt({
                     )}
                 </span>
                 <p>
-                    {t('Issued by :school on Campus.', { school: issuer.name })}{' '}
+                    {t('Issued by :school on ekøl.', { school: issuer.name })}{' '}
                     {signedBy(receipt)}{' '}
                     {receipt.by ?? t('Mobile money confirmation')}.
                 </p>

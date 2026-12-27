@@ -129,7 +129,7 @@ function MobileMoney({
                 trail={[{ label: t('Past mobile money payments') }]}
                 title={t('Past mobile money payments')}
                 meta={t(
-                    'what parents paid from their phones before Campus stopped taking mobile money',
+                    'what parents paid from their phones before ekøl stopped taking mobile money',
                 )}
             />
 

@@ -1,7 +1,7 @@
 <x-mail::message :preheader="__('It expires in :minutes minutes.', ['minutes' => $ttlMinutes])">
 <x-mail::heading>{{ __('Your verification code') }}</x-mail::heading>
 
-{{ __('Enter this code to continue registering your school on Campus.') }}
+{{ __('Enter this code to continue registering your school on ekøl.') }}
 
 <x-mail::code :code="$code" />
 

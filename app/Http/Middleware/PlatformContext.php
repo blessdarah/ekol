@@ -75,7 +75,7 @@ class PlatformContext
             AuditEvent::create([
                 'school_id' => $school->id, 'actor_id' => $admin->id,
                 'entity' => 'school_visit', 'entity_id' => $visit->id, 'action' => 'visit.changed',
-                'diff' => ['by' => 'Campus super-admin', 'method' => $request->method(), 'path' => $request->path()], 'occurred_at' => now(),
+                'diff' => ['by' => 'ekøl super-admin', 'method' => $request->method(), 'path' => $request->path()], 'occurred_at' => now(),
             ]);
         }
 

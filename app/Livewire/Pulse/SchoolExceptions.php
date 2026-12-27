@@ -12,7 +12,7 @@ use stdClass;
 
 /**
  * The schools where errors were reported in the period, most first:
- * the first thing to check when someone says "Campus is broken".
+ * the first thing to check when someone says "ekøl is broken".
  */
 #[Lazy]
 class SchoolExceptions extends Card

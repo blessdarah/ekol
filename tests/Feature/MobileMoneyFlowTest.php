@@ -128,7 +128,7 @@ function fakeCampay(string $status = 'PENDING', ?string $reason = null): ArrayOb
 }
 
 /**
- * A request a parent made while Campus still took mobile money, left
+ * A request a parent made while ekøl still took mobile money, left
  * waiting for the operator's answer.
  *
  * @param  array{student: Student, invoice: Invoice}  $world
@@ -500,7 +500,7 @@ test('a declined request records nothing', function () {
         ->and(Payment::count())->toBe(0);
 });
 
-test('nothing in Campus starts a mobile money payment', function () {
+test('nothing in ekøl starts a mobile money payment', function () {
     momoWorld();
     fakeCampay();
     findChild();
