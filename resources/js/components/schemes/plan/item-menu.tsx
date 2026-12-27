@@ -142,6 +142,7 @@ export function ItemMenu({
     }
 
     const own = item.added;
+    const taught = item.taught_on !== null;
 
     return (
         <div
@@ -165,8 +166,9 @@ export function ItemMenu({
                     <button
                         type="button"
                         role="menuitem"
+                        disabled={taught && item.week !== null}
                         onClick={() => setView('weeks')}
-                        className={rowClass}
+                        className={`${rowClass} disabled:opacity-40`}
                     >
                         {t('Move to week')}
                         <span aria-hidden>›</span>
@@ -232,13 +234,21 @@ export function ItemMenu({
                             <button
                                 type="button"
                                 role="menuitem"
+                                disabled={taught}
                                 onClick={() => setView('remove')}
-                                className={`${rowClass} text-danger`}
+                                className={`${rowClass} text-danger disabled:opacity-40`}
                             >
                                 {own && item.week === null
                                     ? t('Delete this sub-topic')
                                     : t('Remove from this week')}
                             </button>
+                            {taught && (
+                                <p className="px-3 pt-1 pb-2 text-[12px] leading-4 text-text-muted">
+                                    {t(
+                                        'Already taught, so it stays in its week.',
+                                    )}
+                                </p>
+                            )}
                         </>
                     )}
                 </>

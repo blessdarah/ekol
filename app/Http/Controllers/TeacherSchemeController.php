@@ -244,6 +244,10 @@ class TeacherSchemeController extends Controller
             $this->guardWeek($target, $week);
 
             if ($week !== $row->week) {
+                if ($row->week !== null) {
+                    $row->assertNotTaught('week');
+                }
+
                 $row->week = $week;
                 $row->position = (int) $target->items()->where('week', $week)->max('position') + 1;
             }
@@ -293,6 +297,7 @@ class TeacherSchemeController extends Controller
     {
         [$target, $opening] = $this->editable($request, $scheme);
         $row = $target->items()->whereKey($item)->firstOrFail();
+        $row->assertNotTaught();
 
         if ($row->added_by_teacher) {
             $row->delete();
@@ -311,6 +316,10 @@ class TeacherSchemeController extends Controller
     public function submit(SubmitSchemeRequest $request, string $scheme): RedirectResponse
     {
         [$target, $opening] = $this->editable($request, $scheme);
+
+        if ($target->status === SchemeStatus::Approved) {
+            throw ValidationException::withMessages(['scheme' => __('This scheme is already approved.')]);
+        }
 
         if ($target->items()->whereNotNull('week')->doesntExist()) {
             throw ValidationException::withMessages(['scheme' => __('Place at least one sub-topic in a week before you submit.')]);
