@@ -342,7 +342,8 @@ class Student extends Model
     }
 
     /**
-     * The school and child the parent proved are theirs.
+     * The school and child the parent proved are theirs, for as long as
+     * that school is open to parents.
      */
     public static function forParentSelection(mixed $selection): ?Student
     {
@@ -352,7 +353,7 @@ class Student extends Model
             return null;
         }
 
-        $school = School::whereKey($chosen['school_id'])->first();
+        $school = School::openToParents()->whereKey($chosen['school_id'])->first();
         $student = $school ? Student::where('school_id', $school->id)->whereKey($chosen['student_id'])->first() : null;
 
         return $student?->setRelation('school', $school);

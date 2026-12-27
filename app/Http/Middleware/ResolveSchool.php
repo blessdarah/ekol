@@ -41,7 +41,7 @@ class ResolveSchool
         $this->schoolContext->bind($school);
         try {
             if ($school->is_demo) {
-                abort_if($request->is('staff/*/access', 'staff/*/reminder', 'parents*', 'pay*', 'fees/mobile-money*'), 403, 'Messages and mobile money are off in demo schools.');
+                abort_if($request->is('staff/*/access', 'staff/*/reminder', 'pay*', 'fees/mobile-money*'), 403, 'Messages and mobile money are off in demo schools.');
             }
             session(['school_id' => $school->id]);
 

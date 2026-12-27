@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\SchoolCycle;
 use App\Enums\SchoolSection;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -110,6 +111,17 @@ class School extends Model
         'pass_mark',
         'locale',
     ];
+
+    /**
+     * Schools whose parents can use parent services: not a demo, whose
+     * guardians are made up, and not suspended.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeOpenToParents(Builder $query): void
+    {
+        $query->where('is_demo', false)->whereNull('suspended_at');
+    }
 
     /**
      * @return array<string, string>
