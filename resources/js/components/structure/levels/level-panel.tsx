@@ -57,9 +57,13 @@ export function LevelPanel({
         );
     }
 
+    const noLead = level.class_teacher
+        ? t('No class teacher yet')
+        : t('No form master yet');
+
     const subtitle = [
         level.code,
-        CYCLE_LABELS[level.cycle],
+        t(CYCLE_LABELS[level.cycle]),
         level.subsystem ? SUBSYSTEM_LABELS[level.subsystem] : null,
     ]
         .filter(Boolean)
@@ -154,7 +158,9 @@ export function LevelPanel({
                                     {t('Class')}
                                 </span>
                                 <span className="min-w-0 flex-1">
-                                    {t('Form master')}
+                                    {level.class_teacher
+                                        ? t('Class teacher')
+                                        : t('Form master')}
                                 </span>
                                 <span className="w-[160px] shrink-0">
                                     {t('Home room')}
@@ -168,6 +174,7 @@ export function LevelPanel({
                                     <ClassEditor
                                         key={item.id}
                                         item={item}
+                                        classTeacher={level.class_teacher}
                                         staff={staff}
                                         rooms={rooms}
                                         onClose={() => setEditing(null)}
@@ -193,11 +200,7 @@ export function LevelPanel({
                                                         : 'text-warning'
                                                 }`}
                                             >
-                                                {item.form_master ??
-                                                    t(
-                                                        'No form master yet',
-                                                    )}{' '}
-                                                ·{' '}
+                                                {item.form_master ?? noLead} ·{' '}
                                                 {item.home_room
                                                     ? t('Room :home_room', {
                                                           home_room:
@@ -221,8 +224,7 @@ export function LevelPanel({
                                                     : 'text-warning'
                                             }`}
                                         >
-                                            {item.form_master ??
-                                                t('No form master yet')}
+                                            {item.form_master ?? noLead}
                                         </span>
                                         <span
                                             className={`hidden w-[160px] shrink-0 truncate text-[14px] leading-[18px] sm:inline ${
@@ -255,9 +257,13 @@ export function LevelPanel({
                     )}
                     <ErrorText message={error} />
                     <p className="text-[13px] leading-[19px] text-text-muted">
-                        {t(
-                            'Numbers are students out of seats. A class with students or timetable lessons cannot be removed; move them first. The form master and home room are read by the timetable and report cards.',
-                        )}
+                        {level.class_teacher
+                            ? t(
+                                  'Numbers are students out of seats. A class with students or timetable lessons cannot be removed; move them first. The class teacher takes every subject that no other teacher has.',
+                              )
+                            : t(
+                                  'Numbers are students out of seats. A class with students or timetable lessons cannot be removed; move them first. The form master and home room are read by the timetable and report cards.',
+                              )}
                     </p>
                 </div>
             </div>

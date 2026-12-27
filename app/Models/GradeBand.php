@@ -43,7 +43,7 @@ class GradeBand extends Model
         ['letter' => 'C', 'from' => 12.0, 'to' => 13.99, 'meaning' => 'Good', 'remark' => 'Good effort. Keep improving.'],
         ['letter' => 'D', 'from' => 10.0, 'to' => 11.99, 'meaning' => 'Fair', 'remark' => 'Fair. More effort is needed.'],
         ['letter' => 'E', 'from' => 8.0, 'to' => 9.99, 'meaning' => 'Weak', 'remark' => 'Weak. Needs close follow-up.'],
-        ['letter' => 'F', 'from' => 0.0, 'to' => 7.99, 'meaning' => 'Very weak', 'remark' => 'Very weak. Please meet the form master.'],
+        ['letter' => 'F', 'from' => 0.0, 'to' => 7.99, 'meaning' => 'Very weak', 'remark' => 'Very weak. Please come to the school to talk about it.'],
     ];
 
     /**

@@ -1,4 +1,4 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import { index as mySchemes } from '@/actions/App/Http/Controllers/TeacherSchemeController';
 import { show } from '@/actions/App/Http/Controllers/TeachingLogController';
 import { dayMonth } from '../../components/fees/ui';
@@ -137,6 +137,9 @@ function TeachingLog({
     counts,
     scheme,
 }: TeachingLogProps) {
+    const { school } = usePage<{ school: { sections: string[] } | null }>()
+        .props;
+    const formMasters = school?.sections.includes('secondary') ?? true;
     const logged = today.filter((lesson) => lesson.state === 'logged').length;
 
     return (
@@ -338,9 +341,13 @@ function TeachingLog({
                         </span>
                         <ul className="flex list-disc flex-col gap-2 pl-4 text-[13px] leading-[18px] text-text">
                             <li>
-                                {t(
-                                    'Proof the lesson happened, for the form master and the office.',
-                                )}
+                                {formMasters
+                                    ? t(
+                                          'Proof the lesson happened, for the form master and the office.',
+                                      )
+                                    : t(
+                                          'Proof the lesson happened, for the class teacher and the office.',
+                                      )}
                             </li>
                             <li>
                                 {t(

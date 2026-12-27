@@ -65,13 +65,20 @@ class SaveSubject
         ])->save();
 
         $keep = [];
+        $classes = SchoolClass::with('level')->findMany(array_column($data['classes'], 'class_id'))->keyBy('id');
+        $taken = ClassSubject::where('subject_id', $subject->id)->pluck('school_class_id')->all();
 
         foreach ($data['classes'] as $row) {
+            $class = $classes->get($row['class_id']);
+            $isNew = ! in_array($row['class_id'], $taken, true);
+            // A subject new to a nursery or primary class goes to its class teacher.
+            $default = $isNew && $class?->hasClassTeacher() ? $class->form_master_id : null;
+
             $keep[] = ClassSubject::updateOrCreate(
                 ['school_class_id' => $row['class_id'], 'subject_id' => $subject->id],
                 [
                     'school_id' => $school->id,
-                    'staff_id' => $row['staff_id'] ?: null,
+                    'staff_id' => $row['staff_id'] ?: $default,
                     'weekly_periods' => $row['weekly_periods'],
                 ],
             )->id;

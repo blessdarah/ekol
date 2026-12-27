@@ -86,6 +86,8 @@ export interface NavLink {
     fallback?: { ability: string; href: string };
     /** The ability needed to see the link at all. */
     ability?: string;
+    /** Only useful where some classes sit assessments: not in a nursery alone. */
+    assessed?: boolean;
 }
 
 export interface NavSection {
@@ -127,6 +129,7 @@ export const NAV_SECTIONS: NavSection[] = [
                 href: '/assessments',
                 label: 'Sequences & Exams',
                 icon: 'assessments',
+                assessed: true,
             },
             { href: '/timetable', label: 'Timetable', icon: 'timetable' },
         ],
@@ -186,7 +189,12 @@ export const TEACHER_NAV_SECTIONS: NavSection[] = [
         links: [
             { href: '/attendance', label: 'Attendance', icon: 'attendance' },
             { href: '/teaching-log', label: 'Teaching Log', icon: 'log' },
-            { href: '/assessments/sheets', label: 'Marks', icon: 'marks' },
+            {
+                href: '/assessments/sheets',
+                label: 'Marks',
+                icon: 'marks',
+                assessed: true,
+            },
         ],
     },
     {

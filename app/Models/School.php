@@ -3,11 +3,14 @@
 namespace App\Models;
 
 use App\Enums\SchoolCycle;
+use App\Enums\SchoolSection;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,6 +24,7 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $region
  * @property string|null $town
  * @property SchoolCycle|null $cycle
+ * @property Collection<int, SchoolSection> $sections
  * @property string|null $subsystem
  * @property string $currency
  * @property string $timezone
@@ -77,6 +81,13 @@ class School extends Model
      */
     public const array LOCALES = ['en' => 'English', 'fr' => 'Français'];
 
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'sections' => '["secondary"]',
+    ];
+
     protected $fillable = [
         'name',
         'motto',
@@ -86,6 +97,7 @@ class School extends Model
         'region',
         'town',
         'cycle',
+        'sections',
         'subsystem',
         'currency',
         'timezone',
@@ -107,6 +119,7 @@ class School extends Model
             'demo_expires_at' => 'datetime',
             'suspended_at' => 'datetime',
             'cycle' => SchoolCycle::class,
+            'sections' => AsEnumCollection::of(SchoolSection::class),
             'period_minutes' => 'integer',
         ];
     }
@@ -156,6 +169,19 @@ class School extends Model
     public function students(): HasMany
     {
         return $this->hasMany(Student::class);
+    }
+
+    /**
+     * The cycles whose levels this school can have.
+     *
+     * @return list<string>
+     */
+    public function cycles(): array
+    {
+        return array_values(array_map(
+            fn (SchoolCycle $cycle) => $cycle->value,
+            array_filter(SchoolCycle::cases(), fn (SchoolCycle $cycle) => $this->sections->contains($cycle->section())),
+        ));
     }
 
     /**

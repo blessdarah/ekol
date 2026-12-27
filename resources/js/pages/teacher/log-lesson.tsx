@@ -46,6 +46,7 @@ interface LogLessonProps {
         room: string | null;
         cover: boolean;
         teacher: string | null;
+        class_teacher: boolean;
         today: boolean;
     };
     attendance: {
@@ -454,7 +455,11 @@ function LogLesson({
 
                     <Section
                         title={t('What you actually covered')}
-                        aside={t('Shown to the form master')}
+                        aside={
+                            lesson.class_teacher
+                                ? t('Shown to the class teacher')
+                                : t('Shown to the form master')
+                        }
                     >
                         <textarea
                             value={topic}

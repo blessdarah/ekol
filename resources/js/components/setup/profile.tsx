@@ -3,6 +3,7 @@ import { useContext, useState } from 'react';
 import { updateProfile } from '@/actions/App/Http/Controllers/SetupController';
 import LogoCropper, { LOGO_MIN_SIDE, loadImage } from './logo-cropper';
 import { t } from '../../lib/i18n';
+import SectionPicker, { sectionNote } from '../auth/section-picker';
 import { Select } from '../structure/ui';
 import {
     type SchoolProp,
@@ -26,6 +27,7 @@ export function ProfileZone({ school }: { school: SchoolProp }) {
     const [uploadError, setUploadError] = useState<string | null>(null);
     const [uploading, setUploading] = useState(false);
     const [cropping, setCropping] = useState<HTMLImageElement | null>(null);
+    const [sectionError, setSectionError] = useState<string | null>(null);
     const logo = preview ?? school.logo_url;
     const locales = (usePage().props.locales ?? {}) as Record<string, string>;
 
@@ -184,6 +186,34 @@ export function ProfileZone({ school }: { school: SchoolProp }) {
                         'What people see until they choose their own language, and the language of sign-in for your school.',
                     )}
                 </span>
+            </div>
+            <div className="flex flex-col gap-2 border-t border-solid border-border pt-4 text-[13px] leading-4 font-medium text-text">
+                {t('Sections')}
+                <SectionPicker
+                    value={school.sections}
+                    onChange={(sections) =>
+                        router.patch(
+                            updateProfile.url(),
+                            { sections },
+                            {
+                                preserveScroll: true,
+                                preserveState: true,
+                                onSuccess: () => setSectionError(null),
+                                onError: (failed) =>
+                                    setSectionError(
+                                        Object.values(failed)[0] ?? null,
+                                    ),
+                            },
+                        )
+                    }
+                />
+                <span className="leading-[19px] font-normal text-text-muted">
+                    {sectionNote(school.sections) ??
+                        t(
+                            'Tick every part your school runs. Secondary school includes high school.',
+                        )}
+                </span>
+                <ZoneError message={sectionError} />
             </div>
             {cropping && (
                 <LogoCropper

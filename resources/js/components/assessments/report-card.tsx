@@ -51,6 +51,7 @@ export interface ReportCardData {
         level: string | null;
     } | null;
     class_master: string | null;
+    class_teacher: boolean;
     principal: string | null;
 }
 
@@ -690,7 +691,11 @@ export function ReportCard({
                     </span>
                 </span>
                 <span className="flex w-[36mm] shrink-0 flex-col gap-[0.4mm] px-[3mm] py-[2mm]">
-                    <span className={labelClass}>{t('Class master')}</span>
+                    <span className={labelClass}>
+                        {card.class_teacher
+                            ? t('Class teacher')
+                            : t('Class master')}
+                    </span>
                     <span className="truncate text-[7pt] leading-[12pt] font-semibold text-print-ink">
                         {card.class_master ?? '—'}
                     </span>
@@ -880,7 +885,12 @@ export function ReportCard({
 
             <section className="relative flex gap-[2.5mm]">
                 {[
-                    { role: t('Class master'), name: card.class_master },
+                    {
+                        role: card.class_teacher
+                            ? t('Class teacher')
+                            : t('Class master'),
+                        name: card.class_master,
+                    },
                     { role: t('Principal'), name: card.principal },
                 ].map((signer) => (
                     <div

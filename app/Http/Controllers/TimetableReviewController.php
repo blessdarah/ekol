@@ -200,7 +200,7 @@ class TimetableReviewController extends Controller
                 'issues' => (int) $mine->sum('count'),
                 'clash' => $mine->contains('type', 'clash'),
                 'title' => $class->name,
-                'detail' => ($class->formMaster ? "Form master {$class->formMaster->full_name} · " : '')."{$placed} of {$total} lessons placed",
+                'detail' => ($class->formMaster ? ($class->hasClassTeacher() ? 'Class teacher' : 'Form master')." {$class->formMaster->full_name} · " : '')."{$placed} of {$total} lessons placed",
             ];
         })->values()->all();
     }

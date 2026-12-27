@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\AssignClassTeacher;
 use App\Http\Requests\Structure\UpdateClassRequest;
 use App\Models\Assessment;
 use App\Models\AuditEvent;
@@ -61,16 +62,18 @@ class SchoolClassController extends Controller
         return back();
     }
 
-    public function updateClass(UpdateClassRequest $request, string $class): RedirectResponse
+    public function updateClass(UpdateClassRequest $request, string $class, AssignClassTeacher $assignClassTeacher): RedirectResponse
     {
         $school = $this->schoolContext->school();
         $target = SchoolClass::where('school_id', $school->id)->where('id', $class)->firstOrFail();
 
         $data = $request->validated();
 
-        DB::transaction(function () use ($request, $school, $target, $data) {
+        DB::transaction(function () use ($request, $school, $target, $data, $assignClassTeacher) {
             $before = $target->only(array_keys($data));
+            $outgoing = $target->form_master_id;
             $target->update($data);
+            $assignClassTeacher->handle($target, $outgoing);
 
             AuditEvent::record($school, $request->user(), 'school_class', $target->id, 'updated', [
                 'before' => $before,

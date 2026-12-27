@@ -18,6 +18,7 @@ Status: **draft, not yet reviewed.**
 | Academic lead              | Responsable pédagogique | Could be "Censeur" in a lycée.                                                                |
 | Head of department         | Chef de département     | Or "Animateur pédagogique".                                                                   |
 | Form master                | Professeur principal    | Or "Professeur titulaire".                                                                    |
+| Class teacher (primary)    | Enseignant titulaire    | Nursery and primary. Or "Maître titulaire".                                                   |
 | Teacher                    | Enseignant              |                                                                                               |
 | Bursar                     | Intendant               | Or "Économe".                                                                                 |
 | Accountant                 | Comptable               |                                                                                               |

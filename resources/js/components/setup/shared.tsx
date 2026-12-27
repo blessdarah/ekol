@@ -18,6 +18,7 @@ export interface SchoolProp {
     logo_url: string | null;
     school_days: number;
     locale: string;
+    sections: string[];
     day_starts_at: string;
     period_minutes: number;
 }

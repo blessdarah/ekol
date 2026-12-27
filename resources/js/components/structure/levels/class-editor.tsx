@@ -5,7 +5,7 @@ import {
     updateClass,
 } from '@/actions/App/Http/Controllers/SchoolClassController';
 import { storeRoom } from '@/actions/App/Http/Controllers/StructureController';
-import { t } from '../../../lib/i18n';
+import { t, tChoice } from '../../../lib/i18n';
 import { ErrorText, Select, type SelectOption } from '../ui';
 import {
     type ClassProp,
@@ -16,14 +16,16 @@ import {
     smallLabelClass,
 } from './model';
 
-/** The inline editor for one class: name, seats, form master and home room. */
+/** The inline editor for one class: name, seats, who is in charge and home room. */
 export function ClassEditor({
     item,
+    classTeacher,
     staff,
     rooms,
     onClose,
 }: {
     item: ClassProp;
+    classTeacher: boolean;
     staff: LevelsProps['staff'];
     rooms: RoomProp[];
     onClose: () => void;
@@ -46,8 +48,19 @@ export function ClassEditor({
         (option) => option.home_of === null || option.home_of === item.id,
     );
 
+    const lead = classTeacher ? t('Class teacher') : t('Form master');
+    const noLead = classTeacher
+        ? t('No class teacher yet')
+        : t('No form master yet');
+    const changed = data.form_master_id !== (item.form_master_id ?? '');
+    const moving =
+        classTeacher && changed
+            ? item.own_subjects +
+              (data.form_master_id ? item.unstaffed_subjects : 0)
+            : 0;
+
     const staffOptions: SelectOption[] = [
-        { value: '', label: t('No form master yet') },
+        { value: '', label: noLead },
         ...staff.map((member) => ({
             value: member.id,
             label: member.name,
@@ -160,13 +173,13 @@ export function ClassEditor({
                 <div
                     className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}
                 >
-                    {t('Form master')}
+                    {lead}
                     <Select
                         value={data.form_master_id}
                         onChange={(value) => setData('form_master_id', value)}
                         options={staffOptions}
-                        placeholder={t('No form master yet')}
-                        label={t('Form master')}
+                        placeholder={noLead}
+                        label={lead}
                         size="compact"
                         className="w-full"
                     />
@@ -188,6 +201,19 @@ export function ClassEditor({
                     <ErrorText message={errors.home_room_id} />
                 </div>
             </div>
+            {moving > 0 && (
+                <p className="text-[13px] leading-[19px] text-text">
+                    {data.form_master_id
+                        ? tChoice(
+                              '{1} This teacher will take :count subject of the class.|[2,*] This teacher will take :count subjects of the class.',
+                              moving,
+                          )
+                        : tChoice(
+                              '{1} :count subject of the class will have no teacher.|[2,*] :count subjects of the class will have no teacher.',
+                              moving,
+                          )}
+                </p>
+            )}
             {addingRoom && (
                 <div className="flex flex-col gap-2 rounded-md border border-solid border-border bg-white p-2">
                     <div className="flex items-end gap-2">

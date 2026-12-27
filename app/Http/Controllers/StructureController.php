@@ -11,6 +11,7 @@ use App\Models\Room;
 use App\Models\SchoolClass;
 use App\Models\Series;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,10 @@ class StructureController extends Controller
             ? SchoolClass::where('school_id', $school->id)
                 ->where('academic_year_id', $year->id)
                 ->with(['formMaster:id,full_name', 'homeRoom:id,code'])
+                ->withCount([
+                    'classSubjects as unstaffed_count' => fn (Builder $query) => $query->whereNull('staff_id'),
+                    'classSubjects as own_count' => fn (Builder $query) => $query->whereColumn('staff_id', 'school_classes.form_master_id'),
+                ])
                 ->orderBy('name')
                 ->get()
             : new EloquentCollection;
@@ -56,6 +61,7 @@ class StructureController extends Controller
                     'cycle' => $level->cycle->value,
                     'subsystem' => $level->subsystem,
                     'uses_series' => $level->uses_series,
+                    'class_teacher' => $level->cycle->section()->hasClassTeacher(),
                     'series_allowed' => Level::seriesAllowed($level->cycle, $level->subsystem),
                     'series' => $this->seriesRanges($level->series),
                     'students' => (int) $own->sum(fn (SchoolClass $class) => $students[$class->id] ?? 0),
@@ -66,6 +72,8 @@ class StructureController extends Controller
                         'students' => (int) ($students[$class->id] ?? 0),
                         'form_master_id' => $class->form_master_id,
                         'form_master' => $class->formMaster?->full_name,
+                        'unstaffed_subjects' => (int) $class->getAttribute('unstaffed_count'),
+                        'own_subjects' => (int) $class->getAttribute('own_count'),
                         'home_room_id' => $class->home_room_id,
                         'home_room' => $class->homeRoom?->code,
                     ]),

@@ -72,6 +72,7 @@ class AssessmentProgressController extends Controller
                         'id' => $class?->id,
                         'name' => (string) $class?->name,
                         'form_master' => $class?->formMaster?->full_name,
+                        'class_teacher' => (bool) $class?->hasClassTeacher(),
                         'submitted' => $mine->whereNotNull('submitted_at')->count(),
                         'total' => $mine->count(),
                         'missing' => $mine->whereNull('submitted_at')->map($missing)->sortBy('subject')->values(),

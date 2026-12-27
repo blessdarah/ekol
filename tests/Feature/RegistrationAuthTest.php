@@ -30,6 +30,7 @@ function schoolPayload(array $overrides = []): array
         'region' => 'North West',
         'town' => 'Bamenda',
         'subsystem' => 'anglophone',
+        'sections' => ['secondary'],
     ], $overrides);
 }
 

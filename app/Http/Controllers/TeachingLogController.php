@@ -129,6 +129,7 @@ class TeachingLogController extends Controller
         $teacher = $this->user($request);
         $now = now($school->timezone);
         [$target, $lesson, $log] = $this->find($teacher, $school, $slot, $date, $now);
+        $target->loadMissing('schoolClass.level');
         $scheme = TeachingLog::schemeFor($target);
         $editable = $lesson !== null
             && TeachingLog::isOpen($lesson['starts'], $lesson['ends'], $now)
@@ -149,6 +150,7 @@ class TeachingLogController extends Controller
                 ...$this->page->lessonSummary($target, $date, $teacher),
                 'date_label' => CarbonImmutable::parse($date)->translatedFormat('D j M'),
                 'teacher' => $target->staff?->full_name,
+                'class_teacher' => (bool) $target->schoolClass?->hasClassTeacher(),
                 'today' => $date === $now->toDateString(),
             ],
             'attendance' => $register->isEmpty() ? null : [
@@ -316,7 +318,7 @@ class TeachingLogController extends Controller
 
         $target = $lesson['slot'] ?? TimetableSlot::where('school_id', $school->id)
             ->whereKey($slot)
-            ->with(['schoolClass:id,name', 'subject:id,name', 'room:id,code', 'period'])
+            ->with(['schoolClass:id,name,level_id', 'subject:id,name', 'room:id,code', 'period'])
             ->firstOrFail();
         $target->loadMissing(['staff:id,full_name', 'term']);
 
