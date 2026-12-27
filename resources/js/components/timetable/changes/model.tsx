@@ -36,6 +36,7 @@ export interface ChangesProps {
     class?: string;
     slots?: {
         id: string;
+        weekday: number;
         label: string;
         room_id: string | null;
         room: string | null;
@@ -56,18 +57,27 @@ export function useTimetableChanges(props: ChangesProps) {
     const { phase, live, mode, date, termStarts, termEnds, recent } = props;
     const errors = usePage().props.errors as Record<string, string | undefined>;
     const lessons = props.lessons ?? [];
-    const slots = props.slots ?? [];
     const [covers, setCovers] = useState<Record<string, string>>({});
     const [first, setFirst] = useState('');
     const [second, setSecond] = useState('');
     const [room, setRoom] = useState('');
     const [wholeWeek, setWholeWeek] = useState(false);
+    // A change for one day can only be to a lesson of that day.
+    const weekday = (new Date(`${date}T12:00:00`).getDay() + 6) % 7;
+    const slots = (props.slots ?? []).filter(
+        (slot) => wholeWeek || slot.weekday === weekday,
+    );
     const chosen = lessons.filter(
         (lesson) => (covers[lesson.id] ?? lesson.covers[0]?.id ?? '') !== '',
     );
     const error = Object.values(errors).find(Boolean);
 
     function visit(patch: Record<string, string>) {
+        if ('date' in patch) {
+            setFirst('');
+            setSecond('');
+        }
+
         const query: Record<string, string> = { mode, date, ...patch };
 
         if (mode === 'cover' && props.teacher && !('teacher' in patch)) {
@@ -160,7 +170,11 @@ export function useTimetableChanges(props: ChangesProps) {
         room,
         setRoom,
         wholeWeek,
-        setWholeWeek,
+        setWholeWeek: (whole: boolean) => {
+            setWholeWeek(whole);
+            setFirst('');
+            setSecond('');
+        },
         error,
         visit,
         submit,

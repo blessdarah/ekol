@@ -87,22 +87,22 @@ class TeachingLogPageData
     }
 
     /**
-     * How many of the teacher's own lessons on the live timetable have
+     * How many of the teacher's own lessons on the timetable have
      * started so far this term, school day by school day.
      */
     public function lessonsTaught(User $teacher, School $school, Term $term, CarbonInterface $now): int
     {
-        $live = TimetableVersion::liveFor($term);
+        $published = TimetableVersion::publishedFor($term);
 
-        if (! $live) {
+        if ($published->isEmpty()) {
             return 0;
         }
 
-        $slots = TimetableSlot::where('timetable_version_id', $live->id)
+        $slots = TimetableSlot::whereIn('timetable_version_id', $published->modelKeys())
             ->where('staff_id', $teacher->id)
             ->with('period')
             ->get()
-            ->groupBy('weekday');
+            ->groupBy(['timetable_version_id', 'weekday']);
         $day = CarbonImmutable::parse($term->starts_on->toDateString(), $school->timezone);
         $last = min($now->toDateString(), $term->ends_on->toDateString());
         $clock = $now->format('H:i:s');
@@ -112,7 +112,8 @@ class TeachingLogPageData
             $weekday = $day->dayOfWeekIso - 1;
 
             if (($school->school_days & (1 << $weekday)) !== 0) {
-                $count += ($slots->get($weekday) ?? collect())
+                $version = TimetableVersion::inForceOn($term, $day, $published);
+                $count += ($slots->get((string) $version?->id)?->get($weekday) ?? collect())
                     ->filter(fn (TimetableSlot $slot) => $day->toDateString() < $now->toDateString() || ($slot->period !== null && $clock >= $slot->period->starts_at))
                     ->count();
             }

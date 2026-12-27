@@ -25,7 +25,11 @@ export function ClassChange({ changes }: { changes: TimetableChanges }) {
         <div className="flex flex-col gap-4">
             {slots.length === 0 ? (
                 <p className="rounded-md bg-surface p-4 text-[13px] leading-[19px] text-text">
-                    {t('This class has no lessons on the live timetable.')}
+                    {(props.slots ?? []).length === 0
+                        ? t('This class has no lessons on the live timetable.')
+                        : t(
+                              'This class has no lessons that day. Choose another day, or change the whole week.',
+                          )}
                 </p>
             ) : (
                 <div className="flex flex-col gap-4 sm:flex-row">

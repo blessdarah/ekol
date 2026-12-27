@@ -5,6 +5,8 @@ namespace App\Models;
 use App\Enums\RoomKind;
 use App\Enums\TimetableStatus;
 use App\Models\Concerns\BelongsToSchool;
+use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -93,9 +95,53 @@ class TimetableVersion extends Model
         ];
     }
 
+    /**
+     * The version published last. It may only take effect later: what is
+     * taught on a given day comes from inForceOn().
+     */
     public static function liveFor(Term $term): ?self
     {
         return static::where('term_id', $term->id)->where('status', TimetableStatus::Live)->first();
+    }
+
+    /**
+     * Every version of the term published so far, the last one first.
+     *
+     * @return Collection<int, self>
+     */
+    public static function publishedFor(Term $term): Collection
+    {
+        return self::where('term_id', $term->id)
+            ->whereIn('status', [TimetableStatus::Live, TimetableStatus::Archived])
+            ->orderByDesc('published_at')
+            ->orderByDesc('number')
+            ->get();
+    }
+
+    /**
+     * The version lessons follow on a day: the last one published among
+     * those that have taken effect by then. A term with nothing live has
+     * no timetable to follow.
+     *
+     * @param  Collection<int, self>|null  $published  read once by callers that ask about many days
+     */
+    public static function inForceOn(Term $term, CarbonInterface $day, ?Collection $published = null): ?self
+    {
+        if ($published === null) {
+            return static::liveFor($term) === null ? null : static::where('term_id', $term->id)
+                ->whereIn('status', [TimetableStatus::Live, TimetableStatus::Archived])
+                ->where(fn (Builder $query) => $query->whereNull('effective_on')->orWhereDate('effective_on', '<=', $day->toDateString()))
+                ->orderByDesc('published_at')
+                ->orderByDesc('number')
+                ->first();
+        }
+
+        if (! $published->contains('status', TimetableStatus::Live)) {
+            return null;
+        }
+
+        return $published->first(fn (self $version) => $version->effective_on === null
+            || $version->effective_on->toDateString() <= $day->toDateString());
     }
 
     public static function draftFor(Term $term): ?self
@@ -754,7 +800,7 @@ class TimetableVersion extends Model
      * Where the term's timetable stands, for the phase bar on every
      * timetable screen.
      *
-     * @return array{term: string, draft: int, has_draft: bool, live: int|null, live_since: string|null, setup: bool, checks: bool, generated: bool, reviewed: bool, blocking: int, to_fix: int|null, current: string}
+     * @return array{term: string, draft: int, has_draft: bool, live: int|null, live_since: string|null, live_later: bool, setup: bool, checks: bool, generated: bool, reviewed: bool, blocking: int, to_fix: int|null, current: string}
      */
     public static function phase(School $school, Term $term): array
     {
@@ -776,6 +822,7 @@ class TimetableVersion extends Model
             'has_draft' => $draft !== null,
             'live' => $live?->number,
             'live_since' => $since?->toDateString(),
+            'live_later' => $since !== null && $since->toDateString() > now($school->timezone)->toDateString(),
             'setup' => $setup,
             'checks' => $checks,
             'generated' => $generated,

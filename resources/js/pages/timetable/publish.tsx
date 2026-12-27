@@ -221,6 +221,15 @@ function Publish({
                                 }
                             />
                             <ErrorText message={errors.effective_on} />
+                            {phase.live !== null &&
+                                form.data.effective_on > defaultDate && (
+                                    <span className="text-[13px] leading-[18px] font-normal text-text-muted">
+                                        {t(
+                                            'Until then, lessons follow version :live.',
+                                            { live: phase.live },
+                                        )}
+                                    </span>
+                                )}
                         </div>
                         <p className="text-[13px] leading-[18px] text-text-muted">
                             {t(

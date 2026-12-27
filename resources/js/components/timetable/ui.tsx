@@ -19,6 +19,7 @@ export interface TimetablePhase {
     has_draft: boolean;
     live: number | null;
     live_since: string | null;
+    live_later: boolean;
     setup: boolean;
     checks: boolean;
     generated: boolean;
