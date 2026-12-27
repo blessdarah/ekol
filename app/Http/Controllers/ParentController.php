@@ -26,7 +26,7 @@ use Undjike\CamooNotificationChannel\CamooChannel;
  * Parent services, on the main address so a parent never needs the
  * school's own: find the school, prove the child is theirs with the
  * matricule, the phone the school has and a code sent to that phone,
- * then pay fees or follow attendance. The child chosen is kept in the
+ * then see the fees or follow attendance. The child chosen is kept in the
  * session, and the device is remembered for the child for a while.
  */
 class ParentController extends Controller
@@ -34,7 +34,7 @@ class ParentController extends Controller
     /**
      * The services a parent can open, in the order they are listed.
      */
-    public const array SERVICES = ['pay', 'attendance', 'announcements'];
+    public const array SERVICES = ['fees', 'attendance', 'announcements'];
 
     protected const int CODE_MINUTES = 10;
 

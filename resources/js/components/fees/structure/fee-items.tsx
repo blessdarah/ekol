@@ -133,6 +133,39 @@ export function FeeItems({ fees }: { fees: FeeStructure }) {
                                     size="compact"
                                     searchable={false}
                                 />
+                            </div>
+                            <ErrorText message={error} />
+                            {payers(item) && (
+                                <p className="pl-[58px] text-[12px] leading-4 text-text-muted">
+                                    {payers(item)}
+                                </p>
+                            )}
+                            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:pl-[58px]">
+                                <Select
+                                    label={t('Where :item is paid', {
+                                        item: item.name || 'the item',
+                                    })}
+                                    value={
+                                        item.ministry ? 'ministry' : 'school'
+                                    }
+                                    onChange={(v) =>
+                                        change(item.key, {
+                                            ministry: v === 'ministry',
+                                        })
+                                    }
+                                    options={[
+                                        {
+                                            value: 'school',
+                                            label: t('Paid at the school'),
+                                        },
+                                        {
+                                            value: 'ministry',
+                                            label: t('Paid to the ministry'),
+                                        },
+                                    ]}
+                                    size="compact"
+                                    searchable={false}
+                                />
                                 <button
                                     type="button"
                                     onClick={() =>
@@ -143,17 +176,18 @@ export function FeeItems({ fees }: { fees: FeeStructure }) {
                                             ),
                                         )
                                     }
-                                    className={`${linkClass} shrink-0 px-1`}
+                                    className={`${linkClass} ml-auto shrink-0 px-1`}
                                 >
                                     {t('Remove')}
                                 </button>
+                                {item.ministry && (
+                                    <p className="basis-full text-[12px] leading-4 text-text-muted">
+                                        {t(
+                                            'Paid on cartescolaire.cm. Only ministry receipts settle it, never cash or a bank payment.',
+                                        )}
+                                    </p>
+                                )}
                             </div>
-                            <ErrorText message={error} />
-                            {payers(item) && (
-                                <p className="pl-[58px] text-[12px] leading-4 text-text-muted">
-                                    {payers(item)}
-                                </p>
-                            )}
                             {before && before.billed > 0 && (
                                 <p className="pl-[58px] font-mono text-[12px] leading-4 text-text-muted">
                                     {t(

@@ -23,29 +23,6 @@ export function francs(amount: number): string {
     return `${new Intl.NumberFormat(numberLocale(), { maximumFractionDigits: 2 }).format(amount)} FCFA`;
 }
 
-/** Which network a Cameroonian number is on, from its first digits. */
-export function operatorOf(phone: string): 'MTN' | 'Orange' | null {
-    const digits = localDigits(phone);
-
-    if (!/^6\d{8}$/.test(digits)) {
-        return null;
-    }
-
-    const prefix = Number(digits.slice(0, 3));
-
-    if (prefix >= 670 && prefix <= 679) {
-        return 'MTN';
-    }
-    if ((prefix >= 680 && prefix <= 684) || (prefix >= 650 && prefix <= 654)) {
-        return 'MTN';
-    }
-    if ((prefix >= 690 && prefix <= 699) || (prefix >= 655 && prefix <= 659)) {
-        return 'Orange';
-    }
-
-    return null;
-}
-
 /** The nine local digits, without spaces or the 237 country code. */
 export function localDigits(phone: string): string {
     const digits = phone.replace(/\D/g, '');
@@ -83,19 +60,16 @@ export function OperatorBadge({ operator }: { operator: string | null }) {
 }
 
 /**
- * The page a parent pays on: the school's name above, one column below,
+ * The page parent services are on: the school's name above, one column below,
  * sized for a phone first.
  */
 export function PayShell({
     issuer,
-    step,
     back,
     children,
 }: {
     /** The child's school; without one the page belongs to Campus. */
     issuer?: Issuer | null;
-    /** Where the parent is in paying: step one or two. */
-    step?: number;
     back?: string;
     children: ReactNode;
 }) {
@@ -127,30 +101,19 @@ export function PayShell({
                 </div>
             </header>
             <main className="mx-auto flex w-full max-w-[520px] flex-1 flex-col gap-6 px-4 py-6">
-                {(back || step) && (
-                    <div className="flex items-center justify-between text-[13px] text-text-muted">
-                        {back ? (
-                            <Link
-                                href={back}
-                                className="font-medium hover:text-text"
-                            >
-                                ← {t('Back')}
-                            </Link>
-                        ) : (
-                            <span />
-                        )}
-                        {step && (
-                            <span>
-                                {t('Step :step of :total', { step, total: 2 })}
-                            </span>
-                        )}
-                    </div>
+                {back && (
+                    <Link
+                        href={back}
+                        className="self-start text-[13px] font-medium text-text-muted hover:text-text"
+                    >
+                        ← {t('Back')}
+                    </Link>
                 )}
                 {children}
             </main>
             <footer className="mx-auto w-full max-w-[520px] px-4 pb-6 text-[12px] leading-4 text-text-muted">
                 {t(
-                    'Campus works for your child’s school. Payments go straight to the school, with a receipt as soon as they go through.',
+                    'Campus works for your child’s school. It never takes payments: fees are paid at the school or on the ministry’s portal.',
                 )}
             </footer>
         </div>
@@ -172,7 +135,7 @@ export function PayHeading({ title, sub }: { title: string; sub?: string }) {
     );
 }
 
-/** Who is being paid for, so a parent with several children can tell. */
+/** Which child the page is about, so a parent with several children can tell. */
 export function ChildSummary({
     student,
     trailing,
@@ -218,9 +181,9 @@ export const SERVICES: Record<
     string,
     { title: string; body: string; soon?: boolean }
 > = {
-    pay: {
-        title: 'Pay school fees',
-        body: 'With MTN Mobile Money or Orange Money, and get a receipt at once.',
+    fees: {
+        title: 'School fees',
+        body: 'What is owed and when, how to pay it, and every receipt.',
     },
     attendance: {
         title: 'Attendance',
@@ -246,10 +209,10 @@ export function ServiceIcon({ service }: { service: string }) {
                 strokeLinecap="round"
                 strokeLinejoin="round"
             >
-                {service === 'pay' && (
+                {service === 'fees' && (
                     <>
-                        <rect x="7" y="2.5" width="10" height="19" rx="2" />
-                        <path d="M11 18.5h2" />
+                        <path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z" />
+                        <path d="M9 8h6M9 12h6" />
                     </>
                 )}
                 {service === 'attendance' && (

@@ -113,7 +113,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         </strong>
                         <p>
                             {t('Open until')} {props.demoSchool.expires} ·{' '}
-                            {t('mobile money and messages are off')}
+                            {t('messages are off')}
                         </p>
                     </div>
                     <Link

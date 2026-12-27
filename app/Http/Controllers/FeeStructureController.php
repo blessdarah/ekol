@@ -92,8 +92,11 @@ class FeeStructureController extends Controller
 
     public function updateStructure(UpdateFeeStructureRequest $request, SaveFeeStructure $save): RedirectResponse
     {
-        $save->handle($this->schoolContext->school(), $request->user(), $request->validated());
-        $this->notify('Fees saved.');
+        $kept = $save->handle($this->schoolContext->school(), $request->user(), $request->validated());
+
+        $kept === 0
+            ? $this->notify('Fees saved.')
+            : $this->notify(trans_choice('{1} Fees saved. :count bill keeps the fee where it was, because it has an exemption or money was already paid towards it.|[2,*] Fees saved. :count bills keep the fee where it was, because they have an exemption or money was already paid towards it.', $kept, ['count' => $kept]), 'info');
 
         return back();
     }
@@ -155,6 +158,7 @@ class FeeStructureController extends Controller
                 'name' => $item->name,
                 'spread' => $item->is_spread,
                 'new_only' => $item->new_students_only,
+                'ministry' => $item->paid_to_ministry,
                 'amounts' => $item->amounts->mapWithKeys(fn (FeeItemAmount $amount) => [$amount->level_id => Money::number(Money::units($amount->amount))])->all(),
                 'billed' => Money::number($collected[$item->name]['billed'] ?? 0),
                 'collected' => Money::number($collected[$item->name]['collected'] ?? 0),

@@ -51,7 +51,7 @@ test('a parent already inside is let out once the school is closed to parents', 
     $this->withSession($inside)->get('http://ekol.test/parents/home')->assertOk();
     $school->forceFill($state)->save();
 
-    foreach (['home', 'attendance', 'pay'] as $page) {
+    foreach (['home', 'attendance', 'fees'] as $page) {
         $this->withSession($inside)->get("http://ekol.test/parents/{$page}")->assertRedirect(route('parents'));
     }
 })->with('closed schools');

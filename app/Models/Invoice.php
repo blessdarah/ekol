@@ -129,11 +129,30 @@ class Invoice extends Model
     }
 
     /**
-     * What an exemption or discount takes off the bill.
+     * What an exemption or discount takes off the bill. A school can
+     * only let go of its own fees, never of what the ministry is owed.
      */
     public function exemptedMinor(): int
     {
-        return min(Money::units($this->amount_due), Money::units((string) ($this->exemption->amount ?? 0)));
+        $amount = Money::units((string) ($this->exemption->amount ?? 0));
+
+        return $amount > 0 ? min($this->schoolGrossMinor(), $amount) : 0;
+    }
+
+    /**
+     * What the bill charges for the fees paid at the school.
+     */
+    public function schoolGrossMinor(): int
+    {
+        return max(0, Money::units($this->amount_due) - Money::sum($this->lines->where('paid_to_ministry', true)->pluck('amount')));
+    }
+
+    /**
+     * Whether part of the bill is paid on the ministry's portal.
+     */
+    public function hasMinistryFees(): bool
+    {
+        return $this->lines->contains(fn (InvoiceLine $line) => $line->paid_to_ministry);
     }
 
     public function exempted(): float
@@ -147,7 +166,7 @@ class Invoice extends Model
      * template's date (or the issue date when none is set). Without
      * lines the whole amount is billed as school fees.
      *
-     * @param  list<array{fee_item_id?: string|null, name: string, position: int, is_spread: bool, amount: string}>|null  $lines
+     * @param  list<array{fee_item_id?: string|null, name: string, position: int, is_spread: bool, amount: string, paid_to_ministry?: bool}>|null  $lines
      */
     public static function issue(
         Student $student,
@@ -268,7 +287,7 @@ class Invoice extends Model
     /**
      * Major-unit page values derived from the integer ledger.
      *
-     * @return array{gross: float, exempted: float, due: float, paid: float, balance: float, overdue: float, installments: list<array{seq: int, label: string, due_on: string, amount: float, paid: float, state: string, days_late: int}>, items: list<array{name: string, upfront: bool, billed: float, amount: float, paid: float, balance: float}>}
+     * @return array{gross: float, exempted: float, due: float, paid: float, balance: float, overdue: float, school: array{due: float, paid: float, balance: float, overdue: float}, ministry: array{due: float, paid: float, balance: float, overdue: float}, installments: list<array{seq: int, label: string, due_on: string, amount: float, paid: float, state: string, days_late: int, school_amount: float, school_paid: float}>, items: list<array{line_id: string|null, name: string, upfront: bool, ministry: bool, billed: float, amount: float, paid: float, balance: float}>}
      */
     public function ledger(): array
     {
@@ -281,8 +300,11 @@ class Invoice extends Model
             'paid' => Money::number($ledger['paid']),
             'balance' => Money::number($ledger['balance']),
             'overdue' => Money::number($ledger['overdue']),
+            'school' => array_map(Money::number(...), $ledger['school']),
+            'ministry' => array_map(Money::number(...), $ledger['ministry']),
             'installments' => array_map(fn (array $part) => [
                 ...$part, 'amount' => Money::number($part['amount']), 'paid' => Money::number($part['paid']),
+                'school_amount' => Money::number($part['school_amount']), 'school_paid' => Money::number($part['school_paid']),
             ], $ledger['installments']),
             'items' => array_map(fn (array $item) => [
                 ...$item, 'billed' => Money::number($item['billed']), 'amount' => Money::number($item['amount']),
@@ -296,30 +318,35 @@ class Invoice extends Model
      * has been paid towards it, and each item on the bill with what
      * has gone to it. Payments fill installments in order, oldest
      * first, and inside an installment the items in their set order,
-     * whatever installment a receipt was written against.
+     * whatever installment a receipt was written against. Money paid to
+     * the ministry only reaches the fees paid there, and money paid at
+     * the school only the others.
      *
-     * @return array{gross: int, exempted: int, due: int, paid: int, balance: int, overdue: int, installments: list<array{seq: int, label: string, due_on: string, amount: int, paid: int, state: string, days_late: int}>, items: list<array{name: string, upfront: bool, billed: int, amount: int, paid: int, balance: int}>}
+     * @return array{gross: int, exempted: int, due: int, paid: int, balance: int, overdue: int, school: array{due: int, paid: int, balance: int, overdue: int}, ministry: array{due: int, paid: int, balance: int, overdue: int}, installments: list<array{seq: int, label: string, due_on: string, amount: int, paid: int, state: string, days_late: int, school_amount: int, school_paid: int}>, items: list<array{line_id: string|null, name: string, upfront: bool, ministry: bool, billed: int, amount: int, paid: int, balance: int}>}
      */
     public function ledgerMinor(): array
     {
         $gross = Money::units($this->amount_due);
         $exempted = $this->exemptedMinor();
         $due = $gross - $exempted;
-        $paid = Money::sum($this->payments->pluck('amount'));
+        $funds = $this->funds($this->payments);
         $lines = $this->billed();
-        $parts = $this->parts();
-        $cells = $this->cells($parts, $lines);
-        $poured = $this->pour($cells, $paid);
-        $overdue = 0;
+        [$parts, $cells] = $this->shareOut($lines);
+        $poured = $this->pour($cells, $lines, $funds);
+        $atMinistry = array_filter($lines, fn (array $line) => $line['ministry']);
+        $overdue = ['school' => 0, 'ministry' => 0];
         $rows = [];
 
         foreach ($parts as $index => $part) {
             $covered = array_sum($poured[$index]);
+            $ministryAmount = array_sum(array_intersect_key($cells[$index], $atMinistry));
+            $ministryPaid = array_sum(array_intersect_key($poured[$index], $atMinistry));
             $short = $part['amount'] - $covered;
             $late = $short > 0 && $part['due_on']->lt(today());
 
             if ($late) {
-                $overdue += $short;
+                $overdue['ministry'] += $ministryAmount - $ministryPaid;
+                $overdue['school'] += $short - ($ministryAmount - $ministryPaid);
             }
 
             $rows[] = [
@@ -335,6 +362,8 @@ class Invoice extends Model
                     default => 'upcoming',
                 },
                 'days_late' => $late ? (int) $part['due_on']->diffInDays(today()) : 0,
+                'school_amount' => $part['amount'] - $ministryAmount,
+                'school_paid' => $covered - $ministryPaid,
             ];
         }
 
@@ -345,8 +374,10 @@ class Invoice extends Model
             $covered = array_sum(array_column($poured, $key));
 
             $items[] = [
+                'line_id' => $line['id'],
                 'name' => $line['name'],
                 'upfront' => ! $line['is_spread'],
+                'ministry' => $line['ministry'],
                 'billed' => $line['amount'],
                 'amount' => $amount,
                 'paid' => $covered,
@@ -354,13 +385,21 @@ class Invoice extends Model
             ];
         }
 
+        $ministryDue = $gross - $this->schoolGrossMinor();
+        $sides = [];
+
+        foreach (['school' => $due - $ministryDue, 'ministry' => $ministryDue] as $side => $owed) {
+            $sides[$side] = ['due' => $owed, 'paid' => $funds[$side], 'balance' => max(0, $owed - $funds[$side]), 'overdue' => $overdue[$side]];
+        }
+
         return [
             'gross' => $gross,
             'exempted' => $exempted,
             'due' => $due,
-            'paid' => $paid,
-            'balance' => max(0, $due - $paid),
-            'overdue' => $overdue,
+            'paid' => array_sum($funds),
+            'balance' => $sides['school']['balance'] + $sides['ministry']['balance'],
+            'overdue' => array_sum($overdue),
+            ...$sides,
             'installments' => $rows,
             'items' => $items,
         ];
@@ -375,13 +414,12 @@ class Invoice extends Model
     public function split(Payment $payment): array
     {
         $lines = $this->billed();
-        $cells = $this->cells($this->parts(), $lines);
-        $before = Money::sum($this->payments
+        [, $cells] = $this->shareOut($lines);
+        $before = $this->payments
             ->filter(fn (Payment $other) => $other->id !== $payment->id
-                && [$other->received_at, $other->receipt_no] < [$payment->received_at, $payment->receipt_no])
-            ->pluck('amount'));
-        $earlier = $this->pour($cells, $before);
-        $after = $this->pour($cells, $before + Money::units($payment->amount));
+                && [$other->received_at, $other->receipt_no] < [$payment->received_at, $payment->receipt_no]);
+        $earlier = $this->pour($cells, $lines, $this->funds($before));
+        $after = $this->pour($cells, $lines, $this->funds([...$before, $payment]));
         $shares = [];
 
         foreach ($lines as $key => $line) {
@@ -399,33 +437,86 @@ class Invoice extends Model
      * The items on the bill, in the order money is shared out. An
      * invoice from before items existed is one line of school fees.
      *
-     * @return list<array{name: string, is_spread: bool, amount: int}>
+     * @return list<array{id: string|null, name: string, is_spread: bool, amount: int, ministry: bool}>
      */
     protected function billed(): array
     {
         if ($this->lines->isEmpty()) {
-            return [['name' => FeeItem::TUITION, 'is_spread' => true, 'amount' => Money::units($this->amount_due)]];
+            return [['id' => null, 'name' => FeeItem::TUITION, 'is_spread' => true, 'amount' => Money::units($this->amount_due), 'ministry' => false]];
         }
 
         return array_values($this->lines->sortBy('position')->map(fn (InvoiceLine $line) => [
+            'id' => $line->id,
             'name' => $line->name,
             'is_spread' => $line->is_spread,
             'amount' => Money::units($line->amount),
+            'ministry' => (bool) $line->paid_to_ministry,
         ])->all());
     }
 
     /**
-     * The installments as they are owed: what each was billed, and
-     * what it comes to once any exemption is spread across them.
+     * What was paid on each side, in cents: at the school, and on the
+     * ministry's portal.
+     *
+     * @param  iterable<Payment>  $payments
+     * @return array{school: int, ministry: int}
+     */
+    protected function funds(iterable $payments): array
+    {
+        $funds = ['school' => 0, 'ministry' => 0];
+
+        foreach ($payments as $payment) {
+            $funds[$payment->method === PaymentMethod::MinistryPortal ? 'ministry' : 'school'] += Money::units($payment->amount);
+        }
+
+        return $funds;
+    }
+
+    /**
+     * The installments as they are owed, and what each holds of each
+     * item. An exemption is spread across the installments, and only
+     * over the fees paid at the school.
+     *
+     * @param  list<array{is_spread: bool, amount: int, ministry: bool, ...}>  $lines
+     * @return array{list<array{seq: int, label: string, gross: int, amount: int, due_on: Carbon}>, array<int, array<int, int>>}
+     */
+    protected function shareOut(array $lines): array
+    {
+        $parts = $this->parts();
+        $cells = $this->cells($parts, $lines);
+        $exempted = $this->exemptedMinor();
+
+        if ($exempted <= 0) {
+            return [$parts, $cells];
+        }
+
+        $atSchool = array_filter($lines, fn (array $line) => ! $line['ministry']);
+        $ministry = array_map(fn (array $row) => array_sum(array_diff_key($row, $atSchool)), $cells);
+        $allocated = Money::allocate(
+            $this->schoolGrossMinor() - $exempted,
+            array_map(fn (array $part, int $fixed) => max(0, $part['gross'] - $fixed), $parts, $ministry),
+        );
+
+        foreach ($parts as $index => $part) {
+            $row = $cells[$index];
+            $parts[$index] = [...$part, 'amount' => $allocated[$index] + $ministry[$index]];
+            $cells[$index] = array_replace($row, $this->shrink(array_intersect_key($row, $atSchool), $allocated[$index]));
+        }
+
+        return [$parts, $cells];
+    }
+
+    /**
+     * The installments as they were billed.
      *
      * @return list<array{seq: int, label: string, gross: int, amount: int, due_on: Carbon}>
      */
     protected function parts(): array
     {
         $gross = Money::units($this->amount_due);
-        $due = $gross - $this->exemptedMinor();
         $installments = $this->installments->sortBy('seq')->values();
-        $parts = $installments->isEmpty()
+
+        return $installments->isEmpty()
             ? [['seq' => 1, 'label' => __('Annual fees'), 'gross' => $gross, 'amount' => $gross, 'due_on' => $this->issued_on]]
             : array_values($installments->map(fn (Installment $installment) => [
                 'seq' => $installment->seq,
@@ -435,25 +526,15 @@ class Invoice extends Model
                 'due_on' => $installment->due_on,
             ])->all());
 
-        if ($due < $gross && $gross > 0) {
-            $allocated = Money::allocate($due, array_column($parts, 'gross'));
-
-            foreach ($parts as $position => $part) {
-                $parts[$position]['amount'] = $allocated[$position];
-            }
-        }
-
-        return $parts;
     }
 
     /**
      * What each installment holds of each item, in cents: a row per
      * installment, a column per line. Up-front lines sit whole in the
      * first installment; the rest of every installment is shared
-     * between the spread lines by what they still have to place. An
-     * exemption shrinks every cell of an installment alike.
+     * between the spread lines by what they still have to place.
      *
-     * @param  list<array{gross: int, amount: int, ...}>  $parts
+     * @param  list<array{gross: int, ...}>  $parts
      * @param  list<array{is_spread: bool, amount: int, ...}>  $lines
      * @return array<int, array<int, int>>
      */
@@ -490,7 +571,7 @@ class Invoice extends Model
                 $left[$key] -= $cents;
             }
 
-            $cells[] = $this->shrink($row, $part['amount']);
+            $cells[] = $row;
         }
 
         return $cells;
@@ -511,24 +592,25 @@ class Invoice extends Model
             return $row;
         }
 
-        $allocated = Money::allocate($total, array_values($row));
-        $row = array_combine(array_keys($row), $allocated);
-
-        return $row;
+        return array_combine(array_keys($row), Money::allocate($total, array_values($row)));
     }
 
     /**
-     * Pour money over the cells in order and say how much each took.
+     * Pour what was paid on each side over that side's cells, in order,
+     * and say how much each took.
      *
      * @param  array<int, array<int, int>>  $cells
+     * @param  list<array{ministry: bool, ...}>  $lines
+     * @param  array{school: int, ministry: int}  $funds
      * @return array<int, array<int, int>>
      */
-    protected function pour(array $cells, int $cents): array
+    protected function pour(array $cells, array $lines, array $funds): array
     {
         foreach ($cells as $index => $row) {
             foreach ($row as $key => $room) {
-                $cells[$index][$key] = min($cents, $room);
-                $cents -= $cells[$index][$key];
+                $side = $lines[$key]['ministry'] ? 'ministry' : 'school';
+                $cells[$index][$key] = min($funds[$side], $room);
+                $funds[$side] -= $cells[$index][$key];
             }
         }
 

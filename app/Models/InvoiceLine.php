@@ -8,7 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * One item on a student's bill, copied from the fee structure the day
- * the invoice was issued. Later changes to the structure never reach it.
+ * the invoice was issued. Later changes to the structure never reach it,
+ * except where the fee is paid, while no money has gone to it yet.
  *
  * @property string $id
  * @property string $invoice_id
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $position
  * @property bool $is_spread
  * @property string $amount
+ * @property bool $paid_to_ministry
  */
 class InvoiceLine extends Model
 {
@@ -29,6 +31,7 @@ class InvoiceLine extends Model
         'position',
         'is_spread',
         'amount',
+        'paid_to_ministry',
     ];
 
     protected static function booted(): void
@@ -48,6 +51,7 @@ class InvoiceLine extends Model
     {
         return [
             'is_spread' => 'boolean',
+            'paid_to_ministry' => 'boolean',
         ];
     }
 

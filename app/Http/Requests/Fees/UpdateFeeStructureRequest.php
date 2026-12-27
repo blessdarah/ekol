@@ -24,6 +24,7 @@ class UpdateFeeStructureRequest extends SchoolRequest
             'items.*.name' => ['required', 'string', 'max:40', 'distinct:ignore_case'],
             'items.*.spread' => ['required', 'boolean'],
             'items.*.new_only' => ['required', 'boolean'],
+            'items.*.ministry' => ['sometimes', 'boolean'],
             'items.*.amounts' => ['present', 'array'],
             'items.*.amounts.*' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999999.99'],
         ];

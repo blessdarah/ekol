@@ -8,7 +8,10 @@ use App\Models\AuditEvent;
 use App\Models\FeeItem;
 use App\Models\FeeItemAmount;
 use App\Models\FeePlan;
+use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\Level;
+use App\Models\MinistryReceipt;
 use App\Models\Money;
 use App\Models\School;
 use App\Models\User;
@@ -17,8 +20,11 @@ use Illuminate\Validation\ValidationException;
 
 class SaveFeeStructure
 {
-    /** @param array<string, mixed> $data */
-    public function handle(School $school, ?User $actor, array $data): void
+    /**
+     * @param  array<string, mixed>  $data
+     * @return int how many bills kept a fee where it was paid before
+     */
+    public function handle(School $school, ?User $actor, array $data): int
     {
 
         $levels = Level::where('school_id', $school->id)->pluck('name', 'id');
@@ -44,9 +50,10 @@ class SaveFeeStructure
             ]);
         }
 
-        DB::transaction(function () use ($actor, $school, $year, $rows, $levels) {
+        return DB::transaction(function () use ($actor, $school, $year, $rows, $levels): int {
             $existing = FeeItem::where('school_id', $school->id)->where('academic_year_id', $year->id)->get()->keyBy('id');
             $kept = [];
+            $unmoved = [];
 
             foreach ($rows as $position => $row) {
                 $item = $existing->get((string) ($row['id'] ?? '')) ?? new FeeItem(['school_id' => $school->id, 'academic_year_id' => $year->id]);
@@ -55,8 +62,15 @@ class SaveFeeStructure
                     'position' => $position + 1,
                     'is_spread' => (bool) $row['spread'],
                     'new_students_only' => (bool) $row['new_only'],
-                ])->save();
+                    'paid_to_ministry' => (bool) ($row['ministry'] ?? $item->paid_to_ministry),
+                ]);
+                $moved = $item->exists && $item->isDirty('paid_to_ministry');
+                $item->save();
                 $kept[] = $item->id;
+
+                if ($moved) {
+                    $unmoved = [...$unmoved, ...$this->moveBilled($item)];
+                }
 
                 foreach ($levels->keys() as $levelId) {
                     $amount = Money::units((string) ($row['amounts'][$levelId] ?? 0));
@@ -80,9 +94,45 @@ class SaveFeeStructure
                     'name' => trim($row['name']),
                     'spread' => (bool) $row['spread'],
                     'new_only' => (bool) $row['new_only'],
+                    'ministry' => (bool) ($row['ministry'] ?? false),
                     'amounts' => array_filter($row['amounts'], fn ($amount) => Money::units((string) ($amount ?? 0)) > 0),
                 ], $rows),
             ]);
+
+            return count(array_unique($unmoved));
         });
+    }
+
+    /**
+     * Carry where a fee is paid over to the bills already issued with
+     * it. A bill keeps it as it was once money went to that fee, a
+     * ministry receipt is recorded, or an exemption was worked out.
+     *
+     * @return list<string> the bills left as they were
+     */
+    private function moveBilled(FeeItem $item): array
+    {
+        $unmoved = [];
+        $lines = InvoiceLine::where('fee_item_id', $item->id)
+            ->where('paid_to_ministry', '!=', $item->paid_to_ministry)
+            ->orderBy('invoice_id')
+            ->get();
+
+        foreach ($lines as $line) {
+            $invoice = Invoice::lockForLedger($line->invoice_id);
+            $row = collect($invoice->ledgerMinor()['items'])->firstWhere('line_id', $line->id);
+
+            if (($row['paid'] ?? 0) > 0
+                || $invoice->exemption !== null
+                || MinistryReceipt::where('invoice_id', $invoice->id)->where('status', '!=', MinistryReceipt::REFUSED)->exists()) {
+                $unmoved[] = $invoice->id;
+
+                continue;
+            }
+
+            $line->update(['paid_to_ministry' => $item->paid_to_ministry]);
+        }
+
+        return $unmoved;
     }
 }

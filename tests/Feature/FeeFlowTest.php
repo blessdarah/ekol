@@ -303,7 +303,7 @@ test('a payment fills the oldest installment, gets a receipt and updates the led
         ->post("http://feesa.ekol.test/fees/students/{$student->id}/payments", [
             'invoice_id' => $invoice->id,
             'amount' => 40000,
-            'method' => 'mobile_money',
+            'method' => 'bank_transfer',
             'reference' => 'MP2510011127',
             'date' => '2025-10-01',
         ])
@@ -331,7 +331,7 @@ test('a payment fills the oldest installment, gets a receipt and updates the led
             ->where('invoice.installments.1.paid', 10000)
             ->where('invoice.installments.2.state', 'upcoming')
             ->where('invoice.payments.0.receipt', 'RC-25-0001')
-            ->where('invoice.payments.0.method', 'Mobile Money'));
+            ->where('invoice.payments.0.method', 'Bank'));
 
     $this->actingAs($world['admin'])
         ->get("http://feesa.ekol.test/fees/payments/{$payment->id}/receipt")
@@ -652,7 +652,6 @@ test('reprinting an earlier receipt excludes later payments and keeps its origin
         ->component('fees/receipt')
         ->where('receipt.balance', 20000)
         ->where('receipt.paid', 40000)
-        ->where('receipt.can_pay', false)
         ->where('receipt.state', 'partial')
         ->where('receipt.year', '2025/26')
         ->where('student.class', 'Form 1 A')

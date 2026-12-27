@@ -17,8 +17,8 @@ export const FEATURES = [
     },
     {
         tag: 'XAF',
-        title: 'Cash and mobile money',
-        body: 'Installments and receipts for MoMo, Orange Money, bank slips and the bursar’s cash box.',
+        title: 'Cash, bank and ministry receipts',
+        body: 'Installments and receipts for the bursar’s cash box, bank slips and payments made on the ministry’s portal.',
     },
     {
         tag: 'S1 · A2',

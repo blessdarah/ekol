@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $position
  * @property bool $is_spread
  * @property bool $new_students_only
+ * @property bool $paid_to_ministry
  */
 class FeeItem extends Model
 {
@@ -37,6 +38,7 @@ class FeeItem extends Model
         'position',
         'is_spread',
         'new_students_only',
+        'paid_to_ministry',
     ];
 
     /**
@@ -47,6 +49,7 @@ class FeeItem extends Model
         return [
             'is_spread' => 'boolean',
             'new_students_only' => 'boolean',
+            'paid_to_ministry' => 'boolean',
         ];
     }
 
