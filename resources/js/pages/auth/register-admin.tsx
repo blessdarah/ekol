@@ -19,14 +19,8 @@ const STEPS = [
     { title: 'Verify', sub: 'Confirm your email address' },
 ];
 
-const ROLES = [
-    'principal',
-    'academic_lead',
-    'teacher',
-    'form_master',
-    'admin',
-    'accountant',
-];
+/** The first account sets the school up, so only roles that can. */
+const ROLES = ['principal', 'admin'];
 
 export default function RegisterAdmin({
     schoolName,

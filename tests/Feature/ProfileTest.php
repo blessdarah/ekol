@@ -105,3 +105,47 @@ test('changing a password needs the current one and records when', function () {
     auth()->logout();
     $this->get('http://gbhs.ekol.test/profile')->assertRedirect();
 });
+
+test('changing a password signs other devices out and keeps this one', function () {
+    $school = profileSchool('gbhs', 'GBHS Bamenda');
+    $user = profileUser($school, ['password' => 'old-secret-1']);
+    $user->forceFill(['remember_token' => 'old-token'])->save();
+    $signIn = ['identifier' => 'eposi@example.com', 'password' => 'old-secret-1'];
+
+    $this->post('http://gbhs.ekol.test/login', $signIn)->assertSessionHasNoErrors();
+    $otherDevice = session()->all();
+
+    $this->put('http://gbhs.ekol.test/profile/password', [
+        'current_password' => 'old-secret-1', 'password' => 'new-secret-123', 'password_confirmation' => 'new-secret-123',
+    ])->assertSessionHasNoErrors();
+    $this->get('http://gbhs.ekol.test/profile')->assertOk();
+
+    expect($user->fresh()->remember_token)->not->toBe('old-token');
+
+    auth()->forgetGuards();
+    $this->withSession($otherDevice)->get('http://gbhs.ekol.test/profile')->assertRedirect(route('login'));
+});
+
+test('resetting a forgotten password signs every other device out', function () {
+    $school = profileSchool('gbhs', 'GBHS Bamenda');
+    $user = profileUser($school, ['password' => 'old-secret-1']);
+    $user->forceFill([
+        'remember_token' => 'old-token',
+        'password_reset_token_hash' => hash('sha256', 'reset-me'),
+        'password_reset_expires_at' => now()->addHour(),
+    ])->save();
+
+    $this->post('http://gbhs.ekol.test/login', ['identifier' => 'eposi@example.com', 'password' => 'old-secret-1']);
+    $otherDevice = session()->all();
+    auth()->logout();
+    session()->flush();
+
+    $this->post('http://gbhs.ekol.test/reset-password/reset-me', ['password' => 'new-secret-123', 'password_confirmation' => 'new-secret-123'])
+        ->assertRedirect(route('dashboard'));
+    $this->get('http://gbhs.ekol.test/profile')->assertOk();
+
+    expect($user->fresh()->remember_token)->not->toBe('old-token');
+
+    auth()->forgetGuards();
+    $this->withSession($otherDevice)->get('http://gbhs.ekol.test/profile')->assertRedirect(route('login'));
+});

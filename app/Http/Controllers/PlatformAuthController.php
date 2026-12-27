@@ -36,7 +36,7 @@ class PlatformAuthController extends Controller
         Auth::guard('platform')->logout();
         $request->session()->forget('platform_challenge');
         $user = User::where('email', strtolower($data['email']))->whereNull('school_id')->where('is_platform_admin', true)->first();
-        if (! $user || ! Hash::check($data['password'], $user->password ?? '')) {
+        if (! User::passwordMatches($user, $data['password']) || ! $user) {
             return back()->withErrors(['email' => __('Email or password is incorrect.')]);
         }
         $code = (string) random_int(100000, 999999);

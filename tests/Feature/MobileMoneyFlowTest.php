@@ -247,6 +247,23 @@ test('a parent finds their child by matricule and the phone the school has', fun
     $this->get('http://ekol.test/parents/home')->assertRedirect(route('parents'));
 });
 
+test('guesses sent together cannot share an attempt', function () {
+    momoWorld();
+    $this->post('http://ekol.test/parents', ['school' => 'momo', 'matricule' => 'GBHS-25-0001', 'phone' => '677123456']);
+    $code = lastCode();
+    $before = session('parent_pending');
+
+    foreach (range(1, 5) as $attempt) {
+        // Each request starts from the session as it was before any guess.
+        $this->withSession(['parent_pending' => $before])
+            ->post('http://ekol.test/parents/verify', ['code' => $code === '111111' ? '222222' : '111111']);
+    }
+
+    $this->withSession(['parent_pending' => $before])
+        ->post('http://ekol.test/parents/verify', ['code' => $code])
+        ->assertSessionHasErrors('code');
+});
+
 test('a wrong, late or overused code keeps parent services closed', function () {
     momoWorld();
 

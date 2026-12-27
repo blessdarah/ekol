@@ -117,7 +117,7 @@ Route::post('/locale', [LocaleController::class, 'update'])
 
 Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
     Route::get('/login', [LoginController::class, 'show'])->name('login');
-    Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+    Route::post('/login', [LoginController::class, 'store'])->middleware('throttle:30,1,sign-in')->name('login.store');
     Route::post('/login/find-school', [LoginController::class, 'findSchool'])->name('login.find');
     Route::get('/forgot-password', [PasswordResetController::class, 'show'])->name('password.request');
     Route::post('/forgot-password', [PasswordResetController::class, 'send'])->middleware('throttle:6,1')->name('password.email');
@@ -131,7 +131,7 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
 
     Route::get('/pay', [ParentController::class, 'fromSchool'])->name('pay');
 
-    Route::middleware('auth')->group(function () {
+    Route::middleware(['auth', 'auth.session'])->group(function () {
         Route::get('/dashboard', [DashboardController::class, 'show'])->name('dashboard');
         Route::get('/profile', [ProfileController::class, 'show'])->name('profile');
         Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
@@ -405,11 +405,11 @@ Route::group(['prefix' => 'register', 'middleware' => SetLocale::class], functio
     Route::get('/slug-check', [RegistrationController::class, 'slugCheck'])->name('register.slug-check');
     Route::post('/school', [RegistrationController::class, 'storeSchoolStep'])->name('register.school.store');
     Route::get('/admin', [RegistrationController::class, 'showAdminStep'])->name('register.admin');
-    Route::post('/admin', [RegistrationController::class, 'storeAdminStep'])->name('register.admin.store');
+    Route::post('/admin', [RegistrationController::class, 'storeAdminStep'])->middleware('throttle:6,1,register-admin')->name('register.admin.store');
     Route::get('/verify', [RegistrationController::class, 'showVerifyStep'])->name('register.verify');
-    Route::post('/verify', [RegistrationController::class, 'verify'])->name('register.verify.store');
-    Route::post('/resend', [RegistrationController::class, 'resend'])->name('register.resend');
-    Route::post('/channel', [RegistrationController::class, 'channel'])->name('register.channel');
-    Route::post('/email', [RegistrationController::class, 'updateEmail'])->name('register.email');
+    Route::post('/verify', [RegistrationController::class, 'verify'])->middleware('throttle:10,1,register-verify')->name('register.verify.store');
+    Route::post('/resend', [RegistrationController::class, 'resend'])->middleware('throttle:6,1,register-code')->name('register.resend');
+    Route::post('/channel', [RegistrationController::class, 'channel'])->middleware('throttle:6,1,register-code')->name('register.channel');
+    Route::post('/email', [RegistrationController::class, 'updateEmail'])->middleware('throttle:6,1,register-code')->name('register.email');
     Route::get('/ready', [RegistrationController::class, 'showReady'])->name('register.ready');
 });
