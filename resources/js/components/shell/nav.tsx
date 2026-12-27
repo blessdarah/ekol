@@ -103,7 +103,11 @@ export const NAV_SECTIONS: NavSection[] = [
                 href: levelsIndex.url(),
                 label: 'Levels and series',
                 icon: 'levels',
-                activePaths: [seriesRegistration.url(), seriesSetup.url(), roomsIndex.url()],
+                activePaths: [
+                    seriesRegistration.url(),
+                    seriesSetup.url(),
+                    roomsIndex.url(),
+                ],
                 fallback: {
                     ability: 'manage-structure',
                     href: seriesRegistration.url(),

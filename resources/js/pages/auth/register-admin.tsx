@@ -82,7 +82,11 @@ export default function RegisterAdmin({
                                     />
                                 </Field>
                                 <Field label={t('Role')} error={errors.role}>
-                                    <input type="hidden" name="role" value={role} />
+                                    <input
+                                        type="hidden"
+                                        name="role"
+                                        value={role}
+                                    />
                                     <Select
                                         value={role}
                                         onChange={setRole}

@@ -91,13 +91,17 @@ export function LevelPanel({
                             <Toggle
                                 checked={level.uses_series}
                                 disabled={!level.series_allowed}
-                                label={t(':level uses series', { level: level.name })}
+                                label={t(':level uses series', {
+                                    level: level.name,
+                                })}
                                 onChange={toggleSeries}
                             />
                         </div>
                         {level.uses_series && (
                             <Link
-                                href={seriesIndex.url({ query: { level: level.id } })}
+                                href={seriesIndex.url({
+                                    query: { level: level.id },
+                                })}
                                 className="flex items-center gap-1 text-[13px] leading-4 font-medium text-primary hover:underline"
                             >
                                 {t('Manage series')}
@@ -115,7 +119,9 @@ export function LevelPanel({
                         )}
                         {!level.series_allowed && (
                             <span className="text-[13px] leading-4 text-text-muted">
-                                {t('Only for high school levels in the GCE subsystem.')}
+                                {t(
+                                    'Only for high school levels in the GCE subsystem.',
+                                )}
                             </span>
                         )}
                     </div>
@@ -144,10 +150,18 @@ export function LevelPanel({
                         <div className="flex flex-col overflow-clip rounded-lg border border-solid border-border">
                             {/* Table header */}
                             <div className="hidden items-center border-b border-solid border-border bg-surface px-4 py-2 text-[12px] leading-4 font-semibold tracking-[0.06em] text-text-muted uppercase sm:flex">
-                                <span className="w-[160px] shrink-0">{t('Class')}</span>
-                                <span className="min-w-0 flex-1">{t('Form master')}</span>
-                                <span className="w-[160px] shrink-0">{t('Home room')}</span>
-                                <span className="w-[100px] shrink-0 text-right">{t('Students')}</span>
+                                <span className="w-[160px] shrink-0">
+                                    {t('Class')}
+                                </span>
+                                <span className="min-w-0 flex-1">
+                                    {t('Form master')}
+                                </span>
+                                <span className="w-[160px] shrink-0">
+                                    {t('Home room')}
+                                </span>
+                                <span className="w-[100px] shrink-0 text-right">
+                                    {t('Students')}
+                                </span>
                             </div>
                             {level.classes.map((item, position) =>
                                 editing === item.id ? (
@@ -180,11 +194,14 @@ export function LevelPanel({
                                                 }`}
                                             >
                                                 {item.form_master ??
-                                                    t('No form master yet')}{' '}
+                                                    t(
+                                                        'No form master yet',
+                                                    )}{' '}
                                                 ·{' '}
                                                 {item.home_room
                                                     ? t('Room :home_room', {
-                                                          home_room: item.home_room,
+                                                          home_room:
+                                                              item.home_room,
                                                       })
                                                     : t('No home room')}
                                             </span>
@@ -204,7 +221,8 @@ export function LevelPanel({
                                                     : 'text-warning'
                                             }`}
                                         >
-                                            {item.form_master ?? t('No form master yet')}
+                                            {item.form_master ??
+                                                t('No form master yet')}
                                         </span>
                                         <span
                                             className={`hidden w-[160px] shrink-0 truncate text-[14px] leading-[18px] sm:inline ${

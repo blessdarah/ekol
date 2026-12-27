@@ -51,14 +51,16 @@ export function MatchTable({ match }: { match: MatchStepModel }) {
                                         ? t('Choose a column')
                                         : t('Not in this file')
                                 }
-                                options={file.headers.map((header, position) => ({
-                                    value: String(position),
-                                    label:
-                                        header ||
-                                        t('Column :position', {
-                                            position: position + 1,
-                                        }),
-                                }))}
+                                options={file.headers.map(
+                                    (header, position) => ({
+                                        value: String(position),
+                                        label:
+                                            header ||
+                                            t('Column :position', {
+                                                position: position + 1,
+                                            }),
+                                    }),
+                                )}
                                 size="compact"
                                 className={
                                     field.required && column === ''

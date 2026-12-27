@@ -193,7 +193,11 @@ export default function RegisterSchool({
                                     label={t('Region')}
                                     error={errors.region}
                                 >
-                                    <input type="hidden" name="region" value={region} />
+                                    <input
+                                        type="hidden"
+                                        name="region"
+                                        value={region}
+                                    />
                                     <Select
                                         value={region}
                                         onChange={setRegion}

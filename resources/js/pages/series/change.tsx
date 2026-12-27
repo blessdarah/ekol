@@ -261,9 +261,7 @@ function ChangeSeries({ student, current, series, reasons }: ChangeProps) {
                                 {t('Reason')}
                                 <Select
                                     value={data.reason}
-                                    onChange={(v) =>
-                                        setData('reason', v)
-                                    }
+                                    onChange={(v) => setData('reason', v)}
                                     options={reasons.map((reason) => ({
                                         value: reason,
                                         label: reason,

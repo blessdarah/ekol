@@ -3,7 +3,6 @@ import { index as mySchemes } from '@/actions/App/Http/Controllers/TeacherScheme
 import { show } from '@/actions/App/Http/Controllers/TeachingLogController';
 import { dayMonth } from '../../components/fees/ui';
 import {
-    capsLabelClass,
     outlineButtonClass,
     solidButtonClass,
 } from '../../components/structure/ui';

@@ -1,4 +1,9 @@
-import { ChipPicker, RemoveIcon, Select, fieldLabelClass } from '../structure/ui';
+import {
+    ChipPicker,
+    RemoveIcon,
+    Select,
+    fieldLabelClass,
+} from '../structure/ui';
 import { t, tChoice } from '../../lib/i18n';
 
 export interface LevelOption {

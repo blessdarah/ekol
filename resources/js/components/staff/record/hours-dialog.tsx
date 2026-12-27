@@ -227,9 +227,7 @@ export function HoursDialog({
                                 options={WEEKDAY_NAMES.filter(
                                     (_, i) => (schoolDays & (1 << i)) !== 0,
                                 ).map((day) => ({
-                                    value: String(
-                                        WEEKDAY_NAMES.indexOf(day),
-                                    ),
+                                    value: String(WEEKDAY_NAMES.indexOf(day)),
                                     label: day,
                                 }))}
                                 size="compact"
@@ -254,9 +252,7 @@ export function HoursDialog({
                             <Select
                                 label={t('To period')}
                                 value={draft.to}
-                                onChange={(v) =>
-                                    setDraft({ ...draft, to: v })
-                                }
+                                onChange={(v) => setDraft({ ...draft, to: v })}
                                 options={periods.map((period) => ({
                                     value: period,
                                     label: period,

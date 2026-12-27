@@ -1,5 +1,10 @@
 import { t } from '../../../lib/i18n';
-import { capsLabelClass, ErrorText, PlusIcon, Select } from '../../structure/ui';
+import {
+    capsLabelClass,
+    ErrorText,
+    PlusIcon,
+    Select,
+} from '../../structure/ui';
 import { figure } from '../ui';
 import { type FeeStructure, linkClass, moveClass } from './model';
 
@@ -89,8 +94,18 @@ export function FeeItems({ fees }: { fees: FeeStructure }) {
                                         })
                                     }
                                     options={[
-                                        { value: 'spread', label: t('Spread over the installments') },
-                                        { value: 'upfront', label: t('In full with the 1st installment') },
+                                        {
+                                            value: 'spread',
+                                            label: t(
+                                                'Spread over the installments',
+                                            ),
+                                        },
+                                        {
+                                            value: 'upfront',
+                                            label: t(
+                                                'In full with the 1st installment',
+                                            ),
+                                        },
                                     ]}
                                     size="compact"
                                     searchable={false}
@@ -106,8 +121,14 @@ export function FeeItems({ fees }: { fees: FeeStructure }) {
                                         })
                                     }
                                     options={[
-                                        { value: 'all', label: t('Every student') },
-                                        { value: 'new', label: t('New students only') },
+                                        {
+                                            value: 'all',
+                                            label: t('Every student'),
+                                        },
+                                        {
+                                            value: 'new',
+                                            label: t('New students only'),
+                                        },
                                     ]}
                                     size="compact"
                                     searchable={false}

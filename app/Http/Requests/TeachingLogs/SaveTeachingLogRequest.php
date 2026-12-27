@@ -27,4 +27,14 @@ class SaveTeachingLogRequest extends SchoolRequest
             'submit' => ['boolean'],
         ];
     }
+
+    /**
+     * The sub-topics ticked, and how much of each was covered.
+     *
+     * @return list<array{id: string, coverage: string}>
+     */
+    public function coveredItems(): array
+    {
+        return array_values($this->validated('items') ?? []);
+    }
 }

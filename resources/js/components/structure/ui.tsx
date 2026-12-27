@@ -165,10 +165,9 @@ type ManagementTabsProps = {
 
 export function ManagementTabs(props: ManagementTabsProps) {
     const { can } = usePage<{ can: Record<string, boolean> }>().props;
-    const options =
-        props.levelId
-            ? { query: { level: props.levelId } }
-            : undefined;
+    const options = props.levelId
+        ? { query: { level: props.levelId } }
+        : undefined;
     const tabs = [
         {
             key: 'levels',
@@ -487,10 +486,13 @@ export function Select({
     const showSearch = searchable ?? options.length > 6;
     const listed = showSearch
         ? options.filter((option) =>
-              option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+              option.label
+                  .toLocaleLowerCase()
+                  .includes(search.trim().toLocaleLowerCase()),
           )
         : options;
-    const current = listed.length > 0 ? Math.min(active, listed.length - 1) : -1;
+    const current =
+        listed.length > 0 ? Math.min(active, listed.length - 1) : -1;
     const selected = options.find((option) => option.value === value);
 
     useEffect(() => {
@@ -516,7 +518,10 @@ export function Select({
         }
 
         const away = (event: PointerEvent) => {
-            if (event.target instanceof Node && !box.current?.contains(event.target)) {
+            if (
+                event.target instanceof Node &&
+                !box.current?.contains(event.target)
+            ) {
                 setOpen(false);
             }
         };
@@ -579,15 +584,22 @@ export function Select({
                     setOpen(!open);
                 }}
                 onKeyDown={(event) => {
-                    if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                    if (
+                        !open &&
+                        (event.key === 'ArrowDown' || event.key === 'ArrowUp')
+                    ) {
                         event.preventDefault();
                         setOpen(true);
                     }
                 }}
                 className={`${triggerClass} text-left disabled:opacity-50`}
             >
-                <span className={selected ? 'truncate' : 'truncate text-text-muted'}>
-                    {selected ? selected.label : placeholder ?? ''}
+                <span
+                    className={
+                        selected ? 'truncate' : 'truncate text-text-muted'
+                    }
+                >
+                    {selected ? selected.label : (placeholder ?? '')}
                 </span>
                 <svg
                     width="12"
@@ -620,10 +632,12 @@ export function Select({
                                 aria-controls={listId}
                                 aria-autocomplete="list"
                                 aria-activedescendant={
-                                    current >= 0 ? `${listId}-${listed[current].value}` : undefined
+                                    current >= 0
+                                        ? `${listId}-${listed[current].value}`
+                                        : undefined
                                 }
                                 value={search}
-                                placeholder={t('Search\u2026')}
+                                placeholder={t('Search…')}
                                 onChange={(event) => {
                                     setSearch(event.target.value);
                                     setActive(0);
@@ -652,7 +666,9 @@ export function Select({
                                     type="button"
                                     tabIndex={-1}
                                     disabled={option.disabled}
-                                    onMouseDown={(event) => event.preventDefault()}
+                                    onMouseDown={(event) =>
+                                        event.preventDefault()
+                                    }
                                     onMouseEnter={() => setActive(position)}
                                     onClick={() => choose(option.value)}
                                     className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-[13px] disabled:opacity-40 ${
@@ -661,7 +677,9 @@ export function Select({
                                             : 'text-text hover:bg-surface'
                                     }`}
                                 >
-                                    <span className="truncate">{option.label}</span>
+                                    <span className="truncate">
+                                        {option.label}
+                                    </span>
                                     {option.value === value && (
                                         <svg
                                             width="12"
@@ -685,7 +703,10 @@ export function Select({
                         ))}
                     </ul>
                     {listed.length === 0 && (
-                        <p role="status" className="px-4 py-3 text-[13px] text-text-muted">
+                        <p
+                            role="status"
+                            className="px-4 py-3 text-[13px] text-text-muted"
+                        >
                             {t('No matching options.')}
                         </p>
                     )}

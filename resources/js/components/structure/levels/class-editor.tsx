@@ -157,7 +157,9 @@ export function ClassEditor({
             </div>
             <ErrorText message={errors.name ?? errors.capacity} />
             <div className="flex flex-col gap-2 sm:flex-row">
-                <div className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}>
+                <div
+                    className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}
+                >
                     {t('Form master')}
                     <Select
                         value={data.form_master_id}
@@ -170,7 +172,9 @@ export function ClassEditor({
                     />
                     <ErrorText message={errors.form_master_id} />
                 </div>
-                <div className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}>
+                <div
+                    className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}
+                >
                     {t('Home room')}
                     <Select
                         value={addingRoom ? NEW_ROOM : data.home_room_id}

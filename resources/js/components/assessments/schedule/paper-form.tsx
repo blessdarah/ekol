@@ -154,7 +154,7 @@ export function PaperForm({
                                 v,
                             ])
                         }
-                        placeholder={t('Add an invigilator\u2026')}
+                        placeholder={t('Add an invigilator…')}
                         options={left.map((member) => ({
                             value: member.id,
                             label: member.name,
