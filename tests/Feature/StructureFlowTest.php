@@ -196,6 +196,19 @@ test('a home room and a class name cannot be shared', function () {
         ->assertSessionHasErrors(['name', 'home_room_id']);
 });
 
+test('a removed room cannot become a home room', function () {
+    $school = structureSchool();
+    $class = structureClass($school, structureYear($school), structureLevel($school), 'Form 4A');
+    $room = Room::create(['school_id' => $school->id, 'code' => 'A4', 'name' => 'A4', 'capacity' => 45, 'kind' => RoomKind::Classroom]);
+    $room->delete();
+
+    $this->actingAs(structureAdmin($school))
+        ->patch("http://structa.ekol.test/classes/classes/{$class->id}", [
+            'name' => 'Form 4 A', 'capacity' => 45, 'form_master_id' => null, 'home_room_id' => $room->id,
+        ])
+        ->assertSessionHasErrors('home_room_id');
+});
+
 test('a class with students cannot be removed, an empty one can', function () {
     $school = structureSchool();
     $admin = structureAdmin($school);
