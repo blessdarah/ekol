@@ -39,7 +39,7 @@ class StudentFeeController extends Controller
         $enrolment = $year
             ? Enrolment::where('student_id', $target->id)->where('academic_year_id', $year->id)->with('schoolClass.level')->first()
             : null;
-        $ledger = $invoice?->syncStatus()->ledger();
+        $ledger = $invoice?->ledger();
         $open = collect($ledger['installments'] ?? [])->first(fn (array $row) => $row['state'] !== 'paid');
         $main = $target->guardians->firstWhere('is_main', true);
 

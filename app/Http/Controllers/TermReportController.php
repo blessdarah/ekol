@@ -33,6 +33,8 @@ class TermReportController extends Controller
         $classes = $this->classes($plans);
         $class = $classes->firstWhere('id', (string) $request->query('class', '')) ?? $classes->first();
         $cards = $class && $scope ? $this->page->cards($school, $year, $plans, $class, $scope, $this->schoolContext->nextYear()) : [];
+        $sizes = Enrolment::sizesOf($classes->modelKeys());
+        $undecided = $scope ? $this->undecided($school, $year, $classes, $scope) : [];
         $studentId = (string) $request->query('student', '');
         $preview = collect($cards)->firstWhere('id', $studentId) ?? ($cards[0] ?? null);
 
@@ -46,8 +48,8 @@ class TermReportController extends Controller
             'classes' => $classes->map(fn (SchoolClass $option) => [
                 'id' => $option->id,
                 'name' => $option->name,
-                'pupils' => Enrolment::where('school_class_id', $option->id)->where('status', '!=', EnrolmentStatus::Left)->count(),
-                'undecided' => $scope ? $this->undecided($school, $year, $option, $scope) : 0,
+                'pupils' => $sizes[$option->id] ?? 0,
+                'undecided' => $undecided[$option->id] ?? 0,
             ]),
             'class' => $class ? ['id' => $class->id, 'name' => $class->name] : null,
             'students' => collect($cards)->map(fn (array $card) => [
@@ -76,7 +78,7 @@ class TermReportController extends Controller
 
         // The year's last cards carry each student's decision, so a
         // class waits until every one of them has one.
-        if ($this->undecided($school, $year, $class, $scope) > 0) {
+        if ($this->undecided($school, $year, new Collection([$class]), $scope) !== []) {
             return redirect()->route('assessments.reports', [$scope['kind'] => $scope['id'], 'class' => $class->id]);
         }
 
@@ -156,24 +158,31 @@ class TermReportController extends Controller
     }
 
     /**
-     * How many students of a class still have no decision on cards
-     * that need one. Nothing waits before the next year is planned,
+     * How many students of each class still have no decision on cards
+     * that need one, for the classes with any. Nothing waits before the next year is planned,
      * since decisions are only made for it.
      *
+     * @param  Collection<int, SchoolClass>  $classes
      * @param  array{kind: string, id: string}  $scope
+     * @return array<string, int>
      */
-    protected function undecided(School $school, ?AcademicYear $year, SchoolClass $class, array $scope): int
+    protected function undecided(School $school, ?AcademicYear $year, Collection $classes, array $scope): array
     {
-        if (! $this->page->closesYear($scope, $year)
-            || ! $this->schoolContext->nextYear()
-            || ! isset($school->successorLevels()[$class->level_id])) {
-            return 0;
+        if (! $this->page->closesYear($scope, $year) || ! $this->schoolContext->nextYear()) {
+            return [];
         }
 
-        return Enrolment::where('school_class_id', $class->id)
+        $moving = $classes->whereIn('level_id', array_keys($school->successorLevels()));
+
+        return Enrolment::whereIn('school_class_id', $moving->modelKeys())
             ->where('status', '!=', EnrolmentStatus::Left)
             ->whereHas('student')
             ->whereNull('decision')
-            ->count();
+            ->toBase()
+            ->selectRaw('school_class_id, COUNT(*) as total')
+            ->groupBy('school_class_id')
+            ->pluck('total', 'school_class_id')
+            ->map(fn (mixed $total) => (int) $total)
+            ->all();
     }
 }

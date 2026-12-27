@@ -160,34 +160,42 @@ class Invoice extends Model
         return DB::transaction(function () use ($student, $term, $feePlan, $amountDue, $issuedOn, $lines) {
             $lines ??= [['name' => FeeItem::TUITION, 'position' => 1, 'is_spread' => true, 'amount' => $amountDue]];
 
-            $invoice = static::create([
+            $invoice = new self([
+                'school_id' => $student->school_id,
                 'student_id' => $student->id,
                 'term_id' => $term->id,
                 'fee_plan_id' => $feePlan->id,
                 'amount_due' => $amountDue,
                 'issued_on' => $issuedOn ?? today()->toDateString(),
             ]);
-
-            foreach ($lines as $line) {
-                $invoice->lines()->create($line);
-            }
+            $invoice->saveQuietly();
 
             $templates = FeeInstallmentTemplate::where('school_id', $student->school_id)
                 ->where('academic_year_id', $term->academic_year_id)
                 ->orderBy('seq')
                 ->get();
 
-            foreach (static::schedule($lines, array_values($templates->map(fn (FeeInstallmentTemplate $template) => (string) $template->percent)->all())) as $index => $cents) {
-                $template = $templates[$index];
+            $parts = static::schedule($lines, array_values($templates->map(fn (FeeInstallmentTemplate $template) => (string) $template->percent)->all()));
 
-                $invoice->installments()->create([
-                    'seq' => $template->seq,
-                    'label' => "Installment {$template->seq}",
-                    'amount' => Money::decimal($cents),
-                    'due_on' => $template->due_on ?? $invoice->issued_on,
-                    'status' => InstallmentStatus::Pending,
-                ]);
-            }
+            // Each part would settle the ledger again as it is saved. The
+            // bill is only whole once they are all there: settle it once.
+            static::withoutEvents(function () use ($invoice, $lines, $templates, $parts): void {
+                foreach ($lines as $line) {
+                    $invoice->lines()->create($line);
+                }
+
+                foreach ($parts as $index => $cents) {
+                    $template = $templates[$index];
+
+                    $invoice->installments()->create([
+                        'seq' => $template->seq,
+                        'label' => "Installment {$template->seq}",
+                        'amount' => Money::decimal($cents),
+                        'due_on' => $template->due_on ?? $invoice->issued_on,
+                        'status' => InstallmentStatus::Pending,
+                    ]);
+                }
+            });
 
             return $invoice->syncStatus();
         });

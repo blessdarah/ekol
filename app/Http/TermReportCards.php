@@ -32,8 +32,8 @@ class TermReportCards
     public function cards(School $school, ?AcademicYear $year, Collection $plans, SchoolClass $class, array $scope, ?AcademicYear $nextYear): array
     {
         $class->loadMissing(['formMaster:id,full_name', 'level']);
-        $standings = $plans->mapWithKeys(fn (AssessmentPlan $plan) => [$plan->id => $plan->standings($class)]);
-        $rows = AssessmentPlan::termRows($plans, $class);
+        $standings = $plans->mapWithKeys(fn (AssessmentPlan $plan) => [$plan->id => $plan->standings($class)])->all();
+        $rows = AssessmentPlan::termRows($plans, $class, $standings);
         $ranks = static::ranks($rows);
         $planRanks = $plans->mapWithKeys(fn (AssessmentPlan $plan) => [$plan->id => AssessmentPlan::rank(array_map(
             fn (array $row) => (float) $row['average'],
@@ -76,7 +76,7 @@ class TermReportCards
             ));
         }
 
-        $theYear = $this->closesYear($scope, $year) ? $this->year($school, $year, $class) : null;
+        $theYear = $this->closesYear($scope, $year) ? $this->year($school, $year, $class, $standings) : null;
         $outcomes = $theYear ? $this->outcomes($school, $class, $nextYear) : [];
         $classMaster = $class->formMaster?->full_name;
         $principal = User::where('school_id', $school->id)->where('role', UserRole::Principal)->orderBy('full_name')->value('full_name');
@@ -166,11 +166,13 @@ class TermReportCards
 
     /**
      * Every term of the year for a class, and the annual average: the
-     * mean of the term averages once each term has one.
+     * mean of the term averages once each term has one. Standings the
+     * caller has worked out are not worked out again.
      *
+     * @param  array<string, array<string, array<string, mixed>>>  $standings  by plan
      * @return array{terms: list<array{label: string, rows: array<string, array{average: float|null}>, ranks: array<string, int>}>, annual: array<string, float>, ranks: array<string, int>}|null
      */
-    protected function year(School $school, ?AcademicYear $year, SchoolClass $class): ?array
+    protected function year(School $school, ?AcademicYear $year, SchoolClass $class, array $standings): ?array
     {
         if (! $year) {
             return null;
@@ -180,7 +182,7 @@ class TermReportCards
         $terms = [];
 
         foreach (Term::where('academic_year_id', $year->id)->orderBy('sequence')->get() as $term) {
-            $rows = AssessmentPlan::termRows($all->where('term_id', $term->id)->values(), $class);
+            $rows = AssessmentPlan::termRows($all->where('term_id', $term->id)->values(), $class, $standings);
             $terms[] = ['label' => $term->label, 'rows' => $rows, 'ranks' => static::ranks($rows)];
         }
 

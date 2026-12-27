@@ -42,6 +42,13 @@ class BillYearlyFees
             $enrolments = $enrolled()
                 ->with(['schoolClass', 'student.invoices' => fn ($query) => $query->whereIn('term_id', $terms)])
                 ->get();
+            $returning = Enrolment::whereIn('student_id', $enrolled()->select('student_id'))
+                ->whereIn('academic_year_id', AcademicYear::where('school_id', $school->id)
+                    ->whereDate('starts_on', '<', $year->starts_on->toDateString())
+                    ->select('id'))
+                ->distinct()
+                ->pluck('student_id')
+                ->flip();
             $billed = 0;
 
             foreach ($enrolments as $enrolment) {
@@ -56,7 +63,7 @@ class BillYearlyFees
                     continue;
                 }
 
-                $plan->billTo($student, $term);
+                $plan->billTo($student, $term, newStudent: ! $returning->has($student->id));
                 $billed++;
             }
 
