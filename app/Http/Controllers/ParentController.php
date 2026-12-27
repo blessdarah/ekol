@@ -60,7 +60,7 @@ class ParentController extends Controller
         }
 
         $slug = $request->query('school');
-        $school = is_string($slug) ? School::where('slug', $slug)->first() : null;
+        $school = is_string($slug) ? School::openToParents()->where('slug', $slug)->first() : null;
 
         return Inertia::render('parents/start', [
             'school' => $school ? static::schoolCard($school) : null,
@@ -91,7 +91,7 @@ class ParentController extends Controller
             return response()->json(['schools' => []]);
         }
 
-        $schools = School::query()
+        $schools = School::openToParents()
             ->where(fn ($query) => $query
                 ->whereRaw('LOWER(name) LIKE ?', ["%{$search}%"])
                 ->orWhereRaw('LOWER(slug) LIKE ?', ["%{$search}%"])
@@ -140,7 +140,7 @@ class ParentController extends Controller
     public function verification(Request $request): Response|RedirectResponse
     {
         $pending = static::pending($request);
-        $school = $pending ? School::whereKey($pending['school_id'])->first() : null;
+        $school = $pending ? School::openToParents()->whereKey($pending['school_id'])->first() : null;
 
         if (! $pending || ! $school) {
             return redirect()->route('parents');
@@ -162,7 +162,7 @@ class ParentController extends Controller
     {
         $pending = static::pending($request);
 
-        if (! $pending) {
+        if (! $pending || ! School::openToParents()->whereKey($pending['school_id'])->exists()) {
             return redirect()->route('parents');
         }
 
@@ -193,7 +193,7 @@ class ParentController extends Controller
     public function resend(Request $request): RedirectResponse
     {
         $pending = static::pending($request);
-        $school = $pending ? School::whereKey($pending['school_id'])->first() : null;
+        $school = $pending ? School::openToParents()->whereKey($pending['school_id'])->first() : null;
 
         if (! $pending || ! $school) {
             return redirect()->route('parents');

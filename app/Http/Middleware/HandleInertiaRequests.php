@@ -51,7 +51,7 @@ class HandleInertiaRequests extends Middleware
                 'started' => app('currentPlatformVisit')->started_at->toIso8601String(),
                 'expires' => app('currentPlatformVisit')->expires_at->toIso8601String(),
             ] : null,
-            'demoSchool' => fn () => ($school = $this->currentSchool($request))?->is_demo ? [
+            'demoSchool' => fn () => ($school = $this->currentSchool())?->is_demo ? [
                 'expires' => $school->demo_expires_at?->toDateString(),
             ] : null,
             'auth' => [
@@ -88,7 +88,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sharedSchool(Request $request): ?array
     {
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $school) {
             return null;
@@ -109,7 +109,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sharedTerm(Request $request): ?array
     {
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $school) {
             return null;
@@ -156,7 +156,7 @@ class HandleInertiaRequests extends Middleware
 
     protected function sharedFeeBadge(Request $request): ?int
     {
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $school) {
             return null;
@@ -176,7 +176,7 @@ class HandleInertiaRequests extends Middleware
     protected function sharedLogBadge(Request $request): ?int
     {
         $user = $request->user();
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $user instanceof User || ! $school || $user->is_platform_admin || ! $user->role->teaches()) {
             return null;
@@ -188,14 +188,12 @@ class HandleInertiaRequests extends Middleware
         return $count > 0 ? $count : null;
     }
 
-    protected function currentSchool(Request $request): ?School
+    /**
+     * The school whose address this is. The main address belongs to none,
+     * whichever school the browser visited before.
+     */
+    protected function currentSchool(): ?School
     {
-        if (app()->bound('currentSchool') && app('currentSchool') instanceof School) {
-            return app('currentSchool');
-        }
-
-        $schoolId = $request->session()->get('school_id');
-
-        return $schoolId ? School::whereKey($schoolId)->first() : null;
+        return app()->bound('currentSchool') && app('currentSchool') instanceof School ? app('currentSchool') : null;
     }
 }
