@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { attendance } from '@/routes';
 import { t, tChoice } from '../../../lib/i18n';
 import { Card, Pending } from './card';
 import { LESSON_PILLS, type TodayModel } from './model';
@@ -39,7 +40,9 @@ export function LessonsCard({ today }: { today: TodayModel }) {
                     return (
                         <Link
                             key={lesson.id}
-                            href={`/attendance?lesson=${lesson.id}`}
+                            href={attendance.url({
+                                query: { lesson: lesson.id },
+                            })}
                             className={`flex items-center gap-3 px-4 py-[11px] hover:bg-surface ${focus ? 'bg-primary-faint' : position > 0 ? 'border-t border-solid border-border' : ''}`}
                         >
                             <span

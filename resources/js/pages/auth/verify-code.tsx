@@ -4,6 +4,13 @@ import { useState } from 'react';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import CodeBoxes, { useCountdown } from '../../components/auth/code-boxes';
 import { Eyebrow, Heading, PrimaryButton } from '../../components/auth/field';
+import { login } from '@/routes';
+import {
+    channel as chooseChannel,
+    email as changeEmail,
+    resend,
+} from '@/routes/register';
+import { store as verifyCode } from '@/routes/register/verify';
 
 const STEPS = [
     { title: 'School', sub: 'Name, location and type' },
@@ -32,7 +39,7 @@ export default function VerifyCode({
                 <TopBar
                     text={t('Already registered?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >
@@ -55,7 +62,7 @@ export default function VerifyCode({
                         }
                     />
                 </div>
-                <Form action="/register/verify" method="post">
+                <Form action={verifyCode.url()} method="post">
                     {({ errors, processing }) => (
                         <div className="flex flex-col gap-4">
                             <span className="text-[13px] font-medium text-text">
@@ -72,7 +79,7 @@ export default function VerifyCode({
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post('/register/resend')
+                                            router.post(resend.url())
                                         }
                                         className="font-medium text-text hover:underline"
                                     >
@@ -88,7 +95,7 @@ export default function VerifyCode({
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post('/register/channel', {
+                                            router.post(chooseChannel.url(), {
                                                 channel: 'sms',
                                             })
                                         }
@@ -100,7 +107,7 @@ export default function VerifyCode({
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post('/register/channel', {
+                                            router.post(chooseChannel.url(), {
                                                 channel: 'email',
                                             })
                                         }
@@ -136,7 +143,7 @@ export default function VerifyCode({
                                                     'change-email-input',
                                                 ) as HTMLInputElement | null;
                                             if (input?.value) {
-                                                router.post('/register/email', {
+                                                router.post(changeEmail.url(), {
                                                     email: input.value,
                                                 });
                                             }

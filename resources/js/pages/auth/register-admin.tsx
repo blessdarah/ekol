@@ -1,5 +1,8 @@
 import { useT } from '../../lib/i18n';
 import { Form, Head, Link } from '@inertiajs/react';
+import { login } from '@/routes';
+import { school as registerSchool } from '@/routes/register';
+import { store as storeAdmin } from '@/routes/register/admin';
 import { useState } from 'react';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import {
@@ -45,7 +48,7 @@ export default function RegisterAdmin({
                 <TopBar
                     text={t('Already registered?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >
@@ -63,7 +66,7 @@ export default function RegisterAdmin({
                     />
                 </div>
                 <Form
-                    action="/register/admin"
+                    action={storeAdmin.url()}
                     method="post"
                     onKeyDown={submitOnEnter}
                 >
@@ -150,7 +153,7 @@ export default function RegisterAdmin({
                                     {t('Send verification code')}
                                 </PrimaryButton>
                                 <Link
-                                    href="/register"
+                                    href={registerSchool.url()}
                                     className="inline-flex h-9 items-center rounded-lg border border-solid border-border px-4 text-[14px] font-medium text-text"
                                 >
                                     {t('Back')}

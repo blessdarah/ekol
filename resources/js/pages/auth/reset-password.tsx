@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { login } from '@/routes';
 import {
     show,
     update,
@@ -36,7 +37,7 @@ export default function ResetPassword({
                 <TopBar
                     text={t('Remembered it?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >

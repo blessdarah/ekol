@@ -1,4 +1,7 @@
 import { Form, Head } from '@inertiajs/react';
+import { login } from '@/routes';
+import { slugCheck } from '@/routes/register';
+import { store as storeSchool } from '@/routes/register/school';
 import { useState } from 'react';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import SectionPicker, {
@@ -52,7 +55,7 @@ export default function RegisterSchool({
         const clean = value.toLowerCase();
         setSlug(clean);
         if (clean.length >= 3) {
-            void get(`/register/slug-check?slug=${encodeURIComponent(clean)}`);
+            void get(slugCheck.url({ query: { slug: clean } }));
         }
     }
 
@@ -77,7 +80,7 @@ export default function RegisterSchool({
                 <TopBar
                     text={t('Already registered?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >
@@ -95,7 +98,7 @@ export default function RegisterSchool({
                     />
                 </div>
                 <Form
-                    action="/register/school"
+                    action={storeSchool.url()}
                     method="post"
                     onKeyDown={submitOnEnter}
                 >

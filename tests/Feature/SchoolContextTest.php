@@ -1,13 +1,17 @@
 <?php
 
 use App\Enums\AcademicYearStatus;
+use App\Enums\RoomKind;
 use App\Enums\SchoolCycle;
 use App\Enums\UserRole;
+use App\Http\Middleware\ResolveSchool;
 use App\Http\SchoolContext;
 use App\Models\AcademicYear;
+use App\Models\Room;
 use App\Models\School;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
 function contextSchool(string $slug): School
@@ -110,4 +114,15 @@ test('a rejected cross-school request clears its tenant context', function () {
         ->and(app()->bound('currentSchool'))->toBeFalse();
     $this->get('http://contexta.ekol.test/students')->assertOk()
         ->assertInertia(fn (Assert $page) => $page->where('yearLabel', '2025/2026'));
+});
+
+test('a model in the URL is looked up inside the school of the address', function () {
+    $schools = array_map(contextSchool(...), ['bindone', 'bindtwo']);
+    [$own, $foreign] = array_map(fn (School $school) => Room::create([
+        'school_id' => $school->id, 'code' => 'A1', 'name' => 'A1', 'capacity' => 40, 'kind' => RoomKind::Classroom,
+    ]), $schools);
+    Route::middleware(['web', ResolveSchool::class])->get('/bound-rooms/{room}', fn (Room $room) => $room->id);
+
+    $this->get("http://bindone.ekol.test/bound-rooms/{$own->id}")->assertOk()->assertSee($own->id);
+    $this->get("http://bindone.ekol.test/bound-rooms/{$foreign->id}")->assertNotFound();
 });

@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { attendance, teachingLog } from '@/routes';
 import { t, tChoice } from '../../../lib/i18n';
 import { monoCaps, type TodayModel, wait } from './model';
 
@@ -33,13 +34,15 @@ export function NextLesson({ today }: { today: TodayModel }) {
                     </div>
                     <div className="flex gap-3">
                         <Link
-                            href={`/attendance?lesson=${next.id}`}
+                            href={attendance.url({
+                                query: { lesson: next.id },
+                            })}
                             className="flex h-9 items-center rounded-md bg-primary px-4 text-[14px] leading-[18px] font-medium text-white hover:bg-primary-hover"
                         >
                             {t('Take attendance')}
                         </Link>
                         <Link
-                            href="/teaching-log"
+                            href={teachingLog.url()}
                             className="flex h-9 items-center rounded-md border border-solid border-primary-divider bg-white px-4 text-[14px] leading-[18px] font-medium text-text hover:bg-surface"
                         >
                             {t('Start lesson')}

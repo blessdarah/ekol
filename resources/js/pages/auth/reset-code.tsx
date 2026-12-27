@@ -1,4 +1,5 @@
 import { Form, Head, Link } from '@inertiajs/react';
+import { login } from '@/routes';
 import {
     checkCode,
     show,
@@ -30,7 +31,7 @@ export default function ResetCode({
                 <TopBar
                     text={t('Remembered it?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >

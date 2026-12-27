@@ -1,4 +1,5 @@
 import { Head, Link } from '@inertiajs/react';
+import { dashboard } from '@/routes';
 import { withAppShell } from '../../layouts/app-layout';
 import { t } from '../../lib/i18n';
 
@@ -20,7 +21,7 @@ function ShellStub({ section, flow }: { section: string; flow: string }) {
                     )}
                 </p>
                 <Link
-                    href="/dashboard"
+                    href={dashboard.url()}
                     className="mt-6 inline-flex h-9 items-center rounded-lg border border-solid border-border px-4 text-[14px] font-medium text-text"
                 >
                     {t('Back to dashboard')}

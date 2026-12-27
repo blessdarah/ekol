@@ -2,12 +2,14 @@
 
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PlatformContext;
+use App\Http\Middleware\ResolveSchool;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -24,6 +26,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: PlatformContext::class,
+        );
+        // The school must be known before a model in the URL is looked up,
+        // or a bound model could belong to another school.
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: ResolveSchool::class,
         );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
