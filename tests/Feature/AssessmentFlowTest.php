@@ -402,6 +402,46 @@ test('the term average is the mean of its published assessments and feeds report
             ->where('cards.0.subjects.0.score', 14));
 });
 
+test('changing a coefficient leaves published results alone and reweighs only open assessments', function () {
+    $world = examWorld();
+    $published = schedulePlan($world);
+    enterMarks($world, $published, 'Mathematics', [16, 10, 8]);
+    enterMarks($world, $published, 'English', [10, 16, 8]);
+    $this->actingAs($world['admin'])->post("http://exama.ekol.test/assessments/{$published->id}/close");
+    $this->actingAs($world['admin'])->post("http://exama.ekol.test/assessments/{$published->id}/publish");
+
+    $open = schedulePlan($world, ['name' => 'Sequence 2', 'held_from' => '2025-09-22', 'held_until' => '2025-09-26', 'window_starts_on' => '2025-09-22']);
+    enterMarks($world, $open, 'Mathematics', [16, 10, 8]);
+    enterMarks($world, $open, 'English', [10, 16, 8]);
+
+    $averages = fn (AssessmentPlan $plan) => array_column($plan->refresh()->standings($world['class']), 'average');
+    $before = $averages($published);
+
+    expect($before)->toBe([14.0, 12.0, 8.0]);
+
+    $maths = $world['subjects']['Mathematics'];
+    $this->actingAs($world['admin'])
+        ->patch("http://exama.ekol.test/classes/subjects/{$maths->id}", [
+            'name' => 'Mathematics', 'code' => 'MAT', 'department' => 'General', 'domain' => 'general',
+            'coefficient' => 1, 'note' => null, 'mode' => 'register',
+            'classes' => [['class_id' => $world['class']->id, 'staff_id' => $world['teachers']['Mathematics']->id, 'weekly_periods' => 4]],
+        ])
+        ->assertSessionHasNoErrors();
+
+    $published->sync();
+
+    expect($averages($published))->toBe($before)
+        ->and((float) sheetFor($published, $maths)->sequence_coeff)->toBe(4.0)
+        ->and($averages($open))->toBe([12.0, 14.0, 8.0])
+        ->and((float) sheetFor($open, $maths)->sequence_coeff)->toBe(1.0);
+
+    $this->actingAs($world['admin'])
+        ->get("http://exama.ekol.test/assessments/reports?plan={$published->id}")
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('preview.name', 'Achu Brandon')
+            ->where('preview.average', 14));
+});
+
 test('a term card shows each assessment, weighted marks, subject places and the class spread', function () {
     $world = examWorld();
     $world['school']->update(['motto' => 'Knowledge and service']);
