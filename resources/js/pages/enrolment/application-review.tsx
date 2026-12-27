@@ -21,6 +21,7 @@ import {
     capsLabelClass,
     fieldLabelClass,
 } from '../../components/structure/ui';
+import { Tick } from '../../components/students/registration/model';
 import {
     GENDER_LABELS,
     RELATION_LABELS,
@@ -112,9 +113,14 @@ function Review({
     capacity,
     hasNext,
 }: ReviewProps) {
-    const form = useForm<{ decision: Decision; condition: string }>({
+    const form = useForm<{
+        decision: Decision;
+        condition: string;
+        allow_duplicate: boolean;
+    }>({
         decision: 'admit',
         condition: application.condition ?? '',
+        allow_duplicate: false,
     });
     const { data, setData, processing } = form;
     const errors = form.errors as Record<string, string | undefined>;
@@ -406,6 +412,29 @@ function Review({
                                         className="min-h-10 w-full resize-y rounded-md border border-solid border-border bg-white px-3 py-2 text-[14px] leading-[19px] font-normal text-text outline-none focus:border-primary"
                                     />
                                 </label>
+                            )}
+                            {data.decision === 'admit' && errors.duplicate && (
+                                <div
+                                    role="alert"
+                                    className="flex flex-col gap-[10px] rounded-lg border border-solid border-warning bg-warning-tint p-4"
+                                >
+                                    <p className="text-[14px] leading-[18px] font-semibold text-warning-text">
+                                        {t('Possible duplicate')}
+                                    </p>
+                                    <p className="text-[13px] leading-[19px] text-text">
+                                        {errors.duplicate}
+                                    </p>
+                                    <Tick
+                                        checked={data.allow_duplicate}
+                                        onChange={(next) =>
+                                            setData('allow_duplicate', next)
+                                        }
+                                    >
+                                        {t(
+                                            'This is a different student. Admit anyway.',
+                                        )}
+                                    </Tick>
+                                </div>
                             )}
                             <ErrorText
                                 message={

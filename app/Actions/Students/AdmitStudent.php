@@ -40,9 +40,7 @@ class AdmitStudent
                 ]);
             }
 
-            $twin = Student::where('school_id', $school->id)
-                ->whereRaw('LOWER(full_name) = ?', [mb_strtolower((string) $profile['full_name'])])
-                ->whereDate('date_of_birth', $profile['date_of_birth'])->first();
+            $twin = Student::withIdentity($school, (string) $profile['full_name'], (string) $profile['date_of_birth']);
 
             if ($twin && ! $allowDuplicate) {
                 throw ValidationException::withMessages([
