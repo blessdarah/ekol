@@ -7,8 +7,11 @@ use App\Models\AuditEvent;
 use App\Models\Level;
 use App\Models\School;
 use App\Models\Series;
+use App\Models\StudentSeries;
 use App\Models\Subject;
+use App\Models\Term;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -119,6 +122,24 @@ class SaveSeries
         }
 
         $series->subjects()->sync($pivot);
+        $this->dropRemovedElectives($series, array_values(array_diff($data['electives'], $data['core'])));
+    }
+
+    /**
+     * Students no longer take an elective the series stopped offering.
+     * Terms that are over keep the choices they were taught with.
+     *
+     * @param  list<string>  $pool
+     */
+    protected function dropRemovedElectives(Series $series, array $pool): void
+    {
+        $terms = Term::where('school_id', $series->school_id)
+            ->where(fn (Builder $query) => $query->where('is_current', true)->orWhereDate('starts_on', '>', today()));
+
+        DB::table('student_series_subjects')
+            ->whereIn('student_series_id', StudentSeries::where('series_id', $series->id)->whereIn('term_id', $terms->select('id'))->select('id'))
+            ->whereNotIn('subject_id', $pool)
+            ->delete();
     }
 
     /**

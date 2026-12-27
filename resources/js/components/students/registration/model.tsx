@@ -252,6 +252,12 @@ export function useStudentRegistration(props: RegisterProps) {
 
     const chosenClass = classes.find((option) => option.id === data.class_id);
 
+    // A series registered this term is changed in its own steps, not here.
+    const registeredSeries = series.find(
+        (option) =>
+            option.id === student?.series_id && option.level_id === levelId,
+    );
+
     const levelSeries = series.filter((option) => option.level_id === levelId);
 
     const plan = feePlans.find((option) => option.level_id === levelId);
@@ -315,7 +321,16 @@ export function useStudentRegistration(props: RegisterProps) {
 
     function chooseLevel(id: string) {
         setLevelId(id);
-        setData({ ...data, class_id: '', series_id: '' });
+        setData({
+            ...data,
+            class_id: '',
+            series_id:
+                series.find(
+                    (option) =>
+                        option.id === student?.series_id &&
+                        option.level_id === id,
+                )?.id ?? '',
+        });
     }
 
     function toggleType(type: string) {
@@ -387,6 +402,7 @@ export function useStudentRegistration(props: RegisterProps) {
         levelClasses,
         chosenClass,
         levelSeries,
+        registeredSeries,
         plan,
         main,
         mainPhone,

@@ -60,12 +60,7 @@ class ChangeStudentSeries
 
         $note = $change['note'] ?? null;
 
-        // Everything the student took and the new pool still offers is kept.
-        $taken = [
-            ...$registration->electives->modelKeys(),
-            ...array_values($current->subjects->where('pivot.kind', 'core')->modelKeys()),
-        ];
-        $kept = array_values(array_intersect($taken, array_values($destination->subjects->where('pivot.kind', 'elective')->modelKeys())));
+        $kept = $registration->electivesKeptIn($destination);
 
         DB::transaction(function () use ($school, $actor, $registration, $current, $destination, $kept, $change, $note) {
             $registration->update([

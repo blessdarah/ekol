@@ -3,19 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ChangeStudentSeries;
+use App\Http\Requests\Series\ChangeSeriesRequest;
 use App\Http\SchoolContext;
 use App\Http\SeriesRegistrationPageData;
 use App\Models\Level;
-use App\Models\School;
 use App\Models\Series;
 use App\Models\Student;
 use App\Models\StudentSeries;
 use App\Models\Subject;
-use App\Models\Term;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -74,37 +71,16 @@ class SeriesChangeController extends Controller
         ]);
     }
 
-    public function changeStore(Request $request, string $student, ChangeStudentSeries $changeSeries): RedirectResponse
+    public function changeStore(ChangeSeriesRequest $request, string $student, ChangeStudentSeries $changeSeries): RedirectResponse
     {
         $school = $this->schoolContext->school();
-        $term = $this->term($school);
-        $target = Student::where('school_id', $school->id)->where('id', $student)->firstOrFail();
-        $registration = StudentSeries::where('student_id', $target->id)
-            ->where('term_id', $term->id)
-            ->with(['series.subjects:id', 'electives:id'])
-            ->firstOrFail();
-
-        $data = $request->validate([
-            'series_id' => [
-                'required',
-                Rule::exists('series', 'id')
-                    ->where('school_id', $school->id)
-                    ->where('level_id', $registration->series?->level_id),
-                Rule::notIn([$registration->series_id]),
-            ],
-            'reason' => ['required', Rule::in(ChangeStudentSeries::REASONS)],
-            'note' => ['nullable', 'string', 'max:255'],
-            'parent_agreed' => ['accepted'],
-        ], [
-            'parent_agreed.accepted' => __('A parent or guardian must agree before the series changes.'),
-            'series_id.not_in' => __('The student is already in that series.'),
-        ]);
+        $data = $request->validated();
 
         $changeSeries->handle(
             $school,
             $request->user(),
-            $term,
-            $registration,
+            $request->term(),
+            $request->registration(),
             Series::forSchool($school->id)->whereKey($data['series_id'])->firstOrFail(),
             [
                 'reason' => $data['reason'],
@@ -115,22 +91,6 @@ class SeriesChangeController extends Controller
 
         $this->notify('Series changed.');
 
-        return redirect()->route('students.show', $target->id);
-    }
-
-    /**
-     * Series are registered per term, so one must be active.
-     */
-    protected function term(School $school): Term
-    {
-        $term = $this->schoolContext->term();
-
-        if (! $term) {
-            throw ValidationException::withMessages([
-                'series_id' => __('Series are registered for a term. Make a term active in School Setup first.'),
-            ]);
-        }
-
-        return $term;
+        return redirect()->route('students.show', $student);
     }
 }

@@ -29,7 +29,9 @@ class UpdateStudent
      * Save a student's profile and parents, place them in a class of the
      * current year and record their series for the current term. Without a
      * current year the class is left alone; without a current term so is the
-     * series. A null series clears the current term's series.
+     * series. A null series clears the current term's series. Moving to
+     * another series of the same level has its own steps, in
+     * ChangeStudentSeries, and is refused here.
      *
      * @param  array<string, mixed>  $profile
      * @param  list<array{relation: string, name: string, phone: string|null, occupation: string|null, is_main: bool}>  $guardians
@@ -86,10 +88,7 @@ class UpdateStudent
 
             if ($term) {
                 if ($series) {
-                    StudentSeries::updateOrCreate(
-                        ['student_id' => $student->id, 'term_id' => $term->id],
-                        ['series_id' => $series->id],
-                    );
+                    $this->placeInSeries($school, $actor, $term, $student, $series);
                 } else {
                     StudentSeries::where('student_id', $student->id)->where('term_id', $term->id)->delete();
                 }
@@ -106,5 +105,45 @@ class UpdateStudent
 
             return $student;
         });
+    }
+
+    /**
+     * Register the student in a series for the term. One who changed level
+     * leaves the old level's series, and keeps only the electives the new
+     * series offers.
+     */
+    protected function placeInSeries(School $school, ?User $actor, Term $term, Student $student, Series $series): void
+    {
+        $registration = StudentSeries::where('student_id', $student->id)->where('term_id', $term->id)->with('series')->first();
+
+        if (! $registration) {
+            StudentSeries::create(['student_id' => $student->id, 'term_id' => $term->id, 'series_id' => $series->id, 'chosen_by' => $actor?->id, 'chosen_at' => now()]);
+
+            return;
+        }
+
+        if ($registration->series_id === $series->id) {
+            return;
+        }
+
+        if ($registration->series?->level_id === $series->level_id) {
+            throw ValidationException::withMessages([
+                'series_id' => __('This student is already in :code this term. Use “Change series” to move them.', ['code' => $registration->series->code]),
+            ]);
+        }
+
+        $kept = $registration->electivesKeptIn($series);
+        $from = $registration->series?->code;
+        $registration->update([
+            'series_id' => $series->id,
+            'chosen_by' => $actor?->id,
+            'chosen_at' => now(),
+            'change_reason' => null,
+            'change_note' => null,
+            'parent_agreed' => false,
+        ]);
+        $registration->electives()->sync($kept);
+
+        AuditEvent::record($school, $actor, 'student', $student->id, 'series_changed', ['from' => $from, 'to' => $series->code, 'level_changed' => true]);
     }
 }
