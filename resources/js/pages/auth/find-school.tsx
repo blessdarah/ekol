@@ -1,5 +1,8 @@
 import { useT } from '../../lib/i18n';
 import { Form, Head } from '@inertiajs/react';
+import { parents } from '@/routes';
+import { find as findSchool } from '@/routes/login';
+import { school as registerSchool } from '@/routes/register';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import {
     Eyebrow,
@@ -27,7 +30,7 @@ export default function FindSchool() {
                 <TopBar
                     text={t('New to Campus?')}
                     linkText={t('Register your school')}
-                    href="/register"
+                    href={registerSchool.url()}
                 />
             }
         >
@@ -43,7 +46,7 @@ export default function FindSchool() {
                     />
                 </div>
                 <Form
-                    action="/login/find-school"
+                    action={findSchool.url()}
                     method="post"
                     onKeyDown={submitOnEnter}
                 >
@@ -81,7 +84,7 @@ export default function FindSchool() {
                 <p className="text-[13px] text-text-muted">
                     {t('A parent?')}{' '}
                     <a
-                        href="/parents"
+                        href={parents.url()}
                         className="font-semibold text-text hover:underline"
                     >
                         {t('Go to parent services')}

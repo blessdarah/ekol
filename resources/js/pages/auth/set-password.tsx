@@ -1,5 +1,6 @@
 import { useT } from '../../lib/i18n';
 import { Head, Link, useForm } from '@inertiajs/react';
+import { login } from '@/routes';
 import { useState, type FormEvent } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Auth/StaffInvitationController';
 import { FlowSteps } from '../../components/staff/ui';
@@ -123,7 +124,7 @@ function SetPassword({ token, schoolName, member }: SetPasswordProps) {
                 <p className="flex h-5 w-full max-w-[592px] items-center justify-end gap-[6px] text-[14px] leading-[18px] text-text-muted">
                     {t('Already have a password?')}
                     <Link
-                        href="/login"
+                        href={login.url()}
                         className="font-semibold text-primary hover:underline"
                     >
                         {t('Sign in')}

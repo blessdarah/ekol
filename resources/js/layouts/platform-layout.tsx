@@ -1,4 +1,5 @@
 import { Head, Link, usePage } from '@inertiajs/react';
+import { pulse } from '@/routes';
 import type { ReactNode } from 'react';
 import {
     schools,
@@ -75,7 +76,7 @@ export default function PlatformLayout({
                         ))}
                         {/* Pulse is its own page, not an Inertia one, so it opens in full. */}
                         <a
-                            href="/platform/pulse"
+                            href={pulse.url()}
                             className="flex min-h-[34px] items-center justify-between gap-3 rounded-lg px-2.5 text-[14px] text-primary-muted hover:bg-brand-surface"
                         >
                             {t('Health')}

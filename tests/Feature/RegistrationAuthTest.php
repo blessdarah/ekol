@@ -10,6 +10,8 @@ use App\Models\PendingRegistration;
 use App\Models\School;
 use App\Models\Term;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
@@ -702,4 +704,11 @@ test('queued sign-up emails remember the language chosen in the browser', functi
     $this->post('/register/verify', ['code' => '123456'])->assertRedirect(route('register.ready'));
 
     Mail::assertQueued(WorkspaceReadyMail::class, fn (WorkspaceReadyMail $mail) => $mail->locale === 'fr');
+});
+
+test('expired registrations are pruned every day', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->sole(fn (Event $event) => str_contains((string) $event->command, 'registrations:prune'));
+
+    expect($event->expression)->toBe('0 0 * * *');
 });

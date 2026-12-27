@@ -128,7 +128,7 @@ test('shell props carry live school, term week, user and badge data', function (
             ->where('term.label', 'Term 1')
             ->where('term.weekLabel', 'Week 5 of 15')
             ->where('shellUser.full_name', 'Shell Admin')
-            ->where('shellUser.roleLabel', 'Admin')
+            ->where('shellUser.roleLabel', 'Administrator')
             ->where('feeBadge', 1)
             ->component('fees/index'));
 
@@ -138,6 +138,23 @@ test('shell props carry live school, term week, user and badge data', function (
     $this->flushSession()->actingAs($teacher)
         ->get('http://shella.ekol.test/dashboard')
         ->assertInertia(fn (Assert $page) => $page->where('feeBadge', null));
+});
+
+test('the shell names the week and the role in French', function () {
+    $school = shellSchool();
+    $user = shellAdmin($school);
+    $user->update(['locale' => 'fr']);
+    Term::create([
+        'school_id' => $school->id, 'academic_year_id' => shellYear($school)->id, 'label' => 'Term 1', 'sequence' => 1,
+        'starts_on' => today()->subDays(28)->toDateString(), 'ends_on' => today()->addDays(60)->toDateString(),
+        'week_count' => 15, 'is_current' => true,
+    ]);
+
+    $this->actingAs($user)
+        ->get('http://shella.ekol.test/fees')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('term.weekLabel', 'Semaine 5 sur 15')
+            ->where('shellUser.roleLabel', 'Administrateur'));
 });
 
 test('term chip hides without a current term and badge hides at zero', function () {

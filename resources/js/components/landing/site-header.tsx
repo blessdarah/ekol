@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { login, parents } from '@/routes';
 import { switchLocale } from '../shell/language-switch';
 import { t } from '../../lib/i18n';
 import { type LandingModel, gutter } from './model';
@@ -61,13 +62,13 @@ export function SiteHeader({ landing }: { landing: LandingModel }) {
                     ))}
                 </div>
                 <Link
-                    href="/parents"
+                    href={parents.url()}
                     className="hidden px-[10px] text-[14px] leading-[18px] text-primary-soft hover:underline sm:block"
                 >
                     {t('Parents')}
                 </Link>
                 <Link
-                    href="/login"
+                    href={login.url()}
                     className="hidden px-[10px] text-[14px] leading-[18px] text-primary-soft hover:underline sm:block"
                 >
                     {t('Sign in')}

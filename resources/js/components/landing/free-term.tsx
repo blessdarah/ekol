@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { school as registerSchool } from '@/routes/register';
 import { t } from '../../lib/i18n';
 
 /** The closing call to start the free term or book a demo. */
@@ -23,7 +24,7 @@ export function FreeTerm() {
             </div>
             <div className="flex flex-wrap gap-3">
                 <Link
-                    href="/register"
+                    href={registerSchool.url()}
                     className="flex h-[50px] items-center rounded-[10px] bg-brand-accent px-6 text-[15px] leading-[18px] font-bold text-brand-bg hover:bg-success-on-dark"
                 >
                     {t('Start free term')}

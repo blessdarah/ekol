@@ -1,4 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
+import { store as signIn } from '@/routes/login';
+import { request as forgotPassword } from '@/routes/password';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import {
     ErrorBanner,
@@ -60,7 +62,11 @@ export default function Login({
                         })}
                     />
                 </div>
-                <Form action="/login" method="post" onKeyDown={submitOnEnter}>
+                <Form
+                    action={signIn.url()}
+                    method="post"
+                    onKeyDown={submitOnEnter}
+                >
                     {({ errors, processing }) => (
                         <div className="flex flex-col gap-4">
                             {errors.identifier && (
@@ -74,7 +80,7 @@ export default function Login({
                                     type="text"
                                     name="identifier"
                                     autoComplete="username"
-                                    placeholder={t('eposi.fonkem@gmail.com')}
+                                    placeholder={t('name@school.cm')}
                                     className={inputClass}
                                 />
                             </Field>
@@ -82,7 +88,7 @@ export default function Login({
                                 <span className="flex items-center justify-between text-[13px] font-medium text-text">
                                     {t('Password')}
                                     <a
-                                        href="/forgot-password"
+                                        href={forgotPassword.url()}
                                         className="font-normal text-text-muted hover:underline"
                                     >
                                         {t('Forgot password?')}

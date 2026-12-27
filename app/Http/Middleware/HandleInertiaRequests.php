@@ -11,7 +11,6 @@ use App\Models\TeachingLog;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -141,7 +140,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'label' => $term->label,
-            'weekLabel' => "Week {$week} of {$term->week_count}",
+            'weekLabel' => __('Week :week of :weeks', ['week' => $week, 'weeks' => $term->week_count]),
         ];
     }
 
@@ -160,7 +159,7 @@ class HandleInertiaRequests extends Middleware
             'full_name' => $user->full_name,
             'email' => $user->is_platform_admin ? null : $user->email,
             'schools' => $user->schoolsOf(),
-            'roleLabel' => $user->is_platform_admin ? 'Campus super-admin' : Str::headline($user->role->value),
+            'roleLabel' => $user->is_platform_admin ? __('Campus super-admin') : $user->role->label(),
             'portal' => $user->role->teaches() ? 'teacher' : 'admin',
         ];
     }
