@@ -8,6 +8,7 @@ import {
 import { templates } from '@/actions/App/Http/Controllers/SubjectTemplateController';
 import {
     ErrorText,
+    Select,
     StructureHeader,
     capsLabelClass,
     fieldInputClass,
@@ -290,25 +291,22 @@ function Register({
                             <ErrorText message={errors.domain} />
                         </fieldset>
                         <div className="flex flex-col gap-3 sm:flex-row">
-                            <label
+                            <div
                                 className={`flex flex-col gap-2 sm:w-[300px] ${fieldLabelClass}`}
                             >
                                 {t('Department')}
-                                <select
+                                <Select
                                     value={data.department}
-                                    onChange={(e) =>
-                                        setData('department', e.target.value)
+                                    onChange={(v) =>
+                                        setData('department', v)
                                     }
-                                    className={fieldInputClass}
-                                >
-                                    {departments.map((department) => (
-                                        <option key={department}>
-                                            {department}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={departments.map((department) => ({
+                                        value: department,
+                                        label: department,
+                                    }))}
+                                />
                                 <ErrorText message={errors.department} />
-                            </label>
+                            </div>
                             <label
                                 className={`flex flex-1 flex-col gap-2 ${fieldLabelClass}`}
                             >

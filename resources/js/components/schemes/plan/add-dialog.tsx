@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { itemLabel, weekDates, type Item, type Week } from '../ui';
 import {
     ErrorText,
+    Select,
     fieldInputClass,
     fieldLabelClass,
     outlineButtonClass,
@@ -308,38 +309,34 @@ export function AddDialog({
                                     />
                                     <ErrorText message={errors.periods} />
                                 </label>
-                                <label className="flex min-w-[200px] flex-1 flex-col gap-[6px]">
+                                <div className="flex min-w-[200px] flex-1 flex-col gap-[6px]">
                                     <span className={fieldLabelClass}>
                                         {t('Week')}
                                     </span>
-                                    <select
-                                        value={own.week}
-                                        onChange={(event) =>
+                                    <Select
+                                        label={t('Week')}
+                                        value={String(own.week)}
+                                        onChange={(v) =>
                                             setOwn({
                                                 ...own,
-                                                week: Number(
-                                                    event.target.value,
-                                                ),
+                                                week: Number(v),
                                             })
                                         }
-                                        className={fieldInputClass}
-                                    >
-                                        {weeks.map((option) => (
-                                            <option
-                                                key={option.week}
-                                                value={option.week}
-                                            >
-                                                {t('Week :week', {
+                                        options={weeks.map((option) => ({
+                                            value: String(option.week),
+                                            label:
+                                                t('Week :week', {
                                                     week: option.week,
-                                                })}{' '}
-                                                · {weekDates(option)}
-                                                {option.free
+                                                }) +
+                                                ' · ' +
+                                                weekDates(option) +
+                                                (option.free
                                                     ? ` · ${option.free}`
-                                                    : ''}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </label>
+                                                    : ''),
+                                        }))}
+                                        searchable={false}
+                                    />
+                                </div>
                             </div>
                         </div>
                     )}

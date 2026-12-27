@@ -6,7 +6,7 @@ import {
 } from '@/actions/App/Http/Controllers/SchoolClassController';
 import { storeRoom } from '@/actions/App/Http/Controllers/StructureController';
 import { t } from '../../../lib/i18n';
-import { ErrorText } from '../ui';
+import { ErrorText, Select, type SelectOption } from '../ui';
 import {
     type ClassProp,
     type LevelsProps,
@@ -45,6 +45,26 @@ export function ClassEditor({
     const freeRooms = rooms.filter(
         (option) => option.home_of === null || option.home_of === item.id,
     );
+
+    const staffOptions: SelectOption[] = [
+        { value: '', label: t('No form master yet') },
+        ...staff.map((member) => ({
+            value: member.id,
+            label: member.name,
+        })),
+    ];
+
+    const roomOptions: SelectOption[] = [
+        { value: '', label: t('No home room yet') },
+        ...freeRooms.map((option) => ({
+            value: option.id,
+            label: t(':code · :capacity seats', {
+                code: option.code,
+                capacity: option.capacity,
+            }),
+        })),
+        { value: NEW_ROOM, label: t('+ Add a room…') },
+    ];
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -88,10 +108,19 @@ export function ClassEditor({
         });
     }
 
+    function handleRoomChange(value: string) {
+        if (value === NEW_ROOM) {
+            setAddingRoom(true);
+        } else {
+            setAddingRoom(false);
+            setData('home_room_id', value);
+        }
+    }
+
     return (
         <form
             onSubmit={submit}
-            className="flex flex-col gap-3 border-b border-solid border-border bg-primary-tint px-[14px] pt-3 pb-[14px] last:border-b-0"
+            className="flex flex-col gap-3 border-b border-solid border-border bg-primary-tint px-4 pt-3 pb-[14px] last:border-b-0"
         >
             <div className="flex items-center justify-between">
                 <span className="text-[14px] leading-[18px] font-semibold text-primary">
@@ -127,49 +156,34 @@ export function ClassEditor({
                 </label>
             </div>
             <ErrorText message={errors.name ?? errors.capacity} />
-            <label className={`flex flex-col gap-1 ${smallLabelClass}`}>
-                {t('Form master')}
-                <select
-                    value={data.form_master_id}
-                    onChange={(e) => setData('form_master_id', e.target.value)}
-                    className={smallInputClass}
-                >
-                    <option value="">{t('No form master yet')}</option>
-                    {staff.map((member) => (
-                        <option key={member.id} value={member.id}>
-                            {member.name}
-                        </option>
-                    ))}
-                </select>
-                <ErrorText message={errors.form_master_id} />
-            </label>
-            <label className={`flex flex-col gap-1 ${smallLabelClass}`}>
-                {t('Home room')}
-                <select
-                    value={addingRoom ? NEW_ROOM : data.home_room_id}
-                    onChange={(e) => {
-                        if (e.target.value === NEW_ROOM) {
-                            setAddingRoom(true);
-                        } else {
-                            setAddingRoom(false);
-                            setData('home_room_id', e.target.value);
-                        }
-                    }}
-                    className={smallInputClass}
-                >
-                    <option value="">{t('No home room yet')}</option>
-                    {freeRooms.map((option) => (
-                        <option key={option.id} value={option.id}>
-                            {t(':code · :capacity seats', {
-                                code: option.code,
-                                capacity: option.capacity,
-                            })}
-                        </option>
-                    ))}
-                    <option value={NEW_ROOM}>{t('+ Add a room…')}</option>
-                </select>
-                <ErrorText message={errors.home_room_id} />
-            </label>
+            <div className="flex flex-col gap-2 sm:flex-row">
+                <div className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}>
+                    {t('Form master')}
+                    <Select
+                        value={data.form_master_id}
+                        onChange={(value) => setData('form_master_id', value)}
+                        options={staffOptions}
+                        placeholder={t('No form master yet')}
+                        label={t('Form master')}
+                        size="compact"
+                        className="w-full"
+                    />
+                    <ErrorText message={errors.form_master_id} />
+                </div>
+                <div className={`flex flex-1 flex-col gap-1 ${smallLabelClass}`}>
+                    {t('Home room')}
+                    <Select
+                        value={addingRoom ? NEW_ROOM : data.home_room_id}
+                        onChange={handleRoomChange}
+                        options={roomOptions}
+                        placeholder={t('No home room yet')}
+                        label={t('Home room')}
+                        size="compact"
+                        className="w-full"
+                    />
+                    <ErrorText message={errors.home_room_id} />
+                </div>
+            </div>
             {addingRoom && (
                 <div className="flex flex-col gap-2 rounded-md border border-solid border-border bg-white p-2">
                     <div className="flex items-end gap-2">

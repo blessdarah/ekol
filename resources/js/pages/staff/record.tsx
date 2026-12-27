@@ -9,6 +9,7 @@ import {
     type RecordProps,
     useStaffRecord,
 } from '../../components/staff/record/model';
+import { PaySection } from '../../components/staff/record/pay-section';
 import { RecordAside } from '../../components/staff/record/record-aside';
 import { WhoSection } from '../../components/staff/record/who-section';
 import { WorkSection } from '../../components/staff/record/work-section';
@@ -50,6 +51,8 @@ function StaffRecord(props: RecordProps) {
                 <WhoSection record={record} />
 
                 <WorkSection record={record} />
+
+                {props.pay && <PaySection member={member} pay={props.pay} />}
 
                 <HoursSection record={record} />
             </SplitLayout>

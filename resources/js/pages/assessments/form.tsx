@@ -18,8 +18,10 @@ import {
     capsLabelClass,
     fieldInputClass,
     fieldLabelClass,
+    Select,
     segmentClass,
 } from '../../components/structure/ui';
+import { DateInput } from '../../components/date-input';
 import { withAppShell } from '../../layouts/app-layout';
 import { t } from '../../lib/i18n';
 
@@ -139,20 +141,18 @@ function AssessmentForm({
         key: 'held_from' | 'held_until' | 'window_starts_on' | 'window_ends_on',
         label: string,
     ) => (
-        <label
+        <div
             className={`flex min-w-[150px] flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
         >
             {label}
-            <input
-                type="date"
+            <DateInput
                 value={data[key]}
                 min={term?.starts_on}
                 max={term?.ends_on}
-                onChange={(e) => setData(key, e.target.value)}
-                className={`${fieldInputClass} font-mono text-[14px]`}
+                onChange={(iso) => setData(key, iso)}
             />
             <ErrorText message={errors[key]} />
-        </label>
+        </div>
     );
 
     return (
@@ -243,28 +243,22 @@ function AssessmentForm({
                                 </div>
                                 <ErrorText message={errors.kind} />
                             </div>
-                            <label
+                            <div
                                 className={`flex min-w-[140px] flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                             >
                                 {t('Term')}
-                                <select
+                                <Select
                                     value={data.term_id}
-                                    onChange={(e) =>
-                                        setData('term_id', e.target.value)
+                                    onChange={(v) =>
+                                        setData('term_id', v)
                                     }
-                                    className={fieldInputClass}
-                                >
-                                    {terms.map((option) => (
-                                        <option
-                                            key={option.id}
-                                            value={option.id}
-                                        >
-                                            {t(option.label)}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={terms.map((option) => ({
+                                        value: option.id,
+                                        label: t(option.label),
+                                    }))}
+                                />
                                 <ErrorText message={errors.term_id} />
-                            </label>
+                            </div>
                         </div>
                     </section>
 

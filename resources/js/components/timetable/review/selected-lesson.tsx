@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/react';
 import { destroy as removeSlot } from '@/actions/App/Http/Controllers/TimetableSlotController';
-import { capsLabelClass } from '../../structure/ui';
+import { Select, capsLabelClass } from '../../structure/ui';
 import { TickBox, amberText, linkClass, plural } from '../ui';
 import { t } from '../../../lib/i18n';
 import { type TimetableReviewModel, Moves, visitOptions } from './model';
@@ -82,7 +82,7 @@ export function SelectedLesson({
                         </div>
                     ))}
                     <div className="flex flex-col border-t border-solid border-border">
-                        <label className="flex items-center justify-between gap-3 border-b border-solid border-border py-[6px]">
+                        <div className="flex items-center justify-between gap-3 border-b border-solid border-border py-[6px]">
                             <span className="text-[13px] leading-4 text-text-muted">
                                 {t('Teacher')}
                             </span>
@@ -91,36 +91,32 @@ export function SelectedLesson({
                                     {selected.teacher ?? t('None')}
                                 </span>
                             ) : (
-                                <select
+                                <Select
+                                    label={t('Teacher')}
                                     value={selected.teacher_id ?? ''}
-                                    onChange={(e) =>
+                                    onChange={(v) =>
                                         change(selected.id, {
-                                            staff_id: e.target.value || null,
+                                            staff_id: v || null,
                                         })
                                     }
-                                    className="h-7 max-w-[170px] rounded-sm bg-transparent text-right text-[13px] leading-4 text-text outline-none focus:bg-surface"
-                                >
-                                    {selected.teachers.map((teacher) => (
-                                        <option
-                                            key={teacher.id}
-                                            value={teacher.id}
-                                            disabled={
-                                                !teacher.free &&
-                                                teacher.id !==
-                                                    selected.teacher_id
-                                            }
-                                        >
-                                            {teacher.name}
-                                            {!teacher.free &&
+                                    options={selected.teachers.map((teacher) => ({
+                                        value: teacher.id,
+                                        label:
+                                            teacher.name +
+                                            (!teacher.free &&
                                             teacher.id !== selected.teacher_id
                                                 ? t(' (busy)')
-                                                : ''}
-                                        </option>
-                                    ))}
-                                </select>
+                                                : ''),
+                                        disabled:
+                                            !teacher.free &&
+                                            teacher.id !== selected.teacher_id,
+                                    }))}
+                                    size="compact"
+                                    className="max-w-[170px]"
+                                />
                             )}
-                        </label>
-                        <label className="flex items-center justify-between gap-3 border-b border-solid border-border py-[6px]">
+                        </div>
+                        <div className="flex items-center justify-between gap-3 border-b border-solid border-border py-[6px]">
                             <span className="text-[13px] leading-4 text-text-muted">
                                 {t('Room')}
                             </span>
@@ -129,24 +125,26 @@ export function SelectedLesson({
                                     {selected.room ?? t('None')}
                                 </span>
                             ) : (
-                                <select
+                                <Select
+                                    label={t('Room')}
                                     value={selected.room_id ?? ''}
-                                    onChange={(e) =>
+                                    onChange={(v) =>
                                         change(selected.id, {
-                                            room_id: e.target.value || null,
+                                            room_id: v || null,
                                         })
                                     }
-                                    className="h-7 max-w-[170px] rounded-sm bg-transparent text-right text-[13px] leading-4 text-text outline-none focus:bg-surface"
-                                >
-                                    <option value="">{t('No room')}</option>
-                                    {selected.rooms.map((room) => (
-                                        <option key={room.id} value={room.id}>
-                                            {room.code}
-                                        </option>
-                                    ))}
-                                </select>
+                                    options={[
+                                        { value: '', label: t('No room') },
+                                        ...selected.rooms.map((room) => ({
+                                            value: room.id,
+                                            label: room.code,
+                                        })),
+                                    ]}
+                                    size="compact"
+                                    className="max-w-[170px]"
+                                />
                             )}
-                        </label>
+                        </div>
                     </div>
                     {!readOnly && (
                         <>

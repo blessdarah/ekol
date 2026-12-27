@@ -9,6 +9,8 @@ import {
     updateYear,
 } from '@/actions/App/Http/Controllers/SetupController';
 import { t } from '../../lib/i18n';
+import { DateInput } from '../date-input';
+import { Select } from '../structure/ui';
 import {
     type TermProp,
     type YearProp,
@@ -90,25 +92,21 @@ export function TermCard({
                         onChange={(e) => onChange({ label: e.target.value })}
                         className={`${dateInputClass} w-full font-sans`}
                     />
-                    <input
-                        type="date"
+                    <DateInput
                         aria-label={t(':label starts', { label: term.label })}
                         value={term.starts_on}
                         min={year.starts_on}
                         max={year.ends_on}
-                        onChange={(e) =>
-                            setDates({ starts_on: e.target.value })
-                        }
-                        className={dateInputClass}
+                        onChange={(iso) => setDates({ starts_on: iso })}
+                        size="compact"
                     />
-                    <input
-                        type="date"
+                    <DateInput
                         aria-label={t(':label ends', { label: term.label })}
                         value={term.ends_on}
                         min={term.starts_on}
                         max={year.ends_on}
-                        onChange={(e) => setDates({ ends_on: e.target.value })}
-                        className={dateInputClass}
+                        onChange={(iso) => setDates({ ends_on: iso })}
+                        size="compact"
                     />
                     <button
                         type="button"
@@ -274,41 +272,22 @@ export function YearZone({
         >
             <div className="flex flex-wrap items-center gap-[10px]">
                 {year && (
-                    <span className="relative flex">
-                        <select
-                            aria-label={t('Academic year')}
-                            value={year.id}
-                            onChange={(e) =>
-                                router.get(
-                                    show.url({
-                                        query: { year: e.target.value },
-                                    }),
-                                )
-                            }
-                            className="h-[34px] appearance-none rounded-md border border-solid border-border bg-white pr-8 pl-3 font-mono text-[14px] leading-[18px] text-text outline-none focus:border-primary"
-                        >
-                            {years.map((option) => (
-                                <option key={option.id} value={option.id}>
-                                    {t(option.label)}
-                                </option>
-                            ))}
-                        </select>
-                        <svg
-                            width="12"
-                            height="12"
-                            viewBox="0 0 24 24"
-                            className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2"
-                        >
-                            <path
-                                d="M6 9l6 6 6-6"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                className="text-text-muted"
-                            />
-                        </svg>
-                    </span>
+                    <Select
+                        label={t('Academic year')}
+                        value={year.id}
+                        onChange={(v) =>
+                            router.get(
+                                show.url({
+                                    query: { year: v },
+                                }),
+                            )
+                        }
+                        options={years.map((option) => ({
+                            value: option.id,
+                            label: t(option.label),
+                        }))}
+                        size="compact"
+                    />
                 )}
                 <span className="text-[13px] leading-4 text-text-muted">
                     {year
@@ -364,24 +343,22 @@ export function YearZone({
                         }
                         className="h-[34px] w-24 rounded-md border border-solid border-border px-3 font-mono text-[14px] text-text outline-none focus:border-primary"
                     />
-                    <input
-                        type="date"
+                    <DateInput
                         aria-label={t('Year starts')}
                         value={draft.starts_on}
-                        onChange={(e) =>
-                            setDraft({ ...draft, starts_on: e.target.value })
+                        onChange={(iso) =>
+                            setDraft({ ...draft, starts_on: iso })
                         }
-                        className={`${dateInputClass} h-[34px] rounded-md px-2`}
+                        size="compact"
                     />
-                    <input
-                        type="date"
+                    <DateInput
                         aria-label={t('Year ends')}
                         value={draft.ends_on}
                         min={draft.starts_on}
-                        onChange={(e) =>
-                            setDraft({ ...draft, ends_on: e.target.value })
+                        onChange={(iso) =>
+                            setDraft({ ...draft, ends_on: iso })
                         }
-                        className={`${dateInputClass} h-[34px] rounded-md px-2`}
+                        size="compact"
                     />
                     <button
                         type="button"

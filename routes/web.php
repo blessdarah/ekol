@@ -31,6 +31,7 @@ use App\Http\Controllers\PayController;
 use App\Http\Controllers\PlatformAuthController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\PtaTeacherController;
 use App\Http\Controllers\ReEnrolmentController;
 use App\Http\Controllers\SchemeClosingController;
 use App\Http\Controllers\SchemeController;
@@ -45,6 +46,7 @@ use App\Http\Controllers\SeriesRegistrationController;
 use App\Http\Controllers\SetupController;
 use App\Http\Controllers\StaffAccessController;
 use App\Http\Controllers\StaffController;
+use App\Http\Controllers\StaffPaymentController;
 use App\Http\Controllers\StaffRosterController;
 use App\Http\Controllers\StructureController;
 use App\Http\Controllers\StudentAcademicsController;
@@ -194,6 +196,14 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
             Route::post('/{staff}/access', [StaffAccessController::class, 'saveAccess'])->name('staff.access.save');
             Route::post('/{staff}/reminder', [StaffAccessController::class, 'remind'])->name('staff.remind');
             Route::patch('/{staff}/hours', [StaffController::class, 'updateHours'])->name('staff.hours');
+        });
+
+        Route::group(['prefix' => 'pta-teachers', 'middleware' => 'can:pay-staff'], function () {
+            Route::get('/', [PtaTeacherController::class, 'index'])->name('pta-teachers');
+            Route::get('/{staff}', [PtaTeacherController::class, 'show'])->name('pta-teachers.show');
+            Route::put('/{staff}/salary', [PtaTeacherController::class, 'setSalary'])->middleware('can:set-salaries')->name('pta-teachers.salary');
+            Route::post('/{staff}/payments', [StaffPaymentController::class, 'store'])->name('pta-teachers.payments.store');
+            Route::delete('/{staff}/payments/{payment}', [StaffPaymentController::class, 'cancel'])->name('pta-teachers.payments.cancel');
         });
 
         Route::group(['prefix' => 'classes'], function () {

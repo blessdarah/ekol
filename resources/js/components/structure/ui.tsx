@@ -137,7 +137,7 @@ export function StructureHeader({
 }) {
     const root = {
         levels: { label: t('Levels and series'), href: levelsIndex.url() },
-        subjects: { label: t('Rooms and subjects'), href: roomsIndex.url() },
+        subjects: { label: t('Subjects'), href: subjectsIndex.url() },
         series: { label: t('Levels and series'), href: levelsIndex.url() },
     }[section];
 
@@ -157,63 +157,47 @@ export function StructureHeader({
     );
 }
 
-type ManagementTabsProps =
-    | {
-          group: 'structure';
-          active: 'levels' | 'setup' | 'registration';
-          levelId?: string;
-      }
-    | { group: 'resources'; active: 'rooms' | 'subjects' };
+type ManagementTabsProps = {
+    group: 'structure';
+    active: 'levels' | 'rooms' | 'setup' | 'registration';
+    levelId?: string;
+};
 
 export function ManagementTabs(props: ManagementTabsProps) {
     const { can } = usePage<{ can: Record<string, boolean> }>().props;
     const options =
-        props.group === 'structure' && props.levelId
+        props.levelId
             ? { query: { level: props.levelId } }
             : undefined;
-    const tabs =
-        props.group === 'structure'
-            ? [
-                  {
-                      key: 'levels',
-                      label: 'Levels & classes',
-                      href: levelsIndex.url(options),
-                      allowed: can['manage-structure'],
-                  },
-                  {
-                      key: 'setup',
-                      label: 'Series setup',
-                      href: seriesSetup.url(options),
-                      allowed: can['manage-structure'],
-                  },
-                  {
-                      key: 'registration',
-                      label: 'Student registration',
-                      href: seriesRegistration.url(options),
-                      allowed: can['manage-students'],
-                  },
-              ]
-            : [
-                  {
-                      key: 'rooms',
-                      label: 'Rooms',
-                      href: roomsIndex.url(),
-                      allowed: can['manage-structure'],
-                  },
-                  {
-                      key: 'subjects',
-                      label: 'Subjects',
-                      href: subjectsIndex.url(),
-                      allowed: can['manage-structure'],
-                  },
-              ];
+    const tabs = [
+        {
+            key: 'levels',
+            label: 'Levels & classes',
+            href: levelsIndex.url(options),
+            allowed: can['manage-structure'],
+        },
+        {
+            key: 'rooms',
+            label: 'Rooms',
+            href: roomsIndex.url(),
+            allowed: can['manage-structure'],
+        },
+        {
+            key: 'setup',
+            label: 'Series setup',
+            href: seriesSetup.url(options),
+            allowed: can['manage-structure'],
+        },
+        {
+            key: 'registration',
+            label: 'Student registration',
+            href: seriesRegistration.url(options),
+            allowed: can['manage-students'],
+        },
+    ];
     return (
         <nav
-            aria-label={t(
-                props.group === 'structure'
-                    ? 'Levels and series'
-                    : 'Rooms and subjects',
-            )}
+            aria-label={t('Structure')}
             className="flex h-[46px] shrink-0 gap-7 overflow-x-auto border-b border-solid border-border whitespace-nowrap"
         >
             {tabs
@@ -455,6 +439,253 @@ export function SearchPicker({
                             role="status"
                             className="px-4 py-3 text-[13px] text-text-muted"
                         >
+                            {t('No matching options.')}
+                        </p>
+                    )}
+                </div>
+            )}
+        </div>
+    );
+}
+
+export interface SelectOption {
+    value: string;
+    label: string;
+    disabled?: boolean;
+}
+
+export function Select({
+    value,
+    onChange,
+    options,
+    placeholder,
+    label,
+    size = 'standard',
+    disabled = false,
+    className = '',
+    searchable,
+}: {
+    value: string;
+    onChange: (value: string) => void;
+    options: SelectOption[];
+    placeholder?: string;
+    label?: string;
+    size?: 'standard' | 'compact';
+    disabled?: boolean;
+    className?: string;
+    searchable?: boolean;
+}) {
+    const [open, setOpen] = useState(false);
+    const [search, setSearch] = useState('');
+    const [active, setActive] = useState(-1);
+    const [above, setAbove] = useState(false);
+    const box = useRef<HTMLDivElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const trigger = useRef<HTMLButtonElement>(null);
+    const listId = useId();
+
+    const showSearch = searchable ?? options.length > 6;
+    const listed = showSearch
+        ? options.filter((option) =>
+              option.label.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()),
+          )
+        : options;
+    const current = listed.length > 0 ? Math.min(active, listed.length - 1) : -1;
+    const selected = options.find((option) => option.value === value);
+
+    useEffect(() => {
+        if (open && current >= 0) {
+            document
+                .getElementById(`${listId}-${listed[current].value}`)
+                ?.scrollIntoView({ block: 'nearest' });
+        }
+    }, [open, current]);
+
+    useEffect(() => {
+        if (!open) return;
+
+        if (showSearch) {
+            inputRef.current?.focus();
+        }
+
+        // Direction detection
+        if (box.current) {
+            const rect = box.current.getBoundingClientRect();
+            const spaceBelow = window.innerHeight - rect.bottom;
+            setAbove(spaceBelow < 280 && rect.top > spaceBelow);
+        }
+
+        const away = (event: PointerEvent) => {
+            if (event.target instanceof Node && !box.current?.contains(event.target)) {
+                setOpen(false);
+            }
+        };
+        document.addEventListener('pointerdown', away);
+        return () => document.removeEventListener('pointerdown', away);
+    }, [open]);
+
+    function choose(val: string) {
+        onChange(val);
+        setOpen(false);
+        setSearch('');
+        setActive(-1);
+        trigger.current?.focus();
+    }
+
+    function handleKeyDown(event: React.KeyboardEvent) {
+        if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            if (listed.length > 0) {
+                setActive(
+                    (prev) =>
+                        ((prev === -1 ? 0 : prev) +
+                            (event.key === 'ArrowDown' ? 1 : -1) +
+                            listed.length) %
+                        listed.length,
+                );
+            }
+        } else if (event.key === 'Enter') {
+            event.preventDefault();
+            if (current >= 0 && !listed[current].disabled) {
+                choose(listed[current].value);
+            }
+        } else if (event.key === 'Escape') {
+            event.preventDefault();
+            setOpen(false);
+            trigger.current?.focus();
+        } else if (event.key === 'Tab') {
+            setOpen(false);
+        }
+    }
+
+    const triggerClass =
+        size === 'compact'
+            ? `flex h-8 items-center justify-between gap-2 rounded-md border border-solid border-border bg-white px-2 text-[13px] text-text outline-none focus:border-primary ${className}`
+            : `flex h-10 w-full items-center justify-between gap-2 rounded-md border border-solid border-border bg-white px-3 text-[16px] leading-5 text-text outline-none focus:border-primary ${className}`;
+
+    return (
+        <div ref={box} className="relative">
+            <button
+                ref={trigger}
+                type="button"
+                disabled={disabled}
+                aria-label={label}
+                aria-haspopup="listbox"
+                aria-expanded={open}
+                aria-controls={open ? listId : undefined}
+                onClick={() => {
+                    setSearch('');
+                    setActive(-1);
+                    setOpen(!open);
+                }}
+                onKeyDown={(event) => {
+                    if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+                        event.preventDefault();
+                        setOpen(true);
+                    }
+                }}
+                className={`${triggerClass} text-left disabled:opacity-50`}
+            >
+                <span className={selected ? 'truncate' : 'truncate text-text-muted'}>
+                    {selected ? selected.label : placeholder ?? ''}
+                </span>
+                <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    className="shrink-0"
+                    aria-hidden
+                >
+                    <path
+                        d="M6 9l6 6 6-6"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        className="text-text-muted"
+                    />
+                </svg>
+            </button>
+            {open && (
+                <div
+                    className={`absolute ${above ? 'bottom-full mb-1' : 'top-full mt-1'} left-0 z-40 w-full min-w-[180px] overflow-hidden rounded-lg border border-solid border-border bg-white shadow-lg`}
+                >
+                    {showSearch && (
+                        <div className="border-b border-solid border-border p-2">
+                            <input
+                                ref={inputRef}
+                                role="combobox"
+                                aria-label={label ?? ''}
+                                aria-expanded={open}
+                                aria-controls={listId}
+                                aria-autocomplete="list"
+                                aria-activedescendant={
+                                    current >= 0 ? `${listId}-${listed[current].value}` : undefined
+                                }
+                                value={search}
+                                placeholder={t('Search\u2026')}
+                                onChange={(event) => {
+                                    setSearch(event.target.value);
+                                    setActive(0);
+                                }}
+                                onKeyDown={handleKeyDown}
+                                className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] text-text outline-none focus:border-primary"
+                            />
+                        </div>
+                    )}
+                    <ul
+                        id={listId}
+                        role="listbox"
+                        aria-label={label ?? ''}
+                        className="max-h-60 overflow-y-auto p-1"
+                        onKeyDown={!showSearch ? handleKeyDown : undefined}
+                    >
+                        {listed.map((option, position) => (
+                            <li
+                                id={`${listId}-${option.value}`}
+                                key={option.value}
+                                role="option"
+                                aria-selected={option.value === value}
+                                aria-disabled={option.disabled}
+                            >
+                                <button
+                                    type="button"
+                                    tabIndex={-1}
+                                    disabled={option.disabled}
+                                    onMouseDown={(event) => event.preventDefault()}
+                                    onMouseEnter={() => setActive(position)}
+                                    onClick={() => choose(option.value)}
+                                    className={`flex w-full items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-[13px] disabled:opacity-40 ${
+                                        position === current
+                                            ? 'bg-primary-tint text-primary'
+                                            : 'text-text hover:bg-surface'
+                                    }`}
+                                >
+                                    <span className="truncate">{option.label}</span>
+                                    {option.value === value && (
+                                        <svg
+                                            width="12"
+                                            height="12"
+                                            viewBox="0 0 12 12"
+                                            aria-hidden
+                                            className="shrink-0"
+                                        >
+                                            <path
+                                                d="M2.5 6.2l2.3 2.3 4.7-4.9"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                            />
+                                        </svg>
+                                    )}
+                                </button>
+                            </li>
+                        ))}
+                    </ul>
+                    {listed.length === 0 && (
+                        <p role="status" className="px-4 py-3 text-[13px] text-text-muted">
                             {t('No matching options.')}
                         </p>
                     )}

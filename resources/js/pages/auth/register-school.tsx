@@ -10,6 +10,7 @@ import {
     inputClass,
     submitOnEnter,
 } from '../../components/auth/field';
+import { Select } from '../../components/structure/ui';
 import { useHttp } from '@inertiajs/react';
 import { switchLocale } from '../../components/shell/language-switch';
 import { useLocale, useT } from '../../lib/i18n';
@@ -39,6 +40,7 @@ export default function RegisterSchool({
     const locale = useLocale();
     const [ownership, setOwnership] = useState(ownershipOptions[0] ?? '');
     const [subsystem, setSubsystem] = useState(subsystemOptions[0] ?? '');
+    const [region, setRegion] = useState('');
     const [slug, setSlug] = useState('');
     const { get, data } = useHttp<{ available?: boolean }>({});
 
@@ -191,20 +193,16 @@ export default function RegisterSchool({
                                     label={t('Region')}
                                     error={errors.region}
                                 >
-                                    <select
-                                        name="region"
-                                        defaultValue=""
-                                        className={`${inputClass} bg-white`}
-                                    >
-                                        <option value="" disabled>
-                                            {t('Select region')}
-                                        </option>
-                                        {regions.map((region) => (
-                                            <option key={region} value={region}>
-                                                {t(region)}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    <input type="hidden" name="region" value={region} />
+                                    <Select
+                                        value={region}
+                                        onChange={setRegion}
+                                        placeholder={t('Select region')}
+                                        options={regions.map((r) => ({
+                                            value: r,
+                                            label: t(r),
+                                        }))}
+                                    />
                                 </Field>
                                 <Field label={t('Town')} error={errors.town}>
                                     <input
