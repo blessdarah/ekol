@@ -33,9 +33,9 @@ class TeacherTimetableController extends Controller
         }
 
         $term = $this->schoolContext->term();
-        $live = $term ? TimetableVersion::liveFor($term) : null;
+        $published = $term ? TimetableVersion::publishedFor($term) : null;
 
-        if (! $term || ! $live) {
+        if (! $term || ! $published || $published->isEmpty()) {
             return Inertia::render('teacher/timetable', ['week' => null, 'termLabel' => $term?->label]);
         }
 
@@ -51,12 +51,16 @@ class TeacherTimetableController extends Controller
         $days = array_values(array_filter(range(0, 6), fn (int $day) => ($school->school_days & (1 << $day)) !== 0));
         $periods = Period::where('school_id', $school->id)->orderBy('ordinal')->get();
         $teaching = $periods->where('is_break', false);
-        $slots = TimetableSlot::where('timetable_version_id', $live->id)
+        // A new version can take effect in the middle of the week.
+        $versions = array_filter(array_map(fn (int $day) => TimetableVersion::inForceOn($term, $start->copy()->addDays($day), $published), array_combine($days, $days)));
+        $shown = $versions === [] ? $published->first() : end($versions);
+        $slots = TimetableSlot::whereIn('timetable_version_id', array_unique(array_map(fn (TimetableVersion $version) => $version->id, $versions)))
             ->with(['schoolClass:id,name', 'subject:id,name', 'room:id,code', 'staff:id,full_name'])
             ->get()
+            ->filter(fn (TimetableSlot $slot) => ($versions[$slot->weekday] ?? null)?->id === $slot->timetable_version_id)
             ->keyBy('id');
         $mine = $slots->where('staff_id', $teacher->id);
-        $cells = $this->cells($school, $live, $teacher, $slots, $start);
+        $cells = $this->cells($school, $teacher, $slots, $start);
         $lessons = $mine->count();
 
         return Inertia::render('teacher/timetable', [
@@ -71,7 +75,7 @@ class TeacherTimetableController extends Controller
                 'next' => $start->lt($last) ? $start->copy()->addWeek()->toDateString() : null,
                 'isCurrent' => $start->equalTo($thisWeek),
             ],
-            'version' => ['number' => $live->number, 'published' => $live->published_at?->toDateString()],
+            'version' => ['number' => $shown->number, 'published' => $shown->published_at?->toDateString()],
             'summary' => [
                 'subjects' => $mine->pluck('subject_id')->filter()->unique()->count(),
                 'classes' => $mine->pluck('school_class_id')->unique()->count(),
@@ -103,11 +107,11 @@ class TeacherTimetableController extends Controller
      * @param  Collection<string, TimetableSlot>  $slots
      * @return array<string, list<array{id: string, class: string, subject: string, room: string|null, note: string|null, tone: string}>>
      */
-    protected function cells(School $school, TimetableVersion $live, User $teacher, $slots, CarbonInterface $start): array
+    protected function cells(School $school, User $teacher, $slots, CarbonInterface $start): array
     {
         $end = $start->copy()->addDays(6);
         $changes = TimetableChange::where('school_id', $school->id)
-            ->where('timetable_version_id', $live->id)
+            ->whereIn('timetable_version_id', $slots->pluck('timetable_version_id')->unique())
             ->whereDate('starts_on', '<=', $end)
             ->whereDate('ends_on', '>=', $start)
             ->with('author:id,full_name')

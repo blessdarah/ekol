@@ -1980,6 +1980,11 @@
     "That is the most subjects this series allows.": "C’est le maximum de matières que cette série autorise.",
     "That leaves :after subjects, below the minimum of :target. After changing, add electives from Register one by one.": "Il resterait :after matières, sous le minimum de :target. Après le changement, ajoutez des options depuis Inscrire un par un.",
     "That lesson is no longer on the list.": "Ce cours ne figure plus dans la liste.",
+    "That lesson is not taught on the day you chose. Pick its day, or change the whole week.": "Ce cours n’a pas lieu le jour choisi. Choisissez son jour, ou modifiez toute la semaine.",
+    "This class has no lessons that day. Choose another day, or change the whole week.": "Cette classe n’a aucun cours ce jour-là. Choisissez un autre jour, ou modifiez toute la semaine.",
+    "A change that would double-book a teacher, a room or the class is refused.": "Un changement qui mettrait un enseignant, une salle ou la classe à deux endroits à la fois est refusé.",
+    "published: version :live, live from :since": "publié : version :live, en vigueur à partir du :since",
+    "Until then, lessons follow version :live.": "D’ici là, les cours suivent la version :live.",
     "That lesson is not on the live timetable.": "Ce cours ne figure pas dans l’emploi du temps en vigueur.",
     "That room is already the home room of another class.": "Cette salle est déjà la salle attitrée d’une autre classe.",
     "That series belongs to another level.": "Cette série appartient à un autre niveau.",
@@ -1990,7 +1995,6 @@
     "The Calendar shows :plan as scheduled with a timetable. Nobody is told automatically; share the papers with students and invigilators yourself.": "Le calendrier affiche :plan comme programmé avec son calendrier. Personne n’est prévenu automatiquement ; communiquez vous-même les épreuves aux élèves et aux surveillants.",
     "The active term decides where marks, attendance and fees are recorded.": "Le trimestre actif détermine où sont enregistrés les notes, les présences et les frais.",
     "The annual average is complete after the last term is published": "La moyenne annuelle est complète une fois le dernier trimestre publié",
-    "The change is logged here. Whether the room or the teachers are free is for you to check.": "Le changement est consigné ici. C’est à vous de vérifier que la salle ou les enseignants sont libres.",
     "The class already has a lesson on :when.": "La classe a déjà un cours le :when.",
     "The code expires in 10 minutes.": "Le code expire dans 10 minutes.",
     "The coefficient is set once on the subject. There is no separate exam coefficient to enter.": "Le coefficient est défini une fois sur la matière. Il n’y a pas de coefficient d’examen séparé à saisir.",
@@ -3881,5 +3885,7 @@
     "A month that has not started cannot be paid yet.": "Un mois qui n’a pas commencé ne peut pas encore être payé.",
     ":month is already paid for, so a new salary starts after it.": "Un paiement existe déjà pour :month ; un nouveau salaire commence donc après.",
     "Salary saved.": "Salaire enregistré.",
-    "Payment cancelled.": "Paiement annulé."
+    "Payment cancelled.": "Paiement annulé.",
+    "Live from :date": "En vigueur à partir du :date",
+    "Published :published. The timetable before it is followed until then.": "Publié le :published. L’emploi du temps précédent est suivi jusque-là."
 }

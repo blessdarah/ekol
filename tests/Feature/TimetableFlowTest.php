@@ -481,7 +481,8 @@ test('a room change and a swap are recorded for a day or a week', function () {
     $this->actingAs($world['admin'])->post('http://timea.ekol.test/timetable/publish', ['effective_on' => '2025-10-13']);
     $live = TimetableVersion::where('status', TimetableStatus::Live)->firstOrFail();
     $class = $world['classes']['Form 1 A'];
-    [$first, $second] = $live->slots->where('school_class_id', $class->id)->values()->all();
+    [$first, $second] = $live->slots->where('school_class_id', $class->id)->where('weekday', 2)->values()->all();
+    $live->slots->where('school_class_id', '!=', $class->id)->each->delete();
 
     $this->actingAs($world['admin'])
         ->post('http://timea.ekol.test/timetable/changes', [
@@ -508,7 +509,7 @@ test('a room change and a swap are recorded for a day or a week', function () {
 
     $this->actingAs($world['admin'])
         ->get("http://timea.ekol.test/timetable/changes?mode=swap&class={$class->id}")
-        ->assertInertia(fn (Assert $page) => $page->where('mode', 'swap')->has('slots', 11)->has('recent', 2));
+        ->assertInertia(fn (Assert $page) => $page->where('mode', 'swap')->has('slots', 11)->where('slots.0.weekday', 0)->has('recent', 2));
 });
 
 test('rooms can be managed before an academic calendar is configured', function () {
@@ -646,4 +647,189 @@ test('publishing rejects an effective date outside the term', function () {
         ->toThrow(ValidationException::class, 'Choose a date inside the term.');
 
     expect($draft->refresh()->status)->toBe(TimetableStatus::Draft);
+});
+
+/**
+ * A published version built by hand: each lesson is "subject|class" at
+ * a weekday and period, in a room.
+ *
+ * @param  array<string, mixed>  $world
+ * @param  list<array{string, int, string, string}>  $lessons
+ */
+function publishedTimetable(array $world, int $number, string $effectiveOn, array $lessons, TimetableStatus $status = TimetableStatus::Live): TimetableVersion
+{
+    $version = TimetableVersion::create([
+        'school_id' => $world['school']->id, 'term_id' => $world['term']->id, 'number' => $number,
+        'status' => $status, 'effective_on' => $effectiveOn, 'published_at' => now()->addMinutes($number),
+    ]);
+
+    foreach ($lessons as [$lesson, $weekday, $period, $room]) {
+        $row = $world['lessons'][$lesson];
+        TimetableSlot::create([
+            'school_id' => $world['school']->id, 'term_id' => $world['term']->id, 'timetable_version_id' => $version->id,
+            'school_class_id' => $row->school_class_id, 'subject_id' => $row->subject_id, 'staff_id' => $row->staff_id,
+            'weekday' => $weekday, 'period_id' => $world['periods'][$period]->id, 'room_id' => $world['rooms'][$room]->id,
+        ]);
+    }
+
+    return $version;
+}
+
+test('the old timetable is followed until the new one takes effect', function () {
+    $this->travelTo('2025-10-13 12:00:00');
+    $world = timetableWorld();
+    $old = publishedTimetable($world, 1, '2025-09-01', [['Mathematics|Form 1 A', 0, 'P1', 'A1'], ['Mathematics|Form 1 A', 3, 'P1', 'A1']], TimetableStatus::Archived);
+    $new = publishedTimetable($world, 2, '2025-10-15', [['Mathematics|Form 1 B', 0, 'P2', 'A2'], ['Mathematics|Form 1 B', 3, 'P2', 'A2']]);
+    $teacher = $world['teachers']['Mathematics'];
+
+    expect(TimetableVersion::inForceOn($world['term'], now()->parse('2025-10-14'))?->id)->toBe($old->id)
+        ->and(TimetableVersion::inForceOn($world['term'], now()->parse('2025-10-15'))?->id)->toBe($new->id)
+        ->and(TimetableVersion::liveFor($world['term'])?->id)->toBe($new->id);
+
+    $attendance = fn (string $class) => $this->actingAs($teacher)->get('http://timea.ekol.test/attendance')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->has('lessons', 1)->where('lessons.0.class', $class));
+    $attendance('Form 1 A');
+
+    // The week in which it changes shows each day as it is taught.
+    $this->get('http://timea.ekol.test/my-timetable?week=2025-10-13')->assertInertia(fn (Assert $page) => $page
+        ->where("cells.0|{$world['periods']['P1']->id}.0.class", 'Form 1 A')
+        ->where("cells.3|{$world['periods']['P2']->id}.0.class", 'Form 1 B')
+        ->missing("cells.3|{$world['periods']['P1']->id}")
+        ->where('version.number', 2));
+
+    $this->actingAs($world['admin'])->get('http://timea.ekol.test/timetable')
+        ->assertInertia(fn (Assert $page) => $page->where('phase.live', 2)->where('phase.live_later', true));
+
+    $this->travelTo('2025-10-20 12:00:00');
+    $attendance('Form 1 B');
+    $this->actingAs($world['admin'])->get('http://timea.ekol.test/timetable')
+        ->assertInertia(fn (Assert $page) => $page->where('phase.live_later', false));
+});
+
+test('every screen opens while an earlier version is still kept', function (string $path, string $who) {
+    $this->travelTo('2025-10-13 12:00:00');
+    $world = timetableWorld();
+    publishedTimetable($world, 1, '2025-09-01', [['Mathematics|Form 1 A', 0, 'P1', 'A1']], TimetableStatus::Archived);
+    publishedTimetable($world, 2, '2025-10-06', [['Mathematics|Form 1 A', 0, 'P1', 'A1'], ['Mathematics|Form 1 A', 3, 'P2', 'A1']]);
+    $teacher = $world['teachers']['Mathematics'];
+    $path = strtr($path, ['{teacher}' => $teacher->id, '{class}' => $world['lessons']['Mathematics|Form 1 A']->school_class_id]);
+
+    $this->actingAs($who === 'admin' ? $world['admin'] : $teacher)->get("http://timea.ekol.test{$path}")->assertOk();
+})->with([
+    'cover' => ['/timetable/changes?date=2025-10-13&teacher={teacher}', 'admin'],
+    'swap' => ['/timetable/changes?mode=swap&class={class}', 'admin'],
+    'room' => ['/timetable/changes?mode=room&class={class}', 'admin'],
+    'school dashboard' => ['/dashboard', 'admin'],
+    'teacher dashboard' => ['/dashboard', 'teacher'],
+    'attendance' => ['/attendance', 'teacher'],
+    'teaching log' => ['/teaching-log', 'teacher'],
+    'own timetable' => ['/my-timetable', 'teacher'],
+]);
+
+test('a version published later replaces a planned one from its own date', function () {
+    $world = timetableWorld();
+    $first = publishedTimetable($world, 1, '2025-09-01', [], TimetableStatus::Archived);
+    publishedTimetable($world, 2, '2025-11-03', [], TimetableStatus::Archived);
+    $third = publishedTimetable($world, 3, '2025-10-20', []);
+
+    expect(TimetableVersion::inForceOn($world['term'], now()->parse('2025-10-17'))?->id)->toBe($first->id)
+        ->and(TimetableVersion::inForceOn($world['term'], now()->parse('2025-11-10'))?->id)->toBe($third->id);
+});
+
+test('changes that would clash are refused', function (Closure $change, string $message) {
+    $world = timetableWorld();
+    $live = publishedTimetable($world, 1, '2025-09-01', [
+        ['Mathematics|Form 1 A', 0, 'P1', 'A1'],
+        ['English|Form 1 B', 0, 'P1', 'A2'],
+        ['English|Form 1 A', 0, 'P2', 'A1'],
+        ['Physics|Form 1 B', 0, 'P2', 'Lab 1'],
+        ['Mathematics|Form 1 A', 1, 'P1', 'A1'],
+    ]);
+    $slot = fn (string $lesson, int $weekday, string $period) => $live->slots()
+        ->where('school_class_id', $world['lessons'][$lesson]->school_class_id)
+        ->where('weekday', $weekday)->where('period_id', $world['periods'][$period]->id)->firstOrFail()->id;
+
+    $this->actingAs($world['admin'])
+        ->post('http://timea.ekol.test/timetable/changes', $change($world, $slot))
+        ->assertSessionHasErrors(['change' => $message]);
+
+    expect(TimetableChange::count())->toBe(0);
+})->with([
+    'a cover by someone teaching then' => [
+        fn (array $world, Closure $slot) => ['kind' => 'cover', 'date' => '2025-10-13', 'covers' => [['slot_id' => $slot('Mathematics|Form 1 A', 0, 'P1'), 'staff_id' => $world['teachers']['English']->id]]],
+        'Mr. English Teacher already teaches on Monday P1.',
+    ],
+    'two covers by one person in the same period' => [
+        fn (array $world, Closure $slot) => ['kind' => 'cover', 'date' => '2025-10-13', 'covers' => [
+            ['slot_id' => $slot('Mathematics|Form 1 A', 0, 'P1'), 'staff_id' => $world['teachers']['Physics']->id],
+            ['slot_id' => $slot('English|Form 1 B', 0, 'P1'), 'staff_id' => $world['teachers']['Physics']->id],
+        ]],
+        'Mr. Physics Teacher already teaches on Monday P1.',
+    ],
+    'a cover by someone who is not at work' => [
+        function (array $world, Closure $slot) {
+            $world['teachers']['Physics']->update(['teaching_days' => 2]);
+
+            return ['kind' => 'cover', 'date' => '2025-10-13', 'covers' => [['slot_id' => $slot('Mathematics|Form 1 A', 0, 'P1'), 'staff_id' => $world['teachers']['Physics']->id]]];
+        },
+        'Mr. Physics Teacher does not work on Monday P1, by the staff record.',
+    ],
+    'a booked room' => [
+        fn (array $world, Closure $slot) => ['kind' => 'room', 'date' => '2025-10-13', 'slot_id' => $slot('Mathematics|Form 1 A', 0, 'P1'), 'room_id' => $world['rooms']['A2']->id],
+        'A2 is already booked on Monday P1.',
+    ],
+    'a closed room' => [
+        function (array $world, Closure $slot) {
+            $world['rooms']['Lab 1']->update(['unavailable' => [['weekday' => 0, 'period_id' => $world['periods']['P1']->id, 'reason' => 'cleaning']]]);
+
+            return ['kind' => 'room', 'date' => '2025-10-13', 'whole_week' => true, 'slot_id' => $slot('Mathematics|Form 1 A', 0, 'P1'), 'room_id' => $world['rooms']['Lab 1']->id];
+        },
+        'Lab 1 is closed on Monday P1.',
+    ],
+    'a swap onto a teacher busy elsewhere' => [
+        fn (array $world, Closure $slot) => ['kind' => 'swap', 'date' => '2025-10-13', 'slot_id' => $slot('Mathematics|Form 1 A', 0, 'P1'), 'other_slot_id' => $slot('English|Form 1 A', 0, 'P2')],
+        'Mr. English Teacher already teaches on Monday P1.',
+    ],
+    'a lesson of another day' => [
+        fn (array $world, Closure $slot) => ['kind' => 'room', 'date' => '2025-10-13', 'slot_id' => $slot('Mathematics|Form 1 A', 1, 'P1'), 'room_id' => $world['rooms']['A2']->id],
+        'That lesson is not taught on the day you chose. Pick its day, or change the whole week.',
+    ],
+]);
+
+test('a change counts what is already logged for that day', function () {
+    $world = timetableWorld();
+    $live = publishedTimetable($world, 1, '2025-09-01', [
+        ['Mathematics|Form 1 A', 0, 'P1', 'A1'],
+        ['English|Form 1 B', 0, 'P1', 'A2'],
+    ]);
+    [$maths, $english] = $live->slots()->orderBy('created_at')->get()->sortBy(fn (TimetableSlot $slot) => $slot->staff_id === $world['teachers']['Mathematics']->id ? 0 : 1)->values()->all();
+    $post = fn (array $change) => $this->actingAs($world['admin'])->post('http://timea.ekol.test/timetable/changes', ['date' => '2025-10-13', ...$change]);
+    $physics = $world['teachers']['Physics']->id;
+
+    $post(['kind' => 'cover', 'covers' => [['slot_id' => $maths->id, 'staff_id' => $physics]]])->assertSessionHasNoErrors();
+
+    // Physics is taken now, and no longer offered; the covered teacher is free.
+    $post(['kind' => 'cover', 'covers' => [['slot_id' => $english->id, 'staff_id' => $physics]]])->assertSessionHasErrors('change');
+    $this->get("http://timea.ekol.test/timetable/changes?teacher={$world['teachers']['English']->id}&date=2025-10-13")
+        ->assertInertia(fn (Assert $page) => $page->where('lessons.0.covers', fn ($covers) => collect($covers)->pluck('id')->all() === [$world['teachers']['Mathematics']->id]));
+
+    // The lab taken on Monday is free again the week after.
+    $post(['kind' => 'room', 'slot_id' => $maths->id, 'room_id' => $world['rooms']['Lab 1']->id])->assertSessionHasNoErrors();
+    $post(['kind' => 'room', 'slot_id' => $english->id, 'room_id' => $world['rooms']['Lab 1']->id])->assertSessionHasErrors('change');
+    $post(['kind' => 'room', 'date' => '2025-10-20', 'slot_id' => $english->id, 'room_id' => $world['rooms']['Lab 1']->id])->assertSessionHasNoErrors();
+});
+
+test('only someone who teaches is given a lesson', function () {
+    $world = timetableWorld();
+    $live = publishedTimetable($world, 1, '2025-09-01', [['Mathematics|Form 1 A', 0, 'P1', 'A1']]);
+    $bursar = User::factory()->create(['school_id' => $world['school']->id, 'role' => UserRole::Bursar]);
+    $draft = TimetableVersion::startDraft($world['term']);
+    $slot = $draft->slots()->firstOrFail();
+
+    $this->actingAs($world['admin'])
+        ->post('http://timea.ekol.test/timetable/changes', ['kind' => 'cover', 'date' => '2025-10-13', 'covers' => [['slot_id' => $live->slots()->firstOrFail()->id, 'staff_id' => $bursar->id]]])
+        ->assertSessionHasErrors('covers.0.staff_id');
+    $this->patch("http://timea.ekol.test/timetable/slots/{$slot->id}", ['staff_id' => $bursar->id])->assertSessionHasErrors('staff_id');
+    $this->patch("http://timea.ekol.test/timetable/slots/{$slot->id}", ['staff_id' => $world['teachers']['Physics']->id])->assertSessionHasNoErrors();
 });

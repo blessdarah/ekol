@@ -5,12 +5,12 @@ namespace App\Http\Controllers;
 use App\Http\Requests\Timetable\StoreTimetableChangeRequest;
 use App\Models\AuditEvent;
 use App\Models\ClassSubject;
-use App\Models\Period;
 use App\Models\Room;
 use App\Models\School;
 use App\Models\SchoolClass;
 use App\Models\Term;
 use App\Models\TimetableChange;
+use App\Models\TimetableDay;
 use App\Models\TimetableSlot;
 use App\Models\TimetableVersion;
 use App\Models\User;
@@ -18,6 +18,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -40,9 +41,15 @@ class TimetableChangeController extends Controller
             return redirect()->route('timetable');
         }
 
-        $live = TimetableVersion::liveFor($term);
         $mode = in_array($request->query('mode'), static::MODES, true) ? (string) $request->query('mode') : 'cover';
         $date = $this->date((string) $request->query('date', ''), $term);
+        $live = TimetableVersion::inForceOn($term, $date);
+
+        // The first timetable may only start later: open on its first day.
+        if (! $live && ($live = TimetableVersion::liveFor($term)) && $live->effective_on) {
+            $date = $live->effective_on;
+        }
+
         $props = [
             'phase' => TimetableVersion::phase($school, $term),
             'live' => $live?->number,
@@ -84,6 +91,7 @@ class TimetableChangeController extends Controller
 
         if ($mode === 'cover') {
             $teacherId = (string) $request->query('teacher', '');
+            $today = new TimetableDay($live, $school, $date, $this->logged($live));
             $lessons = $live->slots
                 ->where('staff_id', $teacherId)
                 ->where('weekday', $weekday)
@@ -100,7 +108,7 @@ class TimetableChangeController extends Controller
                     'period' => $periods->get($slot->period_id)?->label,
                     'title' => "{$slot->schoolClass?->name} · {$slot->subject?->name}",
                     'room' => $slot->room?->code,
-                    'covers' => $this->covers($live, $school, $slot, $weekday),
+                    'covers' => $this->covers($live, $today, $slot),
                 ]),
             ]);
         }
@@ -124,21 +132,28 @@ class TimetableChangeController extends Controller
     {
         $school = $this->schoolContext->school();
         $term = $this->schoolContext->term();
-        $live = $term ? TimetableVersion::liveFor($term) : null;
+        $data = $request->validated();
+        $date = Carbon::parse($data['date']);
+        $live = $term ? TimetableVersion::inForceOn($term, $date) : null;
 
         if (! $term || ! $live) {
             throw ValidationException::withMessages(['change' => __('Changes apply to a published timetable, and none is live yet.')]);
         }
 
-        $data = $request->validated();
-
-        $date = Carbon::parse($data['date']);
         $week = (bool) ($data['whole_week'] ?? false);
         $from = $week ? $date->copy()->startOfWeek() : $date;
         $until = $week ? $date->copy()->endOfWeek() : $date;
         $periods = $live->world()['periods']->keyBy('id');
-        $slot = fn (string $id) => $live->slots->firstWhere('id', $id)
-            ?? throw ValidationException::withMessages(['change' => __('That lesson is not on the live timetable.')]);
+        $slot = function (string $id) use ($live, $week, $date): TimetableSlot {
+            $lesson = $live->slots->firstWhere('id', $id)
+                ?? throw ValidationException::withMessages(['change' => __('That lesson is not on the live timetable.')]);
+
+            if (! $week && $lesson->weekday !== $date->dayOfWeekIso - 1) {
+                throw ValidationException::withMessages(['change' => __('That lesson is not taught on the day you chose. Pick its day, or change the whole week.')]);
+            }
+
+            return $lesson;
+        };
         $at = fn (TimetableSlot $lesson) => substr(TimetableVersion::WEEKDAYS[$lesson->weekday], 0, 3).' '.$periods->get($lesson->period_id)?->label;
         $span = $week ? ' for the week' : '';
         $rows = [];
@@ -183,7 +198,10 @@ class TimetableChangeController extends Controller
             ];
         }
 
-        DB::transaction(function () use ($request, $school, $live, $data, $rows, $from, $until) {
+        DB::transaction(function () use ($request, $school, $term, $live, $data, $rows, $from, $until) {
+            TimetableVersion::whereKey($live->id)->lockForUpdate()->firstOrFail();
+            $this->guard($school, $term, $live, $data['kind'], $rows, $from, $until);
+
             foreach ($rows as $row) {
                 $change = TimetableChange::create([
                     ...$row,
@@ -205,24 +223,56 @@ class TimetableChangeController extends Controller
     }
 
     /**
+     * Refuse a change that would put someone or somewhere in two places
+     * at once on any day it covers, with what is already logged for that
+     * day taken into account.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    protected function guard(School $school, Term $term, TimetableVersion $live, string $kind, array $rows, CarbonInterface $from, CarbonInterface $until): void
+    {
+        $asked = array_map(fn (array $row) => new TimetableChange([...$row, 'kind' => $kind, 'starts_on' => $from->toDateString(), 'ends_on' => $until->toDateString()]), $rows);
+        $changes = $this->logged($live)->concat($asked);
+        $published = TimetableVersion::publishedFor($term);
+        $touched = array_values(array_filter(array_merge(...array_map(fn (array $row) => [$row['timetable_slot_id'], $row['other_slot_id'] ?? null], $rows))));
+
+        for ($day = $from->copy(); $day->toDateString() <= $until->toDateString(); $day = $day->addDay()) {
+            if (TimetableVersion::inForceOn($term, $day, $published)?->id !== $live->id) {
+                continue;
+            }
+
+            $problem = (new TimetableDay($live, $school, $day, $changes))->problem($touched);
+
+            if ($problem !== null) {
+                throw ValidationException::withMessages(['change' => $problem]);
+            }
+        }
+    }
+
+    /**
+     * The changes already made to a version, in the order they were logged.
+     *
+     * @return Collection<int, TimetableChange>
+     */
+    protected function logged(TimetableVersion $live): Collection
+    {
+        return $live->changes()->oldest()->orderBy('id')->get()->toBase();
+    }
+
+    /**
      * Who could stand in for a lesson: teachers free in that period,
      * those who teach the subject first.
      *
      * @return list<array{id: string, name: string, teaches: bool}>
      */
-    protected function covers(TimetableVersion $live, School $school, TimetableSlot $slot, int $weekday): array
+    protected function covers(TimetableVersion $live, TimetableDay $day, TimetableSlot $slot): array
     {
         $world = $live->world();
-        $key = TimetableVersion::key($weekday, $slot->period_id);
-        $period = $world['periods']->firstWhere('id', $slot->period_id);
-        $busy = $live->busy();
         $subjectTeachers = $world['lessons']->where('subject_id', $slot->subject_id)->pluck('staff_id')->filter()->all();
 
         return array_values($world['teachers']
             ->filter(fn (User $teacher) => $teacher->id !== $slot->staff_id
-                && ! isset($busy['staff'][$teacher->id][$key])
-                && $period instanceof Period
-                && TimetableVersion::teacherWorks($teacher, $school, $weekday, $period, $world['periods']))
+                && $day->isFree($teacher, $slot))
             ->map(fn (User $teacher) => [
                 'id' => $teacher->id,
                 'name' => $teacher->full_name,

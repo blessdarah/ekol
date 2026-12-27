@@ -227,7 +227,7 @@ trait BuildsSchoolDashboard
      */
     protected function unmarkedRegisters(School $school, Term $term, CarbonInterface $now): array
     {
-        $live = TimetableVersion::liveFor($term);
+        $live = TimetableVersion::inForceOn($term, $now);
 
         if (! $live) {
             return [];

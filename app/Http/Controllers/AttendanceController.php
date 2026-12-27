@@ -31,7 +31,7 @@ class AttendanceController extends Controller
         $teacher = $request->user();
         $now = now($school->timezone);
         $term = $this->schoolContext->term();
-        $live = $term ? TimetableVersion::liveFor($term) : null;
+        $live = $term ? TimetableVersion::inForceOn($term, $now) : null;
         $slots = $live ? TimetableSlot::lessonsOn($teacher, $school, $live, $now) : new Collection;
         $date = $now->toDateString();
         $clock = $now->format('H:i:s');

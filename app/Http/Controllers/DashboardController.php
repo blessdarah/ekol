@@ -88,7 +88,7 @@ class DashboardController extends Controller
     {
         $now = now($school->timezone);
         $term = $this->schoolContext->term();
-        $live = $term ? TimetableVersion::liveFor($term) : null;
+        $live = $term ? TimetableVersion::inForceOn($term, $now) : null;
         $lessons = $live ? $this->lessons($teacher, $school, $live, $now) : [];
         $next = collect($lessons)->first(fn (array $lesson) => $lesson['state'] === 'now')
             ?? collect($lessons)->first(fn (array $lesson) => $lesson['state'] === 'next');

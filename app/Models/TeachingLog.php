@@ -69,9 +69,9 @@ class TeachingLog extends Model
      */
     public static function recentLessons(User $teacher, School $school, Term $term, CarbonInterface $now): array
     {
-        $live = TimetableVersion::liveFor($term);
+        $published = TimetableVersion::publishedFor($term);
 
-        if (! $live) {
+        if ($published->isEmpty()) {
             return [];
         }
 
@@ -90,7 +90,13 @@ class TeachingLog extends Model
                 continue;
             }
 
-            foreach (TimetableSlot::lessonsOn($teacher, $school, $live, $day) as $slot) {
+            $version = TimetableVersion::inForceOn($term, $day, $published);
+
+            if (! $version) {
+                continue;
+            }
+
+            foreach (TimetableSlot::lessonsOn($teacher, $school, $version, $day) as $slot) {
                 if (! $slot->period) {
                     continue;
                 }
