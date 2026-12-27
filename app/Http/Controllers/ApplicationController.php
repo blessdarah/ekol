@@ -63,6 +63,9 @@ class ApplicationController extends Controller
         $given = trim((string) $data['given_names']);
 
         $application = DB::transaction(function () use ($request, $school, $year, $data, $guardians, $private, $surname, $given) {
+            // One at a time, so two applications never get the same reference.
+            School::whereKey($school->id)->lockForUpdate()->firstOrFail();
+
             $application = Application::create([
                 'school_id' => $school->id,
                 'academic_year_id' => $year->id,
@@ -183,7 +186,7 @@ class ApplicationController extends Controller
         };
         $following = $this->nextToReview($year, $target);
 
-        $decideApplication->handle($school, $year, $target, $request->user(), $stage, $data['condition'] ?? null);
+        $decideApplication->handle($school, $year, $target, $request->user(), $stage, $data['condition'] ?? null, $request->boolean('allow_duplicate'));
         $this->notify('Decision recorded.');
 
         return $following

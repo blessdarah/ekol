@@ -20,6 +20,7 @@ class DecideApplicationRequest extends SchoolRequest
         return [
             'decision' => ['required', Rule::in(['admit', 'waitlist', 'decline'])],
             'condition' => ['nullable', 'string', 'max:255'],
+            'allow_duplicate' => ['sometimes', 'boolean'],
         ];
     }
 }

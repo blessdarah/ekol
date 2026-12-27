@@ -122,6 +122,18 @@ class Student extends Model
     }
 
     /**
+     * A student of the school with this name and date of birth: probably
+     * the same child, already on record.
+     */
+    public static function withIdentity(School $school, string $fullName, string $dateOfBirth): ?self
+    {
+        return static::where('school_id', $school->id)
+            ->whereRaw('LOWER(full_name) = ?', [mb_strtolower($fullName)])
+            ->whereDate('date_of_birth', $dateOfBirth)
+            ->first();
+    }
+
+    /**
      * Create the student record with its matricule and parents, without
      * a place in any year. The matricule takes its year from the date.
      *

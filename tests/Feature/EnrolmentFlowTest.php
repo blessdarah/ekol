@@ -20,6 +20,7 @@ use App\Models\Student;
 use App\Models\StudentGuardian;
 use App\Models\Term;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -296,6 +297,49 @@ test('admitting creates the student, links a sibling and queues them for placeme
     $this->actingAs($world['admin'])
         ->post("http://enrola.ekol.test/enrolment/applications/{$first->id}/decision", ['decision' => 'decline'])
         ->assertSessionHasErrors('decision');
+});
+
+test('a child already on record is only admitted again on purpose', function () {
+    $world = enrolmentWorld();
+    $this->actingAs($world['admin']);
+    $this->post('http://enrola.ekol.test/enrolment/applications', applicationPayload($world));
+    $this->post('http://enrola.ekol.test/enrolment/applications', applicationPayload($world, ['surname' => 'TABI']));
+    [$first, $second] = Application::orderBy('reference')->get()->all();
+    $decide = fn (Application $application, array $decision) => $this->post("http://enrola.ekol.test/enrolment/applications/{$application->id}/decision", $decision);
+
+    $decide($first, ['decision' => 'admit'])->assertSessionHasNoErrors();
+    $decide($second, ['decision' => 'admit'])
+        ->assertSessionHasErrors(['duplicate' => 'Tabi Nkwain Esther (GBHS-26-0001) has the same name and date of birth.']);
+
+    expect($second->fresh()->stage)->toBe(ApplicationStage::ToReview)
+        ->and(Student::where('full_name', 'like', '%Nkwain Esther')->count())->toBe(1);
+
+    $decide($second, ['decision' => 'waitlist'])->assertSessionHasNoErrors();
+    $decide($second, ['decision' => 'admit', 'allow_duplicate' => true])->assertSessionHasNoErrors();
+
+    expect($second->fresh()->stage)->toBe(ApplicationStage::Admitted)
+        ->and(Student::where('full_name', 'like', '%Nkwain Esther')->count())->toBe(2);
+});
+
+test('an application reference is only worked out once the school is locked', function () {
+    $world = enrolmentWorld();
+    $this->actingAs($world['admin'])->post('http://enrola.ekol.test/enrolment/applications', applicationPayload($world));
+    $first = Application::sole();
+    $outside = DB::transactionLevel();
+    $saved = false;
+
+    // Another application lands while this one waits for the lock.
+    School::retrieved(function () use ($first, $outside, &$saved): void {
+        if (! $saved && DB::transactionLevel() > $outside) {
+            $saved = true;
+            $first->replicate()->fill(['reference' => 'APP-26-0002'])->save();
+        }
+    });
+
+    $this->post('http://enrola.ekol.test/enrolment/applications', applicationPayload($world, ['given_names' => 'Second Child']))
+        ->assertSessionHasNoErrors();
+
+    expect(Application::where('given_names', 'Second Child')->sole()->reference)->toBe('APP-26-0003');
 });
 
 test('waitlisting and declining create no student', function () {
