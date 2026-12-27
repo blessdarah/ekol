@@ -1,8 +1,8 @@
 import {
     ErrorText,
     capsLabelClass,
-    fieldInputClass,
     fieldLabelClass,
+    Select,
 } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
 import { type StudentRegistrationModel } from './model';
@@ -32,49 +32,43 @@ export function StudentClass({
         <section className="flex flex-col gap-[14px]">
             <p className={capsLabelClass}>{t('Class')}</p>
             <div className="flex flex-col gap-3 sm:flex-row">
-                <label
+                <div
                     className={`flex flex-1 flex-col gap-2 ${fieldLabelClass}`}
                 >
                     {t('Level')}
-                    <select
+                    <Select
                         value={levelId}
-                        onChange={(e) => chooseLevel(e.target.value)}
-                        className={fieldInputClass}
-                    >
-                        <option value="">{t('Choose a level')}</option>
-                        {levels.map((option) => (
-                            <option key={option.id} value={option.id}>
-                                {option.name}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label
+                        onChange={(v) => chooseLevel(v)}
+                        placeholder={t('Choose a level')}
+                        options={levels.map((option) => ({
+                            value: option.id,
+                            label: option.name,
+                        }))}
+                    />
+                </div>
+                <div
                     className={`flex flex-1 flex-col gap-2 ${fieldLabelClass}`}
                 >
                     {t('Class')}
-                    <select
+                    <Select
                         value={data.class_id}
                         disabled={!levelId}
-                        onChange={(e) => setData('class_id', e.target.value)}
-                        className={`${fieldInputClass} disabled:bg-surface`}
-                    >
-                        <option value="">
-                            {levelId
+                        onChange={(v) => setData('class_id', v)}
+                        placeholder={
+                            levelId
                                 ? t('Choose a class')
-                                : t('Choose a level first')}
-                        </option>
-                        {levelClasses.map((option) => (
-                            <option key={option.id} value={option.id}>
-                                {t(':option · :students of :capacity', {
-                                    option: option.name,
-                                    students: option.students,
-                                    capacity: option.capacity,
-                                })}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                                : t('Choose a level first')
+                        }
+                        options={levelClasses.map((option) => ({
+                            value: option.id,
+                            label: t(':option · :students of :capacity', {
+                                option: option.name,
+                                students: option.students,
+                                capacity: option.capacity,
+                            }),
+                        }))}
+                    />
+                </div>
             </div>
             <ErrorText message={errors.class_id} />
             {levels.length === 0 && (

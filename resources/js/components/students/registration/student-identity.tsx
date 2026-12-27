@@ -3,9 +3,11 @@ import {
     capsLabelClass,
     fieldInputClass,
     fieldLabelClass,
+    Select,
     segmentClass,
 } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
+import { DateInput } from '../../date-input';
 import { type StudentRegistrationModel } from './model';
 export function StudentIdentity({
     props,
@@ -52,13 +54,9 @@ export function StudentIdentity({
                     className={`flex flex-col gap-2 sm:w-[176px] ${fieldLabelClass}`}
                 >
                     {t('Date of birth')}
-                    <input
-                        type="date"
+                    <DateInput
                         value={data.date_of_birth}
-                        onChange={(e) =>
-                            setData('date_of_birth', e.target.value)
-                        }
-                        className={`${fieldInputClass} font-mono text-[14px]`}
+                        onChange={(iso) => setData('date_of_birth', iso)}
                     />
                     <ErrorText message={errors.date_of_birth} />
                 </label>
@@ -105,23 +103,20 @@ export function StudentIdentity({
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
                 {canSeePrivate && (
-                    <label
+                    <div
                         className={`flex flex-1 flex-col gap-2 ${fieldLabelClass}`}
                     >
                         {t('Religion')}
-                        <select
+                        <Select
                             value={data.religion}
-                            onChange={(e) =>
-                                setData('religion', e.target.value)
-                            }
-                            className={fieldInputClass}
-                        >
-                            <option value="">{t('Not recorded')}</option>
-                            {props.religions.map((religion) => (
-                                <option key={religion}>{religion}</option>
-                            ))}
-                        </select>
-                    </label>
+                            onChange={(v) => setData('religion', v)}
+                            placeholder={t('Not recorded')}
+                            options={props.religions.map((religion) => ({
+                                value: religion,
+                                label: religion,
+                            }))}
+                        />
+                    </div>
                 )}
                 <div
                     className={`flex flex-col gap-2 sm:w-[252px] ${fieldLabelClass}`}

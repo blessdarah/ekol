@@ -59,7 +59,7 @@ export function StartScheme({
                           { count: syllabus },
                       )
                     : t(
-                          'The school has not written this term's syllabus for the subject yet.',
+                          'The school has not written this term’s syllabus for the subject yet.',
                       ),
         },
         {
@@ -93,7 +93,7 @@ export function StartScheme({
             text:
                 syllabus > 0
                     ? t(
-                          'Empty weeks. All :count syllabus sub-topics wait in "Not placed" for you to put in.',
+                          'Empty weeks. All :count syllabus sub-topics wait in “Not placed” for you to put in.',
                           { count: syllabus },
                       )
                     : t('Empty weeks. Add sub-topics of your own.'),
@@ -219,8 +219,7 @@ export function StartScheme({
                                             accept=".xlsx,.xls,.ods,.csv"
                                             onChange={(e) =>
                                                 setFile(
-                                                    e.target.files?.[0] ??
-                                                        null,
+                                                    e.target.files?.[0] ?? null,
                                                 )
                                             }
                                             className="text-[13px] text-text file:mr-3 file:rounded-md file:border file:border-solid file:border-border file:bg-surface file:px-3 file:py-1 file:text-[13px] file:font-semibold file:text-text"

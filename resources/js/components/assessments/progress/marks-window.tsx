@@ -7,6 +7,7 @@ import { show as schedule } from '@/actions/App/Http/Controllers/ExamScheduleCon
 import { amberText, primaryClass, quietClass } from '../ui';
 import { ErrorText, Toggle } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
+import { DateInput } from '../../date-input';
 import { type MarksProgressModel, Tick, STEPS } from './model';
 export function MarksWindow({
     plans,
@@ -147,16 +148,14 @@ export function MarksWindow({
                     }}
                     className="mt-5 flex flex-wrap items-end gap-3 rounded-lg border border-solid border-border bg-surface p-4"
                 >
-                    <label className="flex flex-col gap-[6px] text-[13px] leading-4 font-medium text-text">
+                    <div className="flex flex-col gap-[6px] text-[13px] leading-4 font-medium text-text">
                         {t('Marks close on')}
-                        <input
-                            type="date"
+                        <DateInput
                             value={until}
                             max={termEnds ?? undefined}
-                            onChange={(e) => setUntil(e.target.value)}
-                            className="h-9 rounded-md border border-solid border-border bg-white px-3 font-mono text-[13px] font-normal text-text outline-none focus:border-primary"
+                            onChange={(iso) => setUntil(iso)}
                         />
-                    </label>
+                    </div>
                     <button
                         type="submit"
                         disabled={!until}

@@ -1,5 +1,5 @@
 import { t } from '../../../lib/i18n';
-import { ErrorText, capsLabelClass } from '../../structure/ui';
+import { ErrorText, capsLabelClass, Select } from '../../structure/ui';
 import { amberText, count } from '../ui';
 import { type ClassPlacement, KINDS, type PlacementLevel } from './model';
 
@@ -137,22 +137,20 @@ export function WaitingList({
                 )}
             </div>
             <div className="flex items-center gap-2">
-                <select
-                    aria-label={t('Class to place in')}
+                <Select
+                    label={t('Class to place in')}
                     value={targetId}
-                    onChange={(e) => setTarget(e.target.value)}
+                    onChange={setTarget}
                     disabled={classes.length === 0}
-                    className="h-9 min-w-0 flex-1 rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] text-text outline-none focus:border-primary disabled:opacity-50"
-                >
-                    {classes.length === 0 && (
-                        <option value="">{t('No classes yet')}</option>
-                    )}
-                    {classes.map((option) => (
-                        <option key={option.id} value={option.id}>
-                            {option.name} · {option.placed} / {option.capacity}
-                        </option>
-                    ))}
-                </select>
+                    className="min-w-0 flex-1"
+                    placeholder={
+                        classes.length === 0 ? t('No classes yet') : undefined
+                    }
+                    options={classes.map((option) => ({
+                        value: option.id,
+                        label: `${option.name} · ${option.placed} / ${option.capacity}`,
+                    }))}
+                />
                 <button
                     type="button"
                     disabled={selected.length === 0 || !targetClass}

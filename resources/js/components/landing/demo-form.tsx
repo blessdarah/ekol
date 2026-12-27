@@ -1,5 +1,6 @@
 import { Link } from '@inertiajs/react';
 import { t } from '../../lib/i18n';
+import { Select } from '../structure/ui';
 import { DemoThanks } from './demo-thanks';
 import { type LandingProps, fieldBox, fieldLabel, useDemoForm } from './model';
 
@@ -63,36 +64,29 @@ export function DemoForm(props: LandingProps) {
                 )}
             </label>
             <div className="flex gap-3">
-                <label className="flex min-w-0 flex-1 flex-col gap-[6px]">
+                <div className="flex min-w-0 flex-1 flex-col gap-[6px]">
                     <span className={fieldLabel}>{t('Your role')}</span>
-                    <select
+                    <Select
                         value={form.data.role}
-                        onChange={(e) => form.setData('role', e.target.value)}
-                        className={fieldBox}
-                    >
-                        {roles.map((role) => (
-                            <option key={role} value={role}>
-                                {t(role)}
-                            </option>
-                        ))}
-                    </select>
-                </label>
-                <label className="flex w-[140px] shrink-0 flex-col gap-[6px]">
+                        onChange={(v) => form.setData('role', v)}
+                        options={roles.map((role) => ({
+                            value: role,
+                            label: t(role),
+                        }))}
+                    />
+                </div>
+                <div className="flex w-[140px] shrink-0 flex-col gap-[6px]">
                     <span className={fieldLabel}>{t('Students')}</span>
-                    <select
+                    <Select
                         value={form.data.students}
-                        onChange={(e) =>
-                            form.setData('students', e.target.value)
-                        }
-                        className={fieldBox}
-                    >
-                        {sizes.map((size) => (
-                            <option key={size} value={size}>
-                                {t(size)}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                        onChange={(v) => form.setData('students', v)}
+                        options={sizes.map((size) => ({
+                            value: size,
+                            label: t(size),
+                        }))}
+                        searchable={false}
+                    />
+                </div>
             </div>
             <label className="flex flex-col gap-[6px]">
                 <span className={fieldLabel}>{t('WhatsApp number')}</span>

@@ -17,7 +17,7 @@ export function SchemeSwitch({ mine }: { mine: MySchemeModel }) {
             {schemes.map((option) => (
                 <Link
                     key={option.id}
-                    href={show.url({ query: { scheme: option.id } })}
+                    href={show.url(option.id)}
                     preserveScroll
                     className={`flex h-8 items-center gap-2 rounded-full border border-solid px-3 text-[13px] ${
                         option.id === scheme.id

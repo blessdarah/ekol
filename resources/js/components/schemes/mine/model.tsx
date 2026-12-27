@@ -38,9 +38,6 @@ export interface MineProps {
     toApprove: number;
 }
 
-export const smallSelect =
-    'h-7 rounded-md border border-solid border-border bg-white px-1 text-[12px] text-text outline-none focus:border-primary';
-
 /** The scheme being planned, once the term, opening and scheme all exist. */
 export type OpenScheme = MineProps & {
     term: NonNullable<MineProps['term']>;

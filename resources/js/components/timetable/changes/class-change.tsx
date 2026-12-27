@@ -1,8 +1,8 @@
 import { t } from '../../../lib/i18n';
-import { fieldLabelClass } from '../../structure/ui';
+import { fieldLabelClass, Select } from '../../structure/ui';
 import { shortDate } from '../../students/ui';
 import { TickBox } from '../ui';
-import { inputClass, type TimetableChanges } from './model';
+import { type TimetableChanges } from './model';
 
 /** The lessons to swap, or the lesson and its new room. */
 export function ClassChange({ changes }: { changes: TimetableChanges }) {
@@ -29,58 +29,51 @@ export function ClassChange({ changes }: { changes: TimetableChanges }) {
                 </p>
             ) : (
                 <div className="flex flex-col gap-4 sm:flex-row">
-                    <label
+                    <div
                         className={`flex min-w-0 flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                     >
                         {mode === 'swap' ? t('First lesson') : t('Lesson')}
-                        <select
+                        <Select
                             value={first}
-                            onChange={(e) => setFirst(e.target.value)}
-                            className={inputClass}
-                        >
-                            <option value="">{t('Choose a lesson')}</option>
-                            {slots.map((slot) => (
-                                <option key={slot.id} value={slot.id}>
-                                    {t(slot.label)}
-                                    {mode === 'room'
+                            onChange={setFirst}
+                            placeholder={t('Choose a lesson')}
+                            options={slots.map((slot) => ({
+                                value: slot.id,
+                                label:
+                                    t(slot.label) +
+                                    (mode === 'room'
                                         ? ` · ${slot.room ?? t('no room')}`
-                                        : ''}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                                        : ''),
+                            }))}
+                        />
+                    </div>
                     {mode === 'swap' ? (
-                        <label
+                        <div
                             className={`flex min-w-0 flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                         >
                             {t('Swap with')}
-                            <select
+                            <Select
                                 value={second}
-                                onChange={(e) => setSecond(e.target.value)}
-                                className={inputClass}
-                            >
-                                <option value="">{t('Choose a lesson')}</option>
-                                {slots
+                                onChange={setSecond}
+                                placeholder={t('Choose a lesson')}
+                                options={slots
                                     .filter((slot) => slot.id !== first)
-                                    .map((slot) => (
-                                        <option key={slot.id} value={slot.id}>
-                                            {t(slot.label)}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
+                                    .map((slot) => ({
+                                        value: slot.id,
+                                        label: t(slot.label),
+                                    }))}
+                            />
+                        </div>
                     ) : (
-                        <label
+                        <div
                             className={`flex min-w-0 flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                         >
                             {t('New room')}
-                            <select
+                            <Select
                                 value={room}
-                                onChange={(e) => setRoom(e.target.value)}
-                                className={inputClass}
-                            >
-                                <option value="">{t('Choose a room')}</option>
-                                {(props.rooms ?? [])
+                                onChange={setRoom}
+                                placeholder={t('Choose a room')}
+                                options={(props.rooms ?? [])
                                     .filter(
                                         (option) =>
                                             option.id !==
@@ -88,16 +81,12 @@ export function ClassChange({ changes }: { changes: TimetableChanges }) {
                                                 (slot) => slot.id === first,
                                             )?.room_id,
                                     )
-                                    .map((option) => (
-                                        <option
-                                            key={option.id}
-                                            value={option.id}
-                                        >
-                                            {option.code}
-                                        </option>
-                                    ))}
-                            </select>
-                        </label>
+                                    .map((option) => ({
+                                        value: option.id,
+                                        label: option.code,
+                                    }))}
+                            />
+                        </div>
                     )}
                 </div>
             )}

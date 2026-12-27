@@ -3,6 +3,7 @@ import { useContext, useState } from 'react';
 import { updateProfile } from '@/actions/App/Http/Controllers/SetupController';
 import LogoCropper, { LOGO_MIN_SIDE, loadImage } from './logo-cropper';
 import { t } from '../../lib/i18n';
+import { Select } from '../structure/ui';
 import {
     type SchoolProp,
     SaveContext,
@@ -160,31 +161,30 @@ export function ProfileZone({ school }: { school: SchoolProp }) {
                     <ZoneError message={uploadError ?? error} />
                 </div>
             </div>
-            <label className="flex flex-wrap items-center gap-3 border-t border-solid border-border pt-4 text-[13px] leading-4 font-medium text-text">
+            <div className="flex flex-wrap items-center gap-3 border-t border-solid border-border pt-4 text-[13px] leading-4 font-medium text-text">
                 {t('School language')}
-                <select
+                <Select
                     value={school.locale}
-                    onChange={(e) =>
+                    onChange={(v) =>
                         router.patch(
                             updateProfile.url(),
-                            { locale: e.target.value },
+                            { locale: v },
                             { preserveScroll: true, preserveState: true },
                         )
                     }
-                    className="h-9 rounded-md border border-solid border-border bg-white px-2 text-[13px] leading-4 font-normal text-text outline-none focus:border-primary"
-                >
-                    {Object.entries(locales).map(([code, name]) => (
-                        <option key={code} value={code}>
-                            {name}
-                        </option>
-                    ))}
-                </select>
+                    options={Object.entries(locales).map(([code, name]) => ({
+                        value: code,
+                        label: name,
+                    }))}
+                    size="compact"
+                    searchable={false}
+                />
                 <span className="font-normal text-text-muted">
                     {t(
                         'What people see until they choose their own language, and the language of sign-in for your school.',
                     )}
                 </span>
-            </label>
+            </div>
             {cropping && (
                 <LogoCropper
                     image={cropping}

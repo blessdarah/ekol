@@ -1,5 +1,5 @@
 import { t } from '../../../lib/i18n';
-import { capsLabelClass } from '../../structure/ui';
+import { Select, capsLabelClass } from '../../structure/ui';
 import { amberText } from '../ui';
 import { type TimetableChanges } from './model';
 
@@ -77,29 +77,23 @@ export function CoverTable({ changes }: { changes: TimetableChanges }) {
                                                     })}
                                         </span>
                                     </span>
-                                    <select
-                                        aria-label={t('Cover for :title', {
+                                    <Select
+                                        label={t('Cover for :title', {
                                             title: lesson.title,
                                         })}
                                         value={value}
                                         disabled={lesson.covers.length === 0}
-                                        onChange={(e) =>
+                                        onChange={(v) =>
                                             setCovers({
                                                 ...covers,
-                                                [lesson.id]: e.target.value,
+                                                [lesson.id]: v,
                                             })
                                         }
-                                        className="h-[34px] w-[240px] shrink-0 rounded-md border border-solid border-border bg-white px-[10px] text-[13px] leading-4 text-text outline-none focus:border-primary disabled:opacity-50"
-                                    >
-                                        <option value="">
-                                            {t('No cover')}
-                                        </option>
-                                        {lesson.covers.map((cover) => (
-                                            <option
-                                                key={cover.id}
-                                                value={cover.id}
-                                            >
-                                                {cover.teaches
+                                        options={[
+                                            { value: '', label: t('No cover') },
+                                            ...lesson.covers.map((cover) => ({
+                                                value: cover.id,
+                                                label: cover.teaches
                                                     ? t(
                                                           ':cover · free, teaches it',
                                                           {
@@ -111,10 +105,12 @@ export function CoverTable({ changes }: { changes: TimetableChanges }) {
                                                           {
                                                               cover: cover.name,
                                                           },
-                                                      )}
-                                            </option>
-                                        ))}
-                                    </select>
+                                                      ),
+                                            })),
+                                        ]}
+                                        size="compact"
+                                        className="w-[240px] shrink-0"
+                                    />
                                 </div>
                             );
                         })}

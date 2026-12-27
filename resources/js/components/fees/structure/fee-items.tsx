@@ -1,7 +1,12 @@
 import { t } from '../../../lib/i18n';
-import { capsLabelClass, ErrorText, PlusIcon } from '../../structure/ui';
+import {
+    capsLabelClass,
+    ErrorText,
+    PlusIcon,
+    Select,
+} from '../../structure/ui';
 import { figure } from '../ui';
-import { type FeeStructure, linkClass, selectClass, moveClass } from './model';
+import { type FeeStructure, linkClass, moveClass } from './model';
 
 /** What the school charges: each item, spread or up front, and for whom. */
 export function FeeItems({ fees }: { fees: FeeStructure }) {
@@ -78,44 +83,56 @@ export function FeeItems({ fees }: { fees: FeeStructure }) {
                                     placeholder={t('e.g. PTA contribution')}
                                     className={`h-9 min-w-[160px] flex-1 rounded-md border border-solid bg-white px-[10px] text-[14px] leading-[18px] font-medium text-text outline-none placeholder:font-normal placeholder:text-text-muted focus:border-primary ${error ? 'border-danger' : 'border-border'}`}
                                 />
-                                <select
-                                    aria-label={t('How :item is paid', {
+                                <Select
+                                    label={t('How :item is paid', {
                                         item: item.name || 'the item',
                                     })}
                                     value={item.spread ? 'spread' : 'upfront'}
-                                    onChange={(e) =>
+                                    onChange={(v) =>
                                         change(item.key, {
-                                            spread: e.target.value === 'spread',
+                                            spread: v === 'spread',
                                         })
                                     }
-                                    className={selectClass}
-                                >
-                                    <option value="spread">
-                                        {t('Spread over the installments')}
-                                    </option>
-                                    <option value="upfront">
-                                        {t('In full with the 1st installment')}
-                                    </option>
-                                </select>
-                                <select
-                                    aria-label={t('Who pays :item', {
+                                    options={[
+                                        {
+                                            value: 'spread',
+                                            label: t(
+                                                'Spread over the installments',
+                                            ),
+                                        },
+                                        {
+                                            value: 'upfront',
+                                            label: t(
+                                                'In full with the 1st installment',
+                                            ),
+                                        },
+                                    ]}
+                                    size="compact"
+                                    searchable={false}
+                                />
+                                <Select
+                                    label={t('Who pays :item', {
                                         item: item.name || 'the item',
                                     })}
                                     value={item.new_only ? 'new' : 'all'}
-                                    onChange={(e) =>
+                                    onChange={(v) =>
                                         change(item.key, {
-                                            new_only: e.target.value === 'new',
+                                            new_only: v === 'new',
                                         })
                                     }
-                                    className={selectClass}
-                                >
-                                    <option value="all">
-                                        {t('Every student')}
-                                    </option>
-                                    <option value="new">
-                                        {t('New students only')}
-                                    </option>
-                                </select>
+                                    options={[
+                                        {
+                                            value: 'all',
+                                            label: t('Every student'),
+                                        },
+                                        {
+                                            value: 'new',
+                                            label: t('New students only'),
+                                        },
+                                    ]}
+                                    size="compact"
+                                    searchable={false}
+                                />
                                 <button
                                     type="button"
                                     onClick={() =>

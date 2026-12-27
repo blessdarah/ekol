@@ -18,7 +18,7 @@ function SubjectRoster(props: RosterProps) {
 
     return (
         <div className="flex flex-col gap-7 lg:min-h-[calc(100vh-56px)]">
-            <Head title={t('Rooms and subjects')} />
+            <Head title={t('Subjects')} />
             <RosterHeader roster={roster} />
 
             {counts.total === 0 ? (

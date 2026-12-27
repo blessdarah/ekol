@@ -14,6 +14,7 @@ import {
 import Breadcrumbs from '../../components/shell/breadcrumbs';
 import {
     ErrorText,
+    Select,
     StreamChip,
     capsLabelClass,
     fieldInputClass,
@@ -254,23 +255,20 @@ function ChangeSeries({ student, current, series, reasons }: ChangeProps) {
 
                     <div className="flex flex-col gap-3">
                         <div className="flex flex-col gap-3 sm:flex-row">
-                            <label
+                            <div
                                 className={`flex flex-col gap-[6px] sm:w-[240px] ${fieldLabelClass}`}
                             >
                                 {t('Reason')}
-                                <select
+                                <Select
                                     value={data.reason}
-                                    onChange={(e) =>
-                                        setData('reason', e.target.value)
-                                    }
-                                    className={`${fieldInputClass} text-[14px]`}
-                                >
-                                    {reasons.map((reason) => (
-                                        <option key={reason}>{reason}</option>
-                                    ))}
-                                </select>
+                                    onChange={(v) => setData('reason', v)}
+                                    options={reasons.map((reason) => ({
+                                        value: reason,
+                                        label: reason,
+                                    }))}
+                                />
                                 <ErrorText message={errors.reason} />
-                            </label>
+                            </div>
                             <label
                                 className={`flex flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                             >

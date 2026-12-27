@@ -7,6 +7,7 @@ import {
     capsLabelClass,
     fieldLabelClass,
 } from '../../components/structure/ui';
+import { DateInput } from '../../components/date-input';
 import {
     TimetableHeader,
     type TimetablePhase,
@@ -208,21 +209,19 @@ function Publish({
                         <p className={capsLabelClass}>
                             {t('When you publish')}
                         </p>
-                        <label
+                        <div
                             className={`flex flex-col gap-[6px] ${fieldLabelClass}`}
                         >
                             {t('Takes effect on')}
-                            <input
-                                type="date"
+                            <DateInput
                                 value={form.data.effective_on}
                                 max={termEnds}
-                                onChange={(e) =>
-                                    form.setData('effective_on', e.target.value)
+                                onChange={(iso) =>
+                                    form.setData('effective_on', iso)
                                 }
-                                className="h-10 w-full rounded-md border border-solid border-border bg-white px-3 font-mono text-[14px] leading-[18px] text-text outline-none focus:border-primary"
                             />
                             <ErrorText message={errors.effective_on} />
-                        </label>
+                        </div>
                         <p className="text-[13px] leading-[18px] text-text-muted">
                             {t(
                                 'Nobody is told automatically. Share the new timetable with teachers and families yourself.',

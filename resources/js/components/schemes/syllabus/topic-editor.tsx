@@ -1,6 +1,10 @@
 import { router } from '@inertiajs/react';
 import { destroy } from '@/actions/App/Http/Controllers/SyllabusController';
-import { outlineButtonClass, solidButtonClass } from '../../structure/ui';
+import {
+    Select,
+    outlineButtonClass,
+    solidButtonClass,
+} from '../../structure/ui';
 import { t } from '../../../lib/i18n';
 import { smallInput, type TopicEditorProps, useTopicEditor } from './model';
 import { TopicSubtopics } from './topic-subtopics';
@@ -28,25 +32,25 @@ export function TopicEditor(props: TopicEditorProps) {
                         autoFocus
                     />
                 </label>
-                <label className="flex flex-col gap-1 text-[12px] font-medium text-text">
+                <div className="flex flex-col gap-1 text-[12px] font-medium text-text">
                     {t('Term')}
-                    <select
-                        value={topic.term_sequence}
-                        onChange={(e) =>
+                    <Select
+                        label={t('Term')}
+                        value={String(topic.term_sequence)}
+                        onChange={(v) =>
                             setTopic({
                                 ...topic,
-                                term_sequence: Number(e.target.value),
+                                term_sequence: Number(v),
                             })
                         }
-                        className={smallInput}
-                    >
-                        {[1, 2, 3].map((term) => (
-                            <option key={term} value={term}>
-                                {t('Term :number', { number: term })}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                        options={[1, 2, 3].map((term) => ({
+                            value: String(term),
+                            label: t('Term :number', { number: term }),
+                        }))}
+                        size="compact"
+                        searchable={false}
+                    />
+                </div>
                 <label className="flex flex-col gap-1 text-[12px] font-medium text-text">
                     {t('From week')}
                     <input

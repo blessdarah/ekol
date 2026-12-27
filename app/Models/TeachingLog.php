@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Enums\SchemeStatus;
-use App\Http\Controllers\AttendanceController;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -91,7 +90,7 @@ class TeachingLog extends Model
                 continue;
             }
 
-            foreach (AttendanceController::lessonsOn($teacher, $school, $live, $day) as $slot) {
+            foreach (TimetableSlot::lessonsOn($teacher, $school, $live, $day) as $slot) {
                 if (! $slot->period) {
                     continue;
                 }
@@ -149,11 +148,11 @@ class TeachingLog extends Model
      */
     public static function submittedKeys(array $slotIds): array
     {
-        return static::whereIn('timetable_slot_id', $slotIds)
+        return array_values(static::whereIn('timetable_slot_id', $slotIds)
             ->whereNotNull('submitted_at')
             ->get(['timetable_slot_id', 'date'])
             ->map(fn (self $log) => $log->timetable_slot_id.'|'.$log->date->toDateString())
-            ->all();
+            ->all());
     }
 
     /**
