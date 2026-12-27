@@ -5,6 +5,7 @@ namespace App\Http\Middleware;
 use App\Enums\InvoiceStatus;
 use App\Enums\UserRole;
 use App\Http\SchoolContext;
+use App\Models\Announcement;
 use App\Models\Invoice;
 use App\Models\School;
 use App\Models\TeachingLog;
@@ -65,6 +66,7 @@ class HandleInertiaRequests extends Middleware
             'shellUser' => fn () => $this->sharedShellUser($request),
             'feeBadge' => fn () => $this->sharedFeeBadge($request),
             'logBadge' => fn () => $this->sharedLogBadge($request),
+            'announcementBadge' => fn () => $this->sharedAnnouncementBadge($request),
         ];
     }
 
@@ -194,6 +196,22 @@ class HandleInertiaRequests extends Middleware
 
         $term = $this->currentTerm($school);
         $count = count(TeachingLog::waitingFor($user, $school, $term, now($school->timezone)));
+
+        return $count > 0 ? $count : null;
+    }
+
+    /**
+     * Announcements a teacher has not opened yet.
+     */
+    protected function sharedAnnouncementBadge(Request $request): ?int
+    {
+        $user = $request->user();
+
+        if (! $user instanceof User || ! $this->currentSchool() || ! $user->can('read-announcements')) {
+            return null;
+        }
+
+        $count = Announcement::forSchool((string) $user->school_id)->unreadBy($user)->count();
 
         return $count > 0 ? $count : null;
     }

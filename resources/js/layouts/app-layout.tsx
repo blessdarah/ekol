@@ -17,6 +17,7 @@ export interface ShellSharedProps {
     shellUser: ShellUser | null;
     feeBadge: number | null;
     logBadge?: number | null;
+    announcementBadge?: number | null;
     platformVisit: { school: string; started: string; expires: string } | null;
     demoSchool: { expires: string } | null;
     [key: string]: unknown;
@@ -112,7 +113,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         </strong>
                         <p>
                             {t('Open until')} {props.demoSchool.expires} ·{' '}
-                            {t('mobile money and messages are off')}
+                            {t('messages are off')}
                         </p>
                     </div>
                     <Link
@@ -172,6 +173,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     user={props.shellUser ?? null}
                     feeBadge={props.feeBadge ?? null}
                     logBadge={props.logBadge ?? null}
+                    announcementBadge={props.announcementBadge ?? null}
                     open={menuOpen}
                 />
                 <main className="flex min-w-0 flex-1 justify-center px-4 py-5 font-auth sm:px-6 lg:px-10 lg:py-7 print:block print:p-0">

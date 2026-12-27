@@ -183,6 +183,9 @@ export function AmountsByLevel({ fees }: { fees: FeeStructure }) {
                 {hasNewOnly ? t(', before what new students pay on top') : ''}
                 {t(
                     '. Changing the fees does not change invoices already issued; it applies to students billed from now on.',
+                )}{' '}
+                {t(
+                    'Only where a fee is paid is also updated on bills already issued, unless they have an exemption or money was already paid towards that fee.',
                 )}
             </p>
         </section>

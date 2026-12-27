@@ -1,4 +1,5 @@
 import { t, tChoice } from '../../../lib/i18n';
+import { type ReaderAnnouncement } from '../../announcements/model';
 
 export interface Lesson {
     id: string;
@@ -32,6 +33,8 @@ export interface TodayProps {
     name: string;
     hasTimetable: boolean;
     isSchoolDay: boolean;
+    /** The latest ones the teacher has not opened. */
+    announcements: ReaderAnnouncement[];
     lessons: Lesson[];
     unmarked: number;
     next: Lesson | null;

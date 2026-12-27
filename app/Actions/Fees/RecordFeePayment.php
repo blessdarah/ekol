@@ -25,13 +25,17 @@ class RecordFeePayment
 
         return DB::transaction(function () use ($actor, $school, $invoice, $data) {
             $locked = Invoice::lockForLedger($invoice->id);
-            $balance = $locked->ledgerMinor()['balance'];
+            $ledger = $locked->ledgerMinor();
+            $balance = $ledger['school']['balance'];
 
             if (Money::units((string) $data['amount']) > $balance) {
                 throw ValidationException::withMessages([
-                    'amount' => $balance > 0
-                        ? __('That is more than the :amount still owed.', ['amount' => number_format(Money::number($balance), 2)])
-                        : __('This invoice is already paid in full.'),
+                    'amount' => match (true) {
+                        $balance > 0 && $ledger['ministry']['due'] > 0 => __('That is more than the :amount still owed to the school. The rest is paid on the ministry’s portal.', ['amount' => number_format(Money::number($balance), 2)]),
+                        $balance > 0 => __('That is more than the :amount still owed.', ['amount' => number_format(Money::number($balance), 2)]),
+                        $ledger['ministry']['balance'] > 0 => __('The school’s own fees are paid in full. What is left is paid on the ministry’s portal.'),
+                        default => __('This invoice is already paid in full.'),
+                    },
                 ]);
             }
 

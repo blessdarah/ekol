@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicationRosterController;
 use App\Http\Controllers\AssessmentController;
@@ -25,9 +26,10 @@ use App\Http\Controllers\LandingController;
 use App\Http\Controllers\LevelController;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\MarkSheetController;
+use App\Http\Controllers\MinistryReceiptController;
 use App\Http\Controllers\MobilePaymentController;
 use App\Http\Controllers\ParentController;
-use App\Http\Controllers\PayController;
+use App\Http\Controllers\ParentFeeController;
 use App\Http\Controllers\PlatformAuthController;
 use App\Http\Controllers\PlatformController;
 use App\Http\Controllers\ProfileController;
@@ -61,6 +63,7 @@ use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\SubjectRegistrationController;
 use App\Http\Controllers\SubjectTemplateController;
 use App\Http\Controllers\SyllabusController;
+use App\Http\Controllers\TeacherAnnouncementController;
 use App\Http\Controllers\TeacherSchemeController;
 use App\Http\Controllers\TeacherTimetableController;
 use App\Http\Controllers\TeachingLogController;
@@ -196,6 +199,23 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
             Route::post('/{staff}/access', [StaffAccessController::class, 'saveAccess'])->name('staff.access.save');
             Route::post('/{staff}/reminder', [StaffAccessController::class, 'remind'])->name('staff.remind');
             Route::patch('/{staff}/hours', [StaffController::class, 'updateHours'])->name('staff.hours');
+        });
+
+        Route::group(['prefix' => 'announcements', 'middleware' => 'can:manage-announcements'], function () {
+            Route::get('/', [AnnouncementController::class, 'index'])->name('announcements');
+            Route::get('/new', [AnnouncementController::class, 'create'])->name('announcements.create');
+            Route::post('/', [AnnouncementController::class, 'store'])->name('announcements.store');
+            Route::get('/{announcement}', [AnnouncementController::class, 'show'])->whereUuid('announcement')->name('announcements.show');
+            Route::get('/{announcement}/edit', [AnnouncementController::class, 'edit'])->whereUuid('announcement')->name('announcements.edit');
+            Route::put('/{announcement}', [AnnouncementController::class, 'update'])->whereUuid('announcement')->name('announcements.update');
+            Route::post('/{announcement}/publish', [AnnouncementController::class, 'publish'])->whereUuid('announcement')->name('announcements.publish');
+            Route::post('/{announcement}/unschedule', [AnnouncementController::class, 'unschedule'])->whereUuid('announcement')->name('announcements.unschedule');
+            Route::delete('/{announcement}', [AnnouncementController::class, 'destroy'])->whereUuid('announcement')->name('announcements.destroy');
+        });
+
+        Route::group(['prefix' => 'my-announcements', 'middleware' => 'can:read-announcements'], function () {
+            Route::get('/', [TeacherAnnouncementController::class, 'index'])->name('my-announcements');
+            Route::get('/{announcement}', [TeacherAnnouncementController::class, 'show'])->whereUuid('announcement')->name('my-announcements.show');
         });
 
         Route::group(['prefix' => 'pta-teachers', 'middleware' => 'can:pay-staff'], function () {
@@ -338,7 +358,11 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
             Route::delete('/invoices/{invoice}/exemption', [FeeExemptionController::class, 'removeExemption'])->name('fees.exemption.remove');
             Route::get('/payments/{payment}/receipt', [FeePaymentController::class, 'receipt'])->name('fees.receipt');
             Route::get('/mobile-money', [MobilePaymentController::class, 'index'])->name('fees.mobile');
-            Route::post('/mobile-money/{payment}/check', [MobilePaymentController::class, 'check'])->name('fees.mobile.check');
+            Route::get('/ministry-receipts', [MinistryReceiptController::class, 'index'])->name('fees.ministry');
+            Route::post('/students/{student}/ministry-receipts', [MinistryReceiptController::class, 'store'])->name('fees.ministry.store');
+            Route::post('/ministry-receipts/{receipt}/confirm', [MinistryReceiptController::class, 'confirm'])->name('fees.ministry.confirm');
+            Route::post('/ministry-receipts/{receipt}/refuse', [MinistryReceiptController::class, 'refuse'])->name('fees.ministry.refuse');
+            Route::get('/ministry-receipts/{receipt}/scan', [MinistryReceiptController::class, 'scan'])->name('fees.ministry.scan');
         });
 
         Route::group(['prefix' => 'assessments'], function () {
@@ -391,13 +415,9 @@ Route::group(['prefix' => 'parents', 'middleware' => SetLocale::class], function
     Route::get('/home', [ParentController::class, 'home'])->name('parents.home');
     Route::get('/attendance', [ParentController::class, 'attendance'])->name('parents.attendance');
     Route::post('/leave', [ParentController::class, 'leave'])->name('parents.leave');
-    Route::get('/receipts/{payment}', [PayController::class, 'receipt'])->name('parents.receipt');
-    Route::get('/pay', [PayController::class, 'amount'])->name('parents.pay');
-    Route::post('/pay', [PayController::class, 'chooseAmount'])->name('parents.pay.amount');
-    Route::get('/pay/phone', [PayController::class, 'phone'])->name('parents.pay.phone');
-    Route::post('/pay/phone', [PayController::class, 'store'])->middleware('throttle:6,1')->name('parents.pay.store');
-    Route::get('/pay/requests/{payment}', [PayController::class, 'status'])->name('parents.pay.status');
-    Route::post('/pay/requests/{payment}/retry', [PayController::class, 'retry'])->middleware('throttle:6,1')->name('parents.pay.retry');
+    Route::get('/receipts/{payment}', [ParentFeeController::class, 'receipt'])->name('parents.receipt');
+    Route::get('/fees', [ParentFeeController::class, 'show'])->name('parents.fees');
+    Route::get('/pay', fn () => redirect()->route('parents.fees'))->name('parents.pay');
 });
 
 Route::group(['prefix' => 'register', 'middleware' => SetLocale::class], function () {

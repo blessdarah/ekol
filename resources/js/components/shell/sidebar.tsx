@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { show as profile } from '@/actions/App/Http/Controllers/ProfileController';
 import { logout } from '@/actions/App/Http/Controllers/Auth/LoginController';
 import { logout as platformLogout } from '@/actions/App/Http/Controllers/PlatformAuthController';
+import { index as teacherAnnouncements } from '@/actions/App/Http/Controllers/TeacherAnnouncementController';
 import { useT } from '../../lib/i18n';
 import LanguageSwitch from './language-switch';
 import { Icons, NAV_SECTIONS, TEACHER_NAV_SECTIONS } from './nav';
@@ -280,6 +281,7 @@ export default function Sidebar({
     user,
     feeBadge,
     logBadge = null,
+    announcementBadge = null,
     open = false,
 }: {
     school: ShellSchool | null;
@@ -287,6 +289,8 @@ export default function Sidebar({
     feeBadge: number | null;
     /** Lessons taught but not logged yet, for a teacher. */
     logBadge?: number | null;
+    /** Announcements not opened yet, for a teacher. */
+    announcementBadge?: number | null;
     /** Whether the menu is slid in, on screens too narrow to keep it in view. */
     open?: boolean;
 }) {
@@ -349,7 +353,9 @@ export default function Sidebar({
                                     ? feeBadge
                                     : link.href === '/teaching-log'
                                       ? logBadge
-                                      : null;
+                                      : link.href === teacherAnnouncements.url()
+                                        ? announcementBadge
+                                        : null;
 
                             return (
                                 <Link

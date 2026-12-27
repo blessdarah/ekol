@@ -9,7 +9,6 @@ use App\Models\DemoRequest;
 use App\Models\DemoSchoolBuilder;
 use App\Models\Invoice;
 use App\Models\Mark;
-use App\Models\MobilePayment;
 use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolVisit;
@@ -17,13 +16,11 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
 use App\Notifications\PlatformSignInCode;
-use BlessDarah\PhpCampay\Campay;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function platformAdmin(): User
 {
@@ -269,22 +266,6 @@ test('demo links require a valid signature and the correct school host then sign
     expect(Auth::guard('web')->id())->toBe($demo->fresh()->demo_user_id);
     $this->get('http://'.$school->slug.'.ekol.test/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page->where('demoSchool.expires', $school->demo_expires_at->toDateString()));
     $this->get('http://'.$school->slug.'.ekol.test/staff/'.$demo->fresh()->demo_user_id.'/access')->assertForbidden();
-});
-
-test('demo mobile money cannot reach the gateway', function () {
-    $demo = platformDemo();
-    $school = app(DemoSchoolBuilder::class)->create($demo);
-    $gateway = Mockery::mock(Campay::class);
-    $gateway->shouldNotReceive('collect');
-    $student = Student::where('school_id', $school->id)->firstOrFail();
-    $invoice = Invoice::where('student_id', $student->id)->firstOrFail();
-    try {
-        MobilePayment::start($invoice, $student, 1000, '677123456', $gateway);
-        $this->fail('A demo payment must be refused.');
-    } catch (HttpException $error) {
-        expect($error->getStatusCode())->toBe(403);
-    }
-    expect(MobilePayment::count())->toBe(0);
 });
 
 test('demo extension is limited to once and expired demos close and are deleted a week later', function () {

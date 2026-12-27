@@ -42,7 +42,7 @@ export function PayPanel({
                 )}
                 {canManageFees && (
                     <div className="flex flex-col gap-2">
-                        {invoice.balance > 0 && (
+                        {invoice.school.balance > 0 && (
                             <Link
                                 href={ledger.url(student.id, {
                                     query: {

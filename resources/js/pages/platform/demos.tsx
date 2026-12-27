@@ -223,7 +223,7 @@ export default function Demos({
                 action(selected, 'close', 'Close, not interested')}
             <p className="text-xs leading-[18px] text-text-muted">
                 {t(
-                    'Demo schools contain sample data. Mobile money and messages are off, so nothing real is charged or sent. The WhatsApp button opens a prepared message for you to send.',
+                    'Demo schools contain sample data. Messages are off, so nothing real is sent. The WhatsApp button opens a prepared message for you to send.',
                 )}
             </p>
         </>

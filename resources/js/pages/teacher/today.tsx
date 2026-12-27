@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import { withAppShell } from '../../layouts/app-layout';
 import { t } from '../../lib/i18n';
+import { AnnouncementsCard } from '../../components/teacher/today/announcements-card';
 import { LessonsCard } from '../../components/teacher/today/lessons-card';
 import { MarksCard } from '../../components/teacher/today/marks-card';
 import { MarksNote } from '../../components/teacher/today/marks-note';
@@ -19,6 +20,8 @@ function Today(props: TodayProps) {
         <div className="flex flex-col gap-6">
             <Head title={t('Today')} />
             <TodayHeader today={today} />
+
+            <AnnouncementsCard announcements={props.announcements} />
 
             <NextLesson today={today} />
 

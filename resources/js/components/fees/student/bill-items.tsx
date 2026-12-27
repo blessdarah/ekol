@@ -23,6 +23,8 @@ export function BillItems({ invoice }: { invoice: Invoice }) {
                                 {item.upfront
                                     ? t('In full with the 1st installment')
                                     : t('Spread over the installments')}
+                                {item.ministry &&
+                                    ` · ${t('paid to the ministry')}`}
                                 {item.amount < item.billed &&
                                     t(' · :billed before the exemption', {
                                         billed: figure(item.billed),

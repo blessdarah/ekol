@@ -29,8 +29,8 @@ class GrantInvoiceExemption
 
         DB::transaction(function () use ($actor, $school, $target, $data, $percentBasisPoints) {
             $locked = Invoice::lockForLedger($target->id);
-            $gross = Money::units($locked->amount_due);
-            $paid = Money::sum($locked->payments->pluck('amount'));
+            $gross = $locked->schoolGrossMinor();
+            $paid = $locked->ledgerMinor()['school']['paid'];
 
             $amount = match ($percentBasisPoints) {
                 null => Money::units((string) $data['value']),

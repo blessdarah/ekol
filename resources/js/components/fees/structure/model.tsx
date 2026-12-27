@@ -11,6 +11,7 @@ export interface ItemRow {
     name: string;
     spread: boolean;
     new_only: boolean;
+    ministry: boolean;
     amounts: Record<string, number>;
     billed: number;
     collected: number;
@@ -48,6 +49,7 @@ export interface ItemDraft {
     name: string;
     spread: boolean;
     new_only: boolean;
+    ministry: boolean;
     amounts: Record<string, string>;
 }
 
@@ -72,6 +74,7 @@ export function draft(item: ItemRow, keepId: boolean): ItemDraft {
         name: item.name,
         spread: item.spread,
         new_only: item.new_only,
+        ministry: item.ministry,
         amounts: Object.fromEntries(
             Object.entries(item.amounts).map(([level, amount]) => [
                 level,
@@ -89,6 +92,7 @@ export function fingerprint(items: ItemDraft[]): string {
             item.name.trim(),
             item.spread,
             item.new_only,
+            item.ministry,
             Object.entries(item.amounts)
                 .filter(
                     ([, amount]) =>
@@ -216,6 +220,7 @@ export function useFeeStructure({
                 name: drafts.length === 0 ? t('School fees') : '',
                 spread: drafts.length === 0,
                 new_only: false,
+                ministry: false,
                 amounts: {},
             },
         ]);
@@ -229,6 +234,7 @@ export function useFeeStructure({
                 name: item.name,
                 spread: item.spread,
                 new_only: item.new_only,
+                ministry: item.ministry,
                 amounts: Object.fromEntries(
                     Object.entries(item.amounts).map(([level, amount]) => [
                         level,
