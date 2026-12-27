@@ -1,5 +1,5 @@
 import { useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     store,
     update,
@@ -29,16 +29,24 @@ export interface RoomsProps {
     schoolDays: number;
     periods: { id: string; label: string }[];
     kinds: { value: string; label: string; special: boolean }[];
-    subjects: { id: string; name: string; room_kind: string | null }[];
     rooms: RoomRow[];
 }
 
 export type RoomPanelProps = Omit<RoomsProps, 'rooms' | 'booking'> & {
     room: RoomRow | null;
+    onAdded: (id: string | null) => void;
+    onCancel: () => void;
 };
 
-export const inputClass =
-    'h-9 w-full rounded-md border border-solid border-border bg-white px-[10px] text-[14px] leading-[18px] text-text outline-none focus:border-primary';
+/** The room a link asks for, as in /timetable/rooms?room=… */
+function roomInUrl(url: string): string | null {
+    return new URLSearchParams(url.split('?')[1] ?? '').get('room');
+}
+
+/** Above this share of the week there is little room to move lessons. */
+export function isNearlyFull(booked: number, slotsAWeek: number): boolean {
+    return slotsAWeek > 0 && booked / slotsAWeek >= 0.9;
+}
 
 export const GROUPS = [
     { key: 'all', label: 'All', test: () => true },
@@ -62,27 +70,61 @@ export const GROUPS = [
 
 /** Which rooms show, and which one is open in the panel. */
 export function useRooms({ rooms, booking, ...shared }: RoomsProps) {
-    const params = new URLSearchParams(usePage().url.split('?')[1] ?? '');
+    const { url } = usePage();
     const [group, setGroup] = useState('all');
-    const adding = params.get('new') === '1';
+    const [selectedId, setSelectedId] = useState(() => roomInUrl(url));
+    const [adding, setAdding] = useState(false);
+    const panel = useRef<HTMLDivElement>(null);
+    const [picks, setPicks] = useState(0);
+    const test = GROUPS.find((option) => option.key === group)?.test;
+    const shown = rooms.filter((room) => test?.(room.kind));
     const selected = adding
         ? null
-        : (rooms.find((room) => room.id === params.get('room')) ??
-          rooms[0] ??
-          null);
-    const shown = rooms.filter((room) =>
-        GROUPS.find((option) => option.key === group)?.test(room.kind),
-    );
+        : (rooms.find((room) => room.id === selectedId) ?? shown[0] ?? null);
+
+    // On narrow screens the panel sits below the list, out of sight.
+    useEffect(() => {
+        if (picks > 0 && !window.matchMedia('(min-width: 1024px)').matches) {
+            panel.current?.scrollIntoView({
+                behavior: 'smooth',
+                block: 'start',
+            });
+        }
+    }, [picks]);
+
+    function choose(id: string | null) {
+        setAdding(false);
+        setSelectedId(id);
+        setPicks((current) => current + 1);
+    }
+
+    function add() {
+        setAdding(true);
+        setPicks((current) => current + 1);
+    }
+
+    function filter(next: string) {
+        const kept = GROUPS.find((option) => option.key === next)?.test;
+        setGroup(next);
+
+        if (selected && !kept?.(selected.kind)) {
+            setSelectedId(null);
+        }
+    }
 
     return {
         rooms,
         booking,
         shared,
         group,
-        setGroup,
+        filter,
         adding,
+        add,
+        cancelAdding: () => setAdding(false),
+        choose,
         selected,
         shown,
+        panel,
     };
 }
 
@@ -95,18 +137,15 @@ export function useRoomPanel({
     schoolDays,
     periods,
     kinds,
-    subjects,
+    onAdded,
 }: RoomPanelProps) {
     const form = useForm({
         code: room?.code ?? '',
         kind: room?.kind ?? 'classroom',
         capacity: String(room?.capacity ?? 45),
         unavailable: room?.unavailable ?? ([] as Block[]),
-        subject_ids: subjects
-            .filter((subject) => room && subject.room_kind === room.kind)
-            .map((subject) => subject.id),
     });
-    const { data, setData, processing } = form;
+    const { data, setData, processing, isDirty } = form;
     const errors = form.errors as Record<string, string | undefined>;
     const days = WEEKDAYS.map((name) => t(name))
         .map((label, index) => ({ label, index }))
@@ -122,27 +161,21 @@ export function useRoomPanel({
         period_id: periods[0]?.id ?? '',
         reason: '',
     });
-    const kind = kinds.find((option) => option.value === data.kind);
-    const share = room && slotsAWeek > 0 ? room.booked / slotsAWeek : 0;
-    const left = subjects.filter(
-        (subject) => !data.subject_ids.includes(subject.id),
-    );
+    const kind = kinds.find((option) => option.value === room?.kind);
 
     function submit() {
-        form.transform((values) => {
-            const { subject_ids: subjectIds, ...rest } = values;
-
-            return {
-                ...rest,
-                capacity: Number(values.capacity),
-                ...(room && kind?.special ? { subject_ids: subjectIds } : {}),
-            };
-        });
+        form.transform((values) => ({
+            ...values,
+            capacity: Number(values.capacity),
+        }));
 
         if (room) {
             form.patch(update.url(room.id), { preserveScroll: true });
         } else {
-            form.post(store.url());
+            form.post(store.url(), {
+                preserveScroll: true,
+                onSuccess: (page) => onAdded(roomInUrl(page.url)),
+            });
         }
     }
 
@@ -151,41 +184,37 @@ export function useRoomPanel({
             return;
         }
 
-        const exists = data.unavailable.some(
-            (block) =>
-                block.weekday === draft.weekday &&
-                block.period_id === draft.period_id,
-        );
-
-        if (!exists) {
-            setData('unavailable', [
-                ...data.unavailable,
-                {
-                    weekday: draft.weekday,
-                    period_id: draft.period_id,
-                    reason: draft.reason.trim() || null,
-                },
-            ]);
-        }
+        // Blocking a period again replaces its reason.
+        setData('unavailable', [
+            ...data.unavailable.filter(
+                (block) =>
+                    block.weekday !== draft.weekday ||
+                    block.period_id !== draft.period_id,
+            ),
+            {
+                weekday: draft.weekday,
+                period_id: draft.period_id,
+                reason: draft.reason.trim() || null,
+            },
+        ]);
 
         setDraft({ ...draft, open: false, reason: '' });
     }
 
     return {
         room,
+        slotsAWeek,
         periods,
         kinds,
-        subjects,
         data,
         setData,
         processing,
+        isDirty,
         errors,
         days,
         draft,
         setDraft,
         kind,
-        share,
-        left,
         submit,
         addBlock,
     };

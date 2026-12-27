@@ -9,7 +9,7 @@ import {
     quietClass,
     score,
 } from '../../components/assessments/ui';
-import { capsLabelClass } from '../../components/structure/ui';
+import { capsLabelClass, Select } from '../../components/structure/ui';
 import { withAppShell } from '../../layouts/app-layout';
 import { t, tChoice } from '../../lib/i18n';
 
@@ -128,24 +128,22 @@ function TermAndYear({
                                     </Link>
                                 ))}
                             </div>
-                            <select
-                                aria-label={t('Class')}
+                            <Select
+                                label={t('Class')}
                                 value={current.id}
-                                onChange={(e) =>
+                                onChange={(v) =>
                                     router.get(
-                                        visit({ class: e.target.value }),
+                                        visit({ class: v }),
                                         {},
                                         { preserveScroll: true },
                                     )
                                 }
-                                className="h-[30px] rounded-md border border-solid border-border bg-white px-2 text-[13px] leading-4 font-medium text-text outline-none focus:border-primary"
-                            >
-                                {classes.map((option) => (
-                                    <option key={option.id} value={option.id}>
-                                        {option.name}
-                                    </option>
-                                ))}
-                            </select>
+                                options={classes.map((option) => ({
+                                    value: option.id,
+                                    label: option.name,
+                                }))}
+                                size="compact"
+                            />
                         </div>
 
                         {columns.length === 0 ? (

@@ -457,6 +457,13 @@ function Register({
                                 </button>
                             ))}
                         </div>
+                        {!member && data.employment_type === 'school_paid' && (
+                            <p className="text-[13px] leading-[19px] text-text-muted">
+                                {t(
+                                    'Once a school-paid teacher is added, set the salary on their record or under PTA teachers.',
+                                )}
+                            </p>
+                        )}
                         <FieldError message={errors.employment_type} />
                     </div>
                 </section>

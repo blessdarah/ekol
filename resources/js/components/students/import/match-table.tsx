@@ -1,4 +1,4 @@
-import { ErrorText, fieldInputClass } from '../../structure/ui';
+import { ErrorText, Select } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
 import { type MatchStepModel } from './model';
 
@@ -35,40 +35,39 @@ export function MatchTable({ match }: { match: MatchStepModel }) {
                             )}
                         </span>
                         <span className="flex w-[260px] shrink-0 flex-col gap-1">
-                            <select
-                                aria-label={t('Column for :label', {
+                            <Select
+                                label={t('Column for :label', {
                                     label: field.label,
                                 })}
                                 value={column}
-                                onChange={(e) =>
+                                onChange={(v) =>
                                     setChosen({
                                         ...chosen,
-                                        [field.key]: e.target.value,
+                                        [field.key]: v,
                                     })
                                 }
-                                className={`${fieldInputClass} h-9 text-[14px] ${
+                                placeholder={
+                                    field.required
+                                        ? t('Choose a column')
+                                        : t('Not in this file')
+                                }
+                                options={file.headers.map(
+                                    (header, position) => ({
+                                        value: String(position),
+                                        label:
+                                            header ||
+                                            t('Column :position', {
+                                                position: position + 1,
+                                            }),
+                                    }),
+                                )}
+                                size="compact"
+                                className={
                                     field.required && column === ''
                                         ? 'border-warning bg-warning-tint'
                                         : ''
-                                }`}
-                            >
-                                <option value="">
-                                    {field.required
-                                        ? t('Choose a column')
-                                        : t('Not in this file')}
-                                </option>
-                                {file.headers.map((header, position) => (
-                                    <option
-                                        key={`${header}-${position}`}
-                                        value={position}
-                                    >
-                                        {header ||
-                                            t('Column :position', {
-                                                position: position + 1,
-                                            })}
-                                    </option>
-                                ))}
-                            </select>
+                                }
+                            />
                             <ErrorText message={error} />
                         </span>
                         <span className="min-w-0 flex-1 truncate font-mono text-[12px] leading-4 text-text-muted">

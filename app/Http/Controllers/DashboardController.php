@@ -15,6 +15,7 @@ use App\Models\Money;
 use App\Models\Period;
 use App\Models\School;
 use App\Models\SchoolClass;
+use App\Models\TeachingLog;
 use App\Models\Term;
 use App\Models\TimetableSlot;
 use App\Models\TimetableVersion;
@@ -110,6 +111,15 @@ class DashboardController extends Controller
             'sheets' => $sheets,
             'openSheets' => $open->count(),
             'closesOn' => $open->pluck('closes_on')->filter()->unique()->count() === 1 ? $open->first()['closes_on'] : null,
+            'toLog' => array_map(fn (array $lesson) => [
+                'slot' => $lesson['slot']->id,
+                'date' => $lesson['date'],
+                'today' => $lesson['date'] === $now->toDateString(),
+                'starts_at' => $lesson['starts']->format('H:i'),
+                'class' => (string) $lesson['slot']->schoolClass?->name,
+                'subject' => (string) $lesson['slot']->subject?->name,
+                'closes_at' => $lesson['ends']->addHours(TeachingLog::WINDOW_HOURS)->toIso8601String(),
+            ], TeachingLog::waitingFor($teacher, $school, $term, $now)),
         ]);
     }
 

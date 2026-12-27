@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { updateWindows } from '@/actions/App/Http/Controllers/SchoolScheduleController';
 import { t } from '../../lib/i18n';
+import { DateInput } from '../date-input';
 import {
     type AssessmentProp,
     useAutosave,
     Zone,
-    dateInputClass,
     shortDate,
     ZoneError,
 } from './shared';
@@ -115,35 +115,31 @@ export function WindowsZone({
                                 </span>
                                 {editing === index ? (
                                     <span className="flex shrink-0 items-center gap-1">
-                                        <input
-                                            type="date"
+                                        <DateInput
                                             aria-label={t(':row window opens', {
                                                 row: row.name,
                                             })}
                                             value={row.window_starts_on}
-                                            onChange={(e) =>
+                                            onChange={(iso) =>
                                                 setRow(index, {
-                                                    window_starts_on:
-                                                        e.target.value,
+                                                    window_starts_on: iso,
                                                 })
                                             }
-                                            className={dateInputClass}
+                                            size="compact"
                                         />
-                                        <input
-                                            type="date"
+                                        <DateInput
                                             aria-label={t(
                                                 ':row window closes',
                                                 { row: row.name },
                                             )}
                                             value={row.window_ends_on}
                                             min={row.window_starts_on}
-                                            onChange={(e) =>
+                                            onChange={(iso) =>
                                                 setRow(index, {
-                                                    window_ends_on:
-                                                        e.target.value,
+                                                    window_ends_on: iso,
                                                 })
                                             }
-                                            className={dateInputClass}
+                                            size="compact"
                                         />
                                         <button
                                             type="button"

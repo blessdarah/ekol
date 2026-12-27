@@ -17,6 +17,7 @@
         "laravel/pulse": "^1.8",
         "laravel/tinker": "^3.0",
         "laravel/wayfinder": "^0.1.14",
+        "phpoffice/phpspreadsheet": "^5.13",
         "resend/resend-php": "*",
         "undjike/camoo-laravel-notification-channel": "^1.0"
     },

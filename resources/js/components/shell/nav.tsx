@@ -3,6 +3,7 @@ import { index as subjectsIndex } from '@/actions/App/Http/Controllers/SubjectCo
 import { index as seriesRegistration } from '@/actions/App/Http/Controllers/SeriesRegistrationController';
 import { index as seriesSetup } from '@/actions/App/Http/Controllers/SeriesController';
 import { index as schemesIndex } from '@/actions/App/Http/Controllers/SchemeController';
+import { index as ptaTeachersIndex } from '@/actions/App/Http/Controllers/PtaTeacherController';
 import { index as roomsIndex } from '@/actions/App/Http/Controllers/TimetableRoomController';
 
 function Icon({ d }: { d: string }) {
@@ -56,6 +57,9 @@ export const Icons = {
     staff: (
         <Icon d="M17 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9.5 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M15.5 3.13a4 4 0 0 1 0 7.75" />
     ),
+    pay: (
+        <Icon d="M3 6h18v12H3zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6.5 12h.01M17.5 12h.01" />
+    ),
     settings: (
         <Icon d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
     ),
@@ -99,17 +103,20 @@ export const NAV_SECTIONS: NavSection[] = [
                 href: levelsIndex.url(),
                 label: 'Levels and series',
                 icon: 'levels',
-                activePaths: [seriesRegistration.url(), seriesSetup.url()],
+                activePaths: [
+                    seriesRegistration.url(),
+                    seriesSetup.url(),
+                    roomsIndex.url(),
+                ],
                 fallback: {
                     ability: 'manage-structure',
                     href: seriesRegistration.url(),
                 },
             },
             {
-                href: roomsIndex.url(),
-                label: 'Rooms and subjects',
+                href: subjectsIndex.url(),
+                label: 'Subjects',
                 icon: 'rooms',
-                activePaths: [subjectsIndex.url()],
             },
             {
                 href: schemesIndex.url(),
@@ -150,6 +157,12 @@ export const NAV_SECTIONS: NavSection[] = [
         links: [
             { href: '/fees', label: 'Fees', icon: 'fees' },
             { href: '/staff', label: 'Teachers & Staff', icon: 'staff' },
+            {
+                href: ptaTeachersIndex.url(),
+                label: 'PTA teachers',
+                icon: 'pay',
+                ability: 'pay-staff',
+            },
             {
                 href: '/setup',
                 label: 'School Setup',

@@ -1,11 +1,12 @@
 import { itemLabel } from '../ui';
 import {
+    Select,
     capsLabelClass,
     outlineButtonClass,
     solidButtonClass,
 } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
-import { smallSelect, type MySchemeModel } from './model';
+import { type MySchemeModel } from './model';
 import { WeekPicker } from './week-picker';
 
 /** The sub-topics not in a week yet, and adding one of the teacher's own. */
@@ -113,25 +114,25 @@ export function UnplacedPanel({ mine }: { mine: MySchemeModel }) {
                         <span className="text-[12px] text-text-muted">
                             {t('periods')}
                         </span>
-                        <select
+                        <Select
+                            label={t('Week')}
                             value={draft.week}
-                            onChange={(e) =>
+                            onChange={(v) =>
                                 setDraft({
                                     ...draft,
-                                    week: e.target.value,
+                                    week: v,
                                 })
                             }
-                            className={smallSelect}
-                        >
-                            <option value="">{t('No week yet')}</option>
-                            {scheme.weeks.map((week) => (
-                                <option key={week.week} value={week.week}>
-                                    {t('Week :week', {
-                                        week: week.week,
-                                    })}
-                                </option>
-                            ))}
-                        </select>
+                            placeholder={t('No week yet')}
+                            options={scheme.weeks.map((week) => ({
+                                value: String(week.week),
+                                label: t('Week :week', {
+                                    week: week.week,
+                                }),
+                            }))}
+                            size="compact"
+                            searchable={false}
+                        />
                     </div>
                     {(errors.topic || errors.periods) && (
                         <p className="text-[12px] text-danger">

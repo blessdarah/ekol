@@ -16,6 +16,7 @@ export interface ShellSharedProps {
     term: ShellTerm | null;
     shellUser: ShellUser | null;
     feeBadge: number | null;
+    logBadge?: number | null;
     platformVisit: { school: string; started: string; expires: string } | null;
     demoSchool: { expires: string } | null;
     [key: string]: unknown;
@@ -170,6 +171,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     school={school}
                     user={props.shellUser ?? null}
                     feeBadge={props.feeBadge ?? null}
+                    logBadge={props.logBadge ?? null}
                     open={menuOpen}
                 />
                 <main className="flex min-w-0 flex-1 justify-center px-4 py-5 font-auth sm:px-6 lg:px-10 lg:py-7 print:block print:p-0">

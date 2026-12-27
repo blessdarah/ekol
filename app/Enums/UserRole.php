@@ -27,6 +27,8 @@ enum UserRole: string
         'manage-fees',
         'read-student-fees',
         'manage-staff',
+        'pay-staff',
+        'set-salaries',
         'manage-setup',
     ];
 
@@ -70,7 +72,7 @@ enum UserRole: string
             self::Teacher, self::FormMaster => 'A teacher sees her classes, registers and marks. Fees, salaries and other staff records stay closed.',
             self::HeadOfDepartment, self::AcademicLead => 'A head of department sees the classes and marks of her whole department, and her own.',
             self::Registrar => 'A registrar sees students, enrolment and class lists. Fees and marks entry stay closed.',
-            self::Bursar, self::Accountant => 'A bursar sees fees, invoices and payments. Marks and staff records stay closed.',
+            self::Bursar, self::Accountant => 'A bursar sees fees, invoices and payments, and pays the PTA teachers. Marks and staff records stay closed.',
             self::Admin, self::Principal => 'An administrator sees everything, including school setup and staff records.',
         };
     }
@@ -106,6 +108,16 @@ enum UserRole: string
     public function teaches(): bool
     {
         return in_array($this, [self::Teacher, self::FormMaster, self::HeadOfDepartment], true);
+    }
+
+    /**
+     * The roles whose work is in the classroom.
+     *
+     * @return list<self>
+     */
+    public static function teaching(): array
+    {
+        return array_values(array_filter(self::cases(), fn (self $role) => $role->teaches()));
     }
 
     /**
@@ -151,6 +163,24 @@ enum UserRole: string
     }
 
     /**
+     * Whether the role may see what school-paid teachers earn and record
+     * their monthly payments.
+     */
+    public function paysStaff(): bool
+    {
+        return in_array($this, [self::Admin, self::Principal, self::Bursar, self::Accountant], true);
+    }
+
+    /**
+     * Whether the role may decide what a school-paid teacher earns. The
+     * person who only pays them may not.
+     */
+    public function setsSalaries(): bool
+    {
+        return in_array($this, [self::Admin, self::Principal], true);
+    }
+
+    /**
      * Whether the role may change school setup: the profile, academic
      * years and terms, installments, marks windows and the school day.
      */
@@ -174,6 +204,8 @@ enum UserRole: string
             'manage-fees' => $this->managesFees(),
             'read-student-fees' => $this->managesFees() || $this->managesStudents(),
             'manage-staff' => $this->managesStaff(),
+            'pay-staff' => $this->paysStaff(),
+            'set-salaries' => $this->setsSalaries(),
             'manage-setup' => $this->managesSetup(),
             default => false,
         };

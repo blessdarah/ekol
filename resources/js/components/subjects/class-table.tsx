@@ -1,4 +1,9 @@
-import { ChipPicker, RemoveIcon, fieldLabelClass } from '../structure/ui';
+import {
+    ChipPicker,
+    RemoveIcon,
+    Select,
+    fieldLabelClass,
+} from '../structure/ui';
 import { t, tChoice } from '../../lib/i18n';
 
 export interface LevelOption {
@@ -182,34 +187,28 @@ export function ClassTable({
                         </span>
                         {row ? (
                             <>
-                                <select
-                                    aria-label={t('Teacher for :option', {
+                                <Select
+                                    label={t('Teacher for :option', {
                                         option: option.name,
                                     })}
                                     value={row.staff_id}
-                                    onChange={(e) =>
+                                    onChange={(v) =>
                                         patch(option.id, {
-                                            staff_id: e.target.value,
+                                            staff_id: v,
                                         })
                                     }
-                                    className={`${cellInputClass} min-w-0 flex-1 ${
+                                    placeholder={t('Select a teacher')}
+                                    options={staff.map((member) => ({
+                                        value: member.id,
+                                        label: member.name,
+                                    }))}
+                                    size="compact"
+                                    className={`min-w-0 flex-1 ${
                                         row.staff_id
                                             ? ''
                                             : 'border-warning bg-warning-tint text-warning-text'
                                     }`}
-                                >
-                                    <option value="">
-                                        {t('Select a teacher')}
-                                    </option>
-                                    {staff.map((member) => (
-                                        <option
-                                            key={member.id}
-                                            value={member.id}
-                                        >
-                                            {member.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                />
                                 <label
                                     className={`${cellInputClass} flex w-32 shrink-0 items-center justify-between focus-within:border-primary`}
                                 >

@@ -11,6 +11,7 @@ import {
     inputClass,
     submitOnEnter,
 } from '../../components/auth/field';
+import { Select } from '../../components/structure/ui';
 
 const STEPS = [
     { title: 'School', sub: 'Name, location and type' },
@@ -81,31 +82,30 @@ export default function RegisterAdmin({
                                     />
                                 </Field>
                                 <Field label={t('Role')} error={errors.role}>
-                                    <select
+                                    <input
+                                        type="hidden"
                                         name="role"
                                         value={role}
-                                        onChange={(e) =>
-                                            setRole(e.target.value)
-                                        }
-                                        className={`${inputClass} bg-white`}
-                                    >
-                                        {ROLES.map((option) => (
-                                            <option key={option} value={option}>
-                                                {t(
-                                                    option
-                                                        .split('_')
-                                                        .map(
-                                                            (word) =>
-                                                                word
-                                                                    .charAt(0)
-                                                                    .toUpperCase() +
-                                                                word.slice(1),
-                                                        )
-                                                        .join(' '),
-                                                )}
-                                            </option>
-                                        ))}
-                                    </select>
+                                    />
+                                    <Select
+                                        value={role}
+                                        onChange={setRole}
+                                        options={ROLES.map((option) => ({
+                                            value: option,
+                                            label: t(
+                                                option
+                                                    .split('_')
+                                                    .map(
+                                                        (word) =>
+                                                            word
+                                                                .charAt(0)
+                                                                .toUpperCase() +
+                                                            word.slice(1),
+                                                    )
+                                                    .join(' '),
+                                            ),
+                                        }))}
+                                    />
                                 </Field>
                             </div>
                             <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_200px]">

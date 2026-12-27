@@ -1,9 +1,11 @@
 import { t } from '../../../lib/i18n';
+import { DateInput } from '../../date-input';
 import {
     ErrorText,
     capsLabelClass,
     fieldInputClass,
     fieldLabelClass,
+    Select,
     segmentClass,
 } from '../../structure/ui';
 import { type NewApplication } from './model';
@@ -43,13 +45,9 @@ export function ApplicantSection({
                 </label>
                 <label className={`flex flex-col gap-[6px] ${fieldLabelClass}`}>
                     {t('Date of birth')}
-                    <input
-                        type="date"
+                    <DateInput
                         value={data.date_of_birth}
-                        onChange={(e) =>
-                            setData('date_of_birth', e.target.value)
-                        }
-                        className={fieldInputClass}
+                        onChange={(iso) => setData('date_of_birth', iso)}
                     />
                     <ErrorText message={errors.date_of_birth} />
                 </label>
@@ -92,44 +90,36 @@ export function ApplicantSection({
                     </div>
                     <ErrorText message={errors.gender} />
                 </div>
-                <label className={`flex flex-col gap-[6px] ${fieldLabelClass}`}>
+                <div className={`flex flex-col gap-[6px] ${fieldLabelClass}`}>
                     {t('Applying to')}
-                    <select
+                    <Select
                         value={data.level_id}
-                        onChange={(e) => setData('level_id', e.target.value)}
-                        className={fieldInputClass}
-                    >
-                        <option value="">{t('Choose a level')}</option>
-                        {levels.map((level) => (
-                            <option key={level.id} value={level.id}>
-                                {level.name}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(v) => setData('level_id', v)}
+                        placeholder={t('Choose a level')}
+                        options={levels.map((level) => ({
+                            value: level.id,
+                            label: level.name,
+                        }))}
+                    />
                     <ErrorText message={errors.level_id} />
-                </label>
+                </div>
                 {canSeePrivate && (
                     <>
-                        <label
+                        <div
                             className={`flex flex-col gap-[6px] ${fieldLabelClass}`}
                         >
                             {t('Religion')}
-                            <select
+                            <Select
                                 value={data.religion}
-                                onChange={(e) =>
-                                    setData('religion', e.target.value)
-                                }
-                                className={fieldInputClass}
-                            >
-                                <option value="">{t('Not given')}</option>
-                                {religions.map((religion) => (
-                                    <option key={religion} value={religion}>
-                                        {religion}
-                                    </option>
-                                ))}
-                            </select>
+                                onChange={(v) => setData('religion', v)}
+                                placeholder={t('Not given')}
+                                options={religions.map((religion) => ({
+                                    value: religion,
+                                    label: religion,
+                                }))}
+                            />
                             <ErrorText message={errors.religion} />
-                        </label>
+                        </div>
                         <label
                             className={`flex flex-col gap-[6px] ${fieldLabelClass}`}
                         >
