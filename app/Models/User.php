@@ -202,7 +202,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Every school on Campus that has a staff account with this person's
+     * Every school on ekøl that has a staff account with this person's
      * email, with their role there and where to sign in to it.
      *
      * @return array<int, array{name: string, code: string, role: string, current: bool, login_url: string}>

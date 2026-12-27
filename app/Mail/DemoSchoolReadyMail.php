@@ -22,7 +22,7 @@ class DemoSchoolReadyMail extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('Your Campus demo school'));
+        return new Envelope(subject: __('Your ekøl demo school'));
     }
 
     public function content(): Content

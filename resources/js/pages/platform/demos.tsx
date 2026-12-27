@@ -158,7 +158,7 @@ export default function Demos({
             {selected.link && (
                 <div className="flex flex-col gap-3">
                     <a
-                        href={`https://wa.me/${selected.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(t('Your Campus demo school is ready. Try it here:') + ' ' + selected.link)}`}
+                        href={`https://wa.me/${selected.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(t('Your ekøl demo school is ready. Try it here:') + ' ' + selected.link)}`}
                         target="_blank"
                         rel="noreferrer"
                         className={`${solidButtonClass} h-auto min-h-10 py-2`}

@@ -121,7 +121,7 @@ test('a visit uses the platform identity with full school access and records cha
     $school = platformSchool();
     $this->actingAs($admin, 'platform')->post('http://admin.ekol.test/platform/schools/'.$school->id.'/visit')->assertRedirect('/dashboard');
     $visit = SchoolVisit::firstOrFail();
-    $this->get('http://admin.ekol.test/setup')->assertOk()->assertInertia(fn (Assert $page) => $page->where('platformVisit.school', $school->name)->where('shellUser.roleLabel', 'Campus super-admin'));
+    $this->get('http://admin.ekol.test/setup')->assertOk()->assertInertia(fn (Assert $page) => $page->where('platformVisit.school', $school->name)->where('shellUser.roleLabel', 'ekøl super-admin'));
     $this->get('http://admin.ekol.test/staff')->assertOk();
     $otherSchool = platformSchool('another-school');
     $this->post('http://admin.ekol.test/platform/schools/'.$otherSchool->id.'/visit')->assertConflict();
@@ -131,7 +131,7 @@ test('a visit uses the platform identity with full school access and records cha
         'cycle' => 'secondary', 'subsystem' => 'anglophone', 'currency' => 'XAF', 'timezone' => 'Africa/Douala', 'locale' => 'en',
     ])->assertSessionHasNoErrors();
     expect($school->fresh()->name)->toBe('Updated school');
-    expect(AuditEvent::where('action', 'visit.changed')->where('actor_id', $admin->id)->firstOrFail()->diff['by'])->toBe('Campus super-admin');
+    expect(AuditEvent::where('action', 'visit.changed')->where('actor_id', $admin->id)->firstOrFail()->diff['by'])->toBe('ekøl super-admin');
     $this->post('http://admin.ekol.test/platform/leave')->assertRedirect('/platform');
     expect($visit->fresh()->ended_at)->not->toBeNull();
     expect(AuditEvent::where('entity_id', $visit->id)->where('action', 'visit.ended')->count())->toBe(1);

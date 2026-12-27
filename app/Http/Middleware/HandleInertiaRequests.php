@@ -159,7 +159,7 @@ class HandleInertiaRequests extends Middleware
             'full_name' => $user->full_name,
             'email' => $user->is_platform_admin ? null : $user->email,
             'schools' => $user->schoolsOf(),
-            'roleLabel' => $user->is_platform_admin ? __('Campus super-admin') : $user->role->label(),
+            'roleLabel' => $user->is_platform_admin ? __('ekøl super-admin') : $user->role->label(),
             'portal' => $user->role->teaches() ? 'teacher' : 'admin',
         ];
     }

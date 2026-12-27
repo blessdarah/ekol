@@ -1,6 +1,6 @@
 import { Link } from '@inertiajs/react';
 import type { ReactNode } from 'react';
-import { LogoMark } from '../../layouts/auth-layout';
+import BrandLogo from '../brand-logo';
 import LanguageSwitch from '../shell/language-switch';
 import Toasts from '../shell/toasts';
 import { numberLocale, useT } from '../../lib/i18n';
@@ -92,7 +92,7 @@ export function PayShell({
     back,
     children,
 }: {
-    /** The child's school; without one the page belongs to Campus. */
+    /** The child's school; without one the page belongs to ekøl. */
     issuer?: Issuer | null;
     /** Where the parent is in paying: step one or two. */
     step?: number;
@@ -121,7 +121,7 @@ export function PayShell({
                             </span>
                         </span>
                     ) : (
-                        <LogoMark />
+                        <BrandLogo />
                     )}
                     <LanguageSwitch />
                 </div>
@@ -150,7 +150,7 @@ export function PayShell({
             </main>
             <footer className="mx-auto w-full max-w-[520px] px-4 pb-6 text-[12px] leading-4 text-text-muted">
                 {t(
-                    'Campus works for your child’s school. Payments go straight to the school, with a receipt as soon as they go through.',
+                    'ekøl works for your child’s school. Payments go straight to the school, with a receipt as soon as they go through.',
                 )}
             </footer>
         </div>

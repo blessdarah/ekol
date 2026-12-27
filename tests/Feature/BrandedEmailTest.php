@@ -50,19 +50,19 @@ test('each email carries its brand and content in both versions', function (stri
         $mail->assertSeeInText($line);
     }
 })->with([
-    'invitation' => ['invitation', 'en', "Sent by St. Mary's College through Campus", ['Set your portal password', 'Dear Mrs Ngonda,', 'Set my password', 'https://stmarys.ekol.test/invitation/token', 'seven days', 'Peter Tanyi']],
-    'invitation in French' => ['invitation', 'fr', "Envoyé par St. Mary's College via Campus", ['Définissez votre mot de passe du portail', 'https://stmarys.ekol.test/invitation/token', 'sept jours']],
-    'reset' => ['reset', 'en', "Sent by St. Mary's College through Campus", ['Choose a new password', 'Dear Ada Ngonda,', 'https://stmarys.ekol.test/reset-password/token', '60 minutes and only once', 'your password stays the same']],
-    'reset in French' => ['reset', 'fr', "Envoyé par St. Mary's College via Campus", ['Choisissez un nouveau mot de passe', 'https://stmarys.ekol.test/reset-password/token', '60 minutes, une seule fois']],
-    'verification' => ['verification', 'en', '© Campus', ['Your verification code', '482913', 'It expires in 10 minutes.']],
-    'verification in French' => ['verification', 'fr', '© Campus', ['Votre code de vérification', '482913', 'Il expire dans 10 minutes.']],
-    'workspace' => ['workspace', 'en', '© Campus', ["Your St. Mary's College workspace is live", 'Address: https://stmarys.ekol.test', 'Administrator: Ada Ngonda (ada@example.com)']],
-    'workspace in French' => ['workspace', 'fr', '© Campus', ["Votre espace St. Mary's College est en ligne", 'Adresse : https://stmarys.ekol.test', 'Ouvrir votre espace']],
-    'demo' => ['demo', 'en', '© Campus', ['Your Campus demo school is ready', 'Dear Peter Tanyi,', 'St Bede College', 'https://demo.ekol.test/demo-school/1?expires=1798000000&signature=abc', '10 January 2027']],
-    'demo in French' => ['demo', 'fr', '© Campus', ['Votre établissement de démonstration Campus est prêt', '10 janvier 2027']],
+    'invitation' => ['invitation', 'en', "Sent by St. Mary's College through ekøl", ['Set your portal password', 'Dear Mrs Ngonda,', 'Set my password', 'https://stmarys.ekol.test/invitation/token', 'seven days', 'Peter Tanyi']],
+    'invitation in French' => ['invitation', 'fr', "Envoyé par St. Mary's College via ekøl", ['Définissez votre mot de passe du portail', 'https://stmarys.ekol.test/invitation/token', 'sept jours']],
+    'reset' => ['reset', 'en', "Sent by St. Mary's College through ekøl", ['Choose a new password', 'Dear Ada Ngonda,', 'https://stmarys.ekol.test/reset-password/token', '60 minutes and only once', 'your password stays the same']],
+    'reset in French' => ['reset', 'fr', "Envoyé par St. Mary's College via ekøl", ['Choisissez un nouveau mot de passe', 'https://stmarys.ekol.test/reset-password/token', '60 minutes, une seule fois']],
+    'verification' => ['verification', 'en', '© ekøl', ['Your verification code', '482913', 'It expires in 10 minutes.']],
+    'verification in French' => ['verification', 'fr', '© ekøl', ['Votre code de vérification', '482913', 'Il expire dans 10 minutes.']],
+    'workspace' => ['workspace', 'en', '© ekøl', ["Your St. Mary's College workspace is live", 'Address: https://stmarys.ekol.test', 'Administrator: Ada Ngonda (ada@example.com)']],
+    'workspace in French' => ['workspace', 'fr', '© ekøl', ["Votre espace St. Mary's College est en ligne", 'Adresse : https://stmarys.ekol.test', 'Ouvrir votre espace']],
+    'demo' => ['demo', 'en', '© ekøl', ['Your ekøl demo school is ready', 'Dear Peter Tanyi,', 'St Bede College', 'https://demo.ekol.test/demo-school/1?expires=1798000000&signature=abc', '10 January 2027']],
+    'demo in French' => ['demo', 'fr', '© ekøl', ['Votre établissement de démonstration ekøl est prêt', '10 janvier 2027']],
 ]);
 
-test('the platform sign-in code email carries the Campus brand in the reader language', function (string $locale, string $subject, string $heading) {
+test('the platform sign-in code email carries the ekøl brand in the reader language', function (string $locale, string $subject, string $heading) {
     app()->setLocale($locale);
 
     $message = (new PlatformSignInCode('482913'))->toMail(new User);
@@ -70,11 +70,11 @@ test('the platform sign-in code email carries the Campus brand in the reader lan
     $text = (string) app(Markdown::class)->renderText($message->markdown, $message->data());
 
     expect($message->subject)->toBe($subject);
-    expect($html)->toContain('class="inner-body"', '© Campus', $heading, '482913');
-    expect($text)->toContain('© Campus', $heading, '482913');
+    expect($html)->toContain('class="inner-body"', '© ekøl', $heading, '482913');
+    expect($text)->toContain('© ekøl', $heading, '482913');
 })->with([
-    ['en', 'Campus platform sign-in code', 'Your sign-in code'],
-    ['fr', 'Code de connexion à la plateforme Campus', 'Votre code de connexion'],
+    ['en', 'ekøl platform sign-in code', 'Your sign-in code'],
+    ['fr', 'Code de connexion à la plateforme ekøl', 'Votre code de connexion'],
 ]);
 
 test('school emails show the school logo, or its initials when a mail app could not draw it', function (?string $logo, string $shown, string $hidden) {
@@ -82,17 +82,17 @@ test('school emails show the school logo, or its initials when a mail app could 
 
     $mail->assertSeeInHtml($shown, false);
     $mail->assertDontSeeInHtml($hidden, false);
-    $mail->assertDontSeeInHtml('campus-mark.png', false);
+    $mail->assertDontSeeInHtml('ekol-mark.png', false);
 })->with([
     'PNG' => ['logos/1/crest.png', '/storage/logos/1/crest.png"', '>SM</td>'],
     'SVG' => ['logos/1/crest.svg', '>SM</td>', 'crest.svg'],
     'none' => [null, '>SM</td>', '<img'],
 ]);
 
-test('the Campus mark in emails is a file the site serves', function () {
-    emailOfKind('verification')->assertSeeInHtml('http://ekol.test/images/mail/campus-mark.png', false);
+test('the ekøl mark in emails is a file the site serves', function () {
+    emailOfKind('verification')->assertSeeInHtml('http://ekol.test/images/mail/ekol-mark.png', false);
 
-    expect(public_path('images/mail/campus-mark.png'))->toBeFile();
+    expect(public_path('images/mail/ekol-mark.png'))->toBeFile();
 });
 
 test('names typed by users cannot add markup or links to an email', function () {
