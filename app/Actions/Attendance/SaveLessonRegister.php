@@ -104,7 +104,7 @@ class SaveLessonRegister
         }
 
         $term = Term::where('school_id', $school->id)->current()->first();
-        $live = $term ? TimetableVersion::liveFor($term) : null;
+        $live = $term ? TimetableVersion::inForceOn($term, $day) : null;
 
         return $live !== null && TimetableSlot::whereKey($lesson->id)->taughtBy($teacher, $live, $day)->exists();
     }

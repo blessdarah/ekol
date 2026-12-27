@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { teachingLog } from '@/routes';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
     index,
@@ -242,7 +243,7 @@ function SchemePlan({
                 {changing ? t('Back to ticking') : t('Ask for a change')}
             </button>
             {!changing && (
-                <Link href="/teaching-log" className={solidButtonClass}>
+                <Link href={teachingLog.url()} className={solidButtonClass}>
                     {t('Log today’s lesson')} <span aria-hidden>→</span>
                 </Link>
             )}

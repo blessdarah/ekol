@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { school as registerSchool } from '@/routes/register';
 import { t } from '../../lib/i18n';
 import { Select } from '../structure/ui';
 import { DemoThanks } from './demo-thanks';
@@ -143,7 +144,7 @@ export function DemoForm(props: LandingProps) {
             <p className="text-center text-[12px] leading-[17px] text-brand-muted">
                 {t('Prefer to try it alone?')}{' '}
                 <Link
-                    href="/register"
+                    href={registerSchool.url()}
                     className="text-primary-muted underline hover:text-primary-soft"
                 >
                     {t('Start your free term')}

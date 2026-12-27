@@ -1,9 +1,16 @@
 import { useT } from '../../lib/i18n';
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import CodeBoxes, { useCountdown } from '../../components/auth/code-boxes';
 import { Eyebrow, Heading, PrimaryButton } from '../../components/auth/field';
+import { login } from '@/routes';
+import {
+    channel as chooseChannel,
+    email as changeEmail,
+    resend,
+} from '@/routes/register';
+import { store as verifyCode } from '@/routes/register/verify';
 
 const STEPS = [
     { title: 'School', sub: 'Name, location and type' },
@@ -24,6 +31,10 @@ export default function VerifyCode({
     const { label, expired } = useCountdown(expiresAt);
     const [changingEmail, setChangingEmail] = useState(false);
     const t = useT();
+    const pageErrors = usePage().props.errors as Record<
+        string,
+        string | undefined
+    >;
 
     return (
         <AuthLayout
@@ -32,7 +43,7 @@ export default function VerifyCode({
                 <TopBar
                     text={t('Already registered?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >
@@ -55,16 +66,19 @@ export default function VerifyCode({
                         }
                     />
                 </div>
-                <Form action="/register/verify" method="post">
+                <Form action={verifyCode.url()} method="post">
                     {({ errors, processing }) => (
                         <div className="flex flex-col gap-4">
                             <span className="text-[13px] font-medium text-text">
                                 {t('Verification code')}
                             </span>
                             <CodeBoxes />
-                            {errors.code && (
-                                <span className="text-[13px] text-danger">
-                                    {errors.code}
+                            {(errors.code ?? pageErrors.code) && (
+                                <span
+                                    role="alert"
+                                    className="text-[13px] text-danger"
+                                >
+                                    {errors.code ?? pageErrors.code}
                                 </span>
                             )}
                             <div className="flex items-center gap-3 text-[13px] text-text-muted">
@@ -72,7 +86,7 @@ export default function VerifyCode({
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post('/register/resend')
+                                            router.post(resend.url())
                                         }
                                         className="font-medium text-text hover:underline"
                                     >
@@ -88,7 +102,7 @@ export default function VerifyCode({
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post('/register/channel', {
+                                            router.post(chooseChannel.url(), {
                                                 channel: 'sms',
                                             })
                                         }
@@ -100,7 +114,7 @@ export default function VerifyCode({
                                     <button
                                         type="button"
                                         onClick={() =>
-                                            router.post('/register/channel', {
+                                            router.post(chooseChannel.url(), {
                                                 channel: 'email',
                                             })
                                         }
@@ -136,7 +150,7 @@ export default function VerifyCode({
                                                     'change-email-input',
                                                 ) as HTMLInputElement | null;
                                             if (input?.value) {
-                                                router.post('/register/email', {
+                                                router.post(changeEmail.url(), {
                                                     email: input.value,
                                                 });
                                             }
@@ -145,6 +159,14 @@ export default function VerifyCode({
                                     >
                                         {t('Save')}
                                     </button>
+                                </span>
+                            )}
+                            {changingEmail && pageErrors.email && (
+                                <span
+                                    role="alert"
+                                    className="text-[13px] text-danger"
+                                >
+                                    {pageErrors.email}
                                 </span>
                             )}
                             <div className="flex items-center gap-4 pt-2">

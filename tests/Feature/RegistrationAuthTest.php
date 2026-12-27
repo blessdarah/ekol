@@ -10,9 +10,12 @@ use App\Models\PendingRegistration;
 use App\Models\School;
 use App\Models\Term;
 use App\Models\User;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 use Inertia\Testing\AssertableInertia as Assert;
 
@@ -60,7 +63,7 @@ test('staging persists no domain rows until verified', function () {
         ->and(Term::count())->toBe(0);
 });
 
-test('admin step rejects a duplicate admin email', function () {
+test('an email already used at another school can register a new one', function () {
     $school = School::create([
         'name' => 'Taken School', 'code' => 'TS', 'slug' => 'taken',
         'cycle' => SchoolCycle::Secondary, 'currency' => 'XAF',
@@ -77,9 +80,70 @@ test('admin step rejects a duplicate admin email', function () {
         ->assertRedirect(route('register.admin'));
 
     $this->post('/register/admin', adminPayload())
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('register.verify'));
+
+    PendingRegistration::sole()->bootstrap();
+
+    expect(User::where('email', 'ada@example.com')->count())->toBe(2);
+});
+
+test('only someone who can set the school up may register it', function (string $role) {
+    $this->post('/register/school', schoolPayload());
+
+    $this->post('/register/admin', adminPayload(['role' => $role]))->assertSessionHasErrors('role');
 
     expect(PendingRegistration::count())->toBe(0);
+})->with(['teacher', 'form_master', 'academic_lead', 'accountant']);
+
+test('codes to one address are limited, however they are asked for', function () {
+    $this->post('/register/school', schoolPayload());
+    $this->post('/register/admin', adminPayload())->assertSessionHasNoErrors();
+    $this->post('/register/channel', ['channel' => 'sms'])->assertSessionHasNoErrors();
+
+    foreach (range(1, 3) as $again) {
+        $this->post('/register/resend')->assertSessionHasNoErrors();
+    }
+
+    $hash = PendingRegistration::sole()->code_hash;
+    $this->post('/register/resend')->assertSessionHasErrors('code');
+    $this->post('/register/email', ['email' => 'other@example.com'])->assertSessionHasErrors('email');
+
+    expect(PendingRegistration::sole())
+        ->code_hash->toBe($hash)
+        ->admin_payload->toMatchArray(['email' => 'ada@example.com']);
+
+    // Starting again does not open a fresh allowance for the same address.
+    $this->post('/register/school', schoolPayload());
+    $this->post('/register/admin', adminPayload(['email' => 'ADA@example.com']))->assertSessionHasErrors('email');
+
+    $this->travel(61)->minutes();
+    $this->post('/register/admin', adminPayload())->assertSessionHasNoErrors();
+});
+
+test('a guess made from a stale copy of the registration still counts', function () {
+    [$pending, $code] = PendingRegistration::stage(schoolPayload(), adminPayload());
+    $copies = collect(range(1, 6))->map(fn () => PendingRegistration::findOrFail($pending->id));
+
+    $copies->take(5)->each(fn (PendingRegistration $copy) => expect($copy->attempt('000000'))->toBeFalse());
+
+    expect(fn () => $copies->last()->attempt($code))->toThrow(ValidationException::class)
+        ->and($pending->fresh()->attempts)->toBe(5);
+});
+
+test('sign-in and registration requests are throttled by address', function () {
+    foreach (['login.store', 'register.admin.store', 'register.verify.store', 'register.resend', 'register.channel', 'register.email'] as $name) {
+        expect(implode(',', Route::getRoutes()->getByName($name)->gatherMiddleware()))->toContain('throttle:');
+    }
+
+    $this->post('/register/school', schoolPayload());
+    $this->post('/register/admin', adminPayload());
+
+    foreach (range(1, 10) as $try) {
+        $this->post('/register/verify', ['code' => '000000'])->assertRedirect();
+    }
+
+    $this->post('/register/verify', ['code' => '000000'])->assertTooManyRequests();
 });
 
 test('slug check reports availability and blocks reserved words', function () {
@@ -341,7 +405,7 @@ test('sms-instead flips channel and reissues', function () {
         ->and($pending->attempts)->toBe(0);
 });
 
-test('change-email updates payload, guards duplicates, and reissues', function () {
+test('change-email updates payload and reissues, whoever else uses the address', function () {
     $this->post('/register/school', schoolPayload());
     $this->post('/register/admin', adminPayload());
 
@@ -364,7 +428,9 @@ test('change-email updates payload, guards duplicates, and reissues', function (
     ]);
 
     $this->post('/register/email', ['email' => 'taken@example.com'])
-        ->assertSessionHasErrors('email');
+        ->assertSessionHasNoErrors();
+
+    expect($pending->fresh()->admin_payload['email'])->toBe('taken@example.com');
 });
 
 test('login locks out after five failures and shows the banner', function () {
@@ -393,6 +459,32 @@ test('login locks out after five failures and shows the banner', function () {
     $this->get('http://acme.ekol.test/login')
         ->assertOk()
         ->assertSee('Acme Academy');
+});
+
+test('a stranger guessing passwords does not lock the owner out', function () {
+    $school = School::create(['name' => 'Acme Academy', 'code' => 'ACME', 'slug' => 'acme', 'cycle' => SchoolCycle::Secondary, 'currency' => 'XAF', 'timezone' => 'Africa/Douala']);
+    $user = User::factory()->create(['school_id' => $school->id, 'email' => 'ada@example.com', 'password' => 'password123']);
+    $from = fn (string $ip, string $password) => $this->withServerVariables(['REMOTE_ADDR' => $ip])
+        ->post('http://acme.ekol.test/login', ['identifier' => 'ada@example.com', 'password' => $password]);
+
+    foreach (range(1, 5) as $try) {
+        $from('203.0.113.9', 'wrong')->assertSessionHasErrors('identifier');
+    }
+
+    $from('203.0.113.9', 'password123')->assertSessionHasErrors('identifier');
+    $this->assertGuest();
+    $from('198.51.100.4', 'password123')->assertSessionHasNoErrors();
+    $this->assertAuthenticatedAs($user);
+});
+
+test('an unknown account costs the same password check as a known one', function () {
+    School::create(['name' => 'Acme Academy', 'code' => 'ACME', 'slug' => 'acme', 'cycle' => SchoolCycle::Secondary, 'currency' => 'XAF', 'timezone' => 'Africa/Douala']);
+    Hash::shouldReceive('make')->andReturn('decoy');
+    Hash::shouldReceive('check')->once()->with('whatever', 'decoy')->andReturn(true);
+
+    $this->post('http://acme.ekol.test/login', ['identifier' => 'nobody@example.com', 'password' => 'whatever'])
+        ->assertSessionHasErrors('identifier');
+    $this->assertGuest();
 });
 
 test('remember-me signs in and bootstrap sends the ready email', function () {
@@ -612,4 +704,11 @@ test('queued sign-up emails remember the language chosen in the browser', functi
     $this->post('/register/verify', ['code' => '123456'])->assertRedirect(route('register.ready'));
 
     Mail::assertQueued(WorkspaceReadyMail::class, fn (WorkspaceReadyMail $mail) => $mail->locale === 'fr');
+});
+
+test('expired registrations are pruned every day', function () {
+    $event = collect(app(Schedule::class)->events())
+        ->sole(fn (Event $event) => str_contains((string) $event->command, 'registrations:prune'));
+
+    expect($event->expression)->toBe('0 0 * * *');
 });

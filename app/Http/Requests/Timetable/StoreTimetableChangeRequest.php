@@ -20,7 +20,7 @@ class StoreTimetableChangeRequest extends TermRequest
             'whole_week' => ['sometimes', 'boolean'],
             'covers' => ['required_if:kind,cover', 'array', 'min:1'],
             'covers.*.slot_id' => ['required', 'uuid'],
-            'covers.*.staff_id' => ['required', Rule::exists('users', 'id')->where('school_id', $school->id)],
+            'covers.*.staff_id' => ['required', $this->teacher()],
             'slot_id' => ['required_unless:kind,cover', 'uuid'],
             'other_slot_id' => ['required_if:kind,swap', 'uuid', 'different:slot_id'],
             'room_id' => ['required_if:kind,room', Rule::exists('rooms', 'id')->where('school_id', $school->id)->whereNull('deleted_at')],

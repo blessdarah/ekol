@@ -8,6 +8,7 @@ use App\Models\School;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -70,6 +71,11 @@ class ProfileController extends Controller
     {
         $user = $this->user($request);
         $user->forceFill(['password' => $request->validated('password'), 'password_changed_at' => now()])->save();
+        $user->forgetDevices();
+
+        // This device stays signed in, and remembered if it was.
+        $guard = Auth::guard('web');
+        $guard->login($user, $request->hasCookie($guard->getRecallerName()));
         $this->notify('Password changed.');
 
         return back();

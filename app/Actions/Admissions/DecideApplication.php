@@ -20,13 +20,18 @@ class DecideApplication
 {
     public function __construct(private MatchApplicationSibling $siblings) {}
 
-    public function handle(School $school, AcademicYear $year, Application $application, ?User $actor, ApplicationStage $stage, ?string $condition = null): void
+    /**
+     * Admit, waitlist or decline an application. Admitting someone who
+     * looks like a student already on record is refused, unless told that
+     * they are two different children.
+     */
+    public function handle(School $school, AcademicYear $year, Application $application, ?User $actor, ApplicationStage $stage, ?string $condition = null, bool $allowDuplicate = false): void
     {
         abort_unless($year->school_id === $school->id && $application->school_id === $school->id
             && $application->academic_year_id === $year->id
             && ($actor === null || $actor->school_id === null || $actor->school_id === $school->id), 404);
 
-        DB::transaction(function () use ($school, $year, $application, $actor, $stage, $condition): void {
+        DB::transaction(function () use ($school, $year, $application, $actor, $stage, $condition, $allowDuplicate): void {
             School::whereKey($school->id)->lockForUpdate()->firstOrFail();
             $target = Application::where('school_id', $school->id)
                 ->whereKey($application->id)
@@ -48,6 +53,14 @@ class DecideApplication
             ]);
 
             if ($stage === ApplicationStage::Admitted) {
+                $twin = $allowDuplicate ? null : Student::withIdentity($school, $target->full_name, $target->date_of_birth->toDateString());
+
+                if ($twin) {
+                    throw ValidationException::withMessages([
+                        'duplicate' => __(':full_name (:admission_no) has the same name and date of birth.', ['full_name' => $twin->full_name, 'admission_no' => $twin->admission_no]),
+                    ]);
+                }
+
                 $target->student_id = $this->admit($school, $year, $target)->id;
             }
 

@@ -221,6 +221,88 @@ test('locked terms reject hand-crafted date edits', function () {
 });
 
 /**
+ * @return array{Term, Term}
+ */
+function setupTerms(School $school, AcademicYear $year): array
+{
+    $term = fn (string $label, int $sequence, string $starts, string $ends) => Term::create([
+        'school_id' => $school->id, 'academic_year_id' => $year->id, 'label' => $label,
+        'sequence' => $sequence, 'starts_on' => $starts, 'ends_on' => $ends, 'week_count' => 12,
+    ]);
+
+    return [$term('Term 1', 1, '2025-09-01', '2025-12-12'), $term('Term 2', 2, '2026-01-05', '2026-03-27')];
+}
+
+/**
+ * A term as the setup page sends it.
+ *
+ * @param  array<string, mixed>  $changes
+ * @return array<string, mixed>
+ */
+function termRow(Term $term, array $changes = []): array
+{
+    return [
+        ...$term->only(['id', 'label', 'sequence', 'week_count']),
+        'starts_on' => $term->starts_on->toDateString(), 'ends_on' => $term->ends_on->toDateString(),
+        ...$changes,
+    ];
+}
+
+test('two terms can trade numbers', function () {
+    $school = setupSchool();
+    [$first, $second] = setupTerms($school, setupYear($school));
+
+    $this->actingAs(setupAdmin($school))
+        ->patch('http://setupa.ekol.test/setup/terms', ['terms' => [termRow($first, ['sequence' => 2]), termRow($second, ['sequence' => 1])]])
+        ->assertSessionHasNoErrors();
+
+    expect($first->fresh()->sequence)->toBe(2)->and($second->fresh()->sequence)->toBe(1);
+});
+
+test('terms that overlap or share a number are refused', function (Closure $rows) {
+    $school = setupSchool();
+    [$first, $second] = setupTerms($school, setupYear($school));
+    $new = ['label' => 'Term 3', 'sequence' => 3, 'starts_on' => '2026-04-13', 'ends_on' => '2026-06-26', 'week_count' => 11];
+
+    $this->actingAs(setupAdmin($school))
+        ->patch('http://setupa.ekol.test/setup/terms', ['terms' => $rows($first, $second, $new)])
+        ->assertSessionHasErrors();
+
+    expect(Term::orderBy('sequence')->get()->map(fn (Term $term) => termRow($term))->all())
+        ->toBe([termRow($first), termRow($second)]);
+})->with([
+    'dates that overlap' => [fn (Term $first, Term $second) => [termRow($first, ['ends_on' => '2026-01-05']), termRow($second)]],
+    'a new term inside one that was not sent' => [fn (Term $first, Term $second, array $new) => [[...$new, 'starts_on' => '2026-03-27']]],
+    'the same number twice' => [fn (Term $first, Term $second) => [termRow($first, ['sequence' => 2]), termRow($second)]],
+    'the number of a term that was not sent' => [fn (Term $first, Term $second, array $new) => [[...$new, 'sequence' => 2]]],
+]);
+
+test('when one term cannot be saved none are', function () {
+    $school = setupSchool();
+    [$first, $second] = setupTerms($school, setupYear($school));
+
+    // The second term leaves the year, which only the model refuses.
+    $this->actingAs(setupAdmin($school))
+        ->patch('http://setupa.ekol.test/setup/terms', ['terms' => [termRow($first, ['label' => 'Autumn']), termRow($second, ['ends_on' => '2026-08-15'])]])
+        ->assertSessionHasErrors('ends_on');
+
+    expect($first->fresh()->label)->toBe('Term 1');
+});
+
+test('a term of another year is not saved with this one', function () {
+    $school = setupSchool();
+    setupYear($school);
+    $other = AcademicYear::create(['school_id' => $school->id, 'label' => '2024/25', 'starts_on' => '2024-09-01', 'ends_on' => '2025-07-31', 'status' => AcademicYearStatus::Closed]);
+    $term = Term::create(['school_id' => $school->id, 'academic_year_id' => $other->id, 'label' => 'Old term', 'sequence' => 1, 'starts_on' => '2024-09-02', 'ends_on' => '2024-12-13', 'week_count' => 12]);
+
+    $this->actingAs(setupAdmin($school))
+        ->patch('http://setupa.ekol.test/setup/terms', ['terms' => [termRow($term, ['label' => 'Renamed'])]])
+        ->assertSessionHasErrors('terms.0.id');
+
+    expect($term->fresh()->label)->toBe('Old term');
+});
+
+/**
  * The times of the school's periods, in the order they run.
  *
  * @return list<string>

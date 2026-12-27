@@ -48,7 +48,7 @@ class CorrectionController extends Controller
                 'new' => (float) $correction->new_score,
                 'status' => $correction->status,
             ]),
-            'current' => $current ? $this->detail($current) : null,
+            'current' => $current ? [...$this->detail($current), 'mine' => $current->requested_by === $request->user()?->id] : null,
         ]);
     }
 

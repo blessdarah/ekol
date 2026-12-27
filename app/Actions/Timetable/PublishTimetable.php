@@ -15,7 +15,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Makes a term's draft timetable the live one: the version that was live
- * is archived and the draft takes its place from the effective date.
+ * is archived and the draft takes its place from the effective date. The
+ * archived version still answers for the days before that date.
  */
 class PublishTimetable
 {

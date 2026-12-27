@@ -14,6 +14,7 @@ use InvalidArgumentException;
 /**
  * Approve or decline a pending correction. Approval writes the new
  * score to the mark and clears its absence; a decline leaves it alone.
+ * Whoever asked for the correction cannot decide it.
  */
 class DecideMarkCorrection
 {
@@ -33,6 +34,10 @@ class DecideMarkCorrection
 
             if ($target->status !== 'pending') {
                 throw ValidationException::withMessages(['decision' => __('This correction has already been decided.')]);
+            }
+
+            if ($actor !== null && $target->requested_by === $actor->id) {
+                throw ValidationException::withMessages(['decision' => __('You asked for this correction, so someone else has to decide it.')]);
             }
 
             $approved = $data['decision'] === 'approve';

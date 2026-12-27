@@ -120,13 +120,16 @@ class PasswordResetController extends Controller
             throw ValidationException::withMessages(['code' => __('This code is not right or has expired. Ask for a new one.')]);
         }
 
-        if ($user->password_reset_attempts >= static::CODE_ATTEMPTS) {
+        // Claimed before comparing, so requests sent together cannot share an attempt.
+        $claimed = User::whereKey($user->id)
+            ->where('password_reset_attempts', '<', static::CODE_ATTEMPTS)
+            ->increment('password_reset_attempts');
+
+        if ($claimed === 0) {
             throw ValidationException::withMessages(['code' => __('Too many attempts. Ask for a new code.')]);
         }
 
         if (! hash_equals($user->password_reset_code_hash, hash('sha256', (string) $request->validated('code')))) {
-            $user->forceFill(['password_reset_attempts' => $user->password_reset_attempts + 1])->save();
-
             throw ValidationException::withMessages(['code' => __('This code is not right or has expired. Ask for a new one.')]);
         }
 
@@ -176,7 +179,13 @@ class PasswordResetController extends Controller
             'email_verified_at' => $user->email_verified_at ?? now(),
         ])->save();
 
-        RateLimiter::clear("signin:{$school->id}:".strtolower((string) $user->email));
+        $user->forgetDevices();
+
+        foreach (array_filter([$user->email, $user->phone]) as $identifier) {
+            RateLimiter::clear(User::signInLimit($school, $identifier));
+            RateLimiter::clear(User::signInLimit($school, $identifier, $request->ip()));
+        }
+
         Auth::login($user);
         $user->forceFill(['last_signed_in_at' => now()])->save();
         $request->session()->regenerate();

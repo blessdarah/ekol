@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\ActivateAcademicYear;
+use App\Actions\SaveTerms;
 use App\Enums\AcademicYearStatus;
 use App\Enums\SchoolSection;
 use App\Http\Requests\Setup\StoreYearRequest;
@@ -269,38 +270,13 @@ class SetupController extends Controller
         return back();
     }
 
-    public function updateTerms(UpdateTermsRequest $request): RedirectResponse
+    public function updateTerms(UpdateTermsRequest $request, SaveTerms $saveTerms): RedirectResponse
     {
-        $school = $this->schoolContext->school();
-        $year = SchoolSetupYear::selected($request, $school);
+        $year = $request->year();
 
         abort_if(! $year, 422, __('Create an academic year first.'));
 
-        $data = $request->validated();
-
-        foreach ($data['terms'] as $row) {
-            $termId = $row['id'] ?? null;
-            unset($row['id']);
-            if ($termId !== null) {
-                $term = Term::where('school_id', $school->id)
-                    ->where('id', $termId)
-                    ->firstOrFail();
-                // Model guards enforce the marks-lock and year-bounds rules.
-                $term->update($row);
-
-                continue;
-            }
-
-            Term::create([
-                'school_id' => $school->id,
-                'academic_year_id' => $year->id,
-                ...$row,
-            ]);
-        }
-
-        AuditEvent::record($this->schoolContext->school(), $request->user(), 'term', $year->id, 'terms_saved', [
-            'count' => count($data['terms']),
-        ]);
+        $saveTerms->handle($this->schoolContext->school(), $request->user(), $year, $request->validated('terms'));
 
         $this->notify('Terms saved.');
 

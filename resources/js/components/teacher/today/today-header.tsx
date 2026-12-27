@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { myTimetable } from '@/routes';
 import { index as sheetsIndex } from '@/actions/App/Http/Controllers/MarkSheetController';
 import { t } from '../../../lib/i18n';
 import { monoCaps, type TodayModel } from './model';
@@ -22,7 +23,7 @@ export function TodayHeader({ today }: { today: TodayModel }) {
             </div>
             <div className="flex gap-3">
                 <Link
-                    href="/my-timetable"
+                    href={myTimetable.url()}
                     className="flex h-9 items-center rounded-md border border-solid border-border px-[14px] text-[14px] leading-[18px] font-medium text-text hover:bg-surface"
                 >
                     {t('My timetable')}

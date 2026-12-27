@@ -31,7 +31,7 @@ class AttendanceController extends Controller
         $teacher = $request->user();
         $now = now($school->timezone);
         $term = $this->schoolContext->term();
-        $live = $term ? TimetableVersion::liveFor($term) : null;
+        $live = $term ? TimetableVersion::inForceOn($term, $now) : null;
         $slots = $live ? TimetableSlot::lessonsOn($teacher, $school, $live, $now) : new Collection;
         $date = $now->toDateString();
         $clock = $now->format('H:i:s');
@@ -117,6 +117,6 @@ class AttendanceController extends Controller
     {
         $week = (int) floor($term->starts_on->copy()->startOfWeek()->diffInDays($now->toDateString()) / 7) + 1;
 
-        return 'Week '.max(1, min($week, $term->week_count))." of {$term->week_count}";
+        return __('Week :week of :weeks', ['week' => max(1, min($week, $term->week_count)), 'weeks' => $term->week_count]);
     }
 }

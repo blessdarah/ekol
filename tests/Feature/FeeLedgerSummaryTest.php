@@ -1,10 +1,14 @@
 <?php
 
+use App\Actions\Fees\BillYearlyFees;
 use App\Enums\AcademicYearStatus;
 use App\Enums\UserRole;
 use App\Http\FeeLedgerRows;
 use App\Models\AcademicYear;
 use App\Models\Enrolment;
+use App\Models\FeeInstallmentTemplate;
+use App\Models\FeeItem;
+use App\Models\FeeItemAmount;
 use App\Models\FeePlan;
 use App\Models\Invoice;
 use App\Models\Level;
@@ -143,3 +147,58 @@ test('moving and deleting installment and line records reconciles their invoice 
     $part->delete();
     $this->assertDatabaseHas('invoices', ['id' => $other->id, 'overdue_minor' => 0]);
 });
+
+test('issuing a bill settles its ledger once, when all its parts are there', function () {
+    $world = summaryWorld();
+    foreach ([[1, 50, '2025-09-15'], [2, 50, '2025-11-15']] as [$seq, $percent, $due]) {
+        FeeInstallmentTemplate::create(['school_id' => $world['school']->id, 'academic_year_id' => $world['year']->id, 'seq' => $seq, 'percent' => $percent, 'due_on' => $due]);
+    }
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+    $invoice = summaryInvoice($world);
+    $settled = collect(DB::getQueryLog())->filter(fn (array $query) => str_starts_with($query['query'], 'update "invoices"'));
+    DB::disableQueryLog();
+
+    expect($settled)->toHaveCount(1)->and($invoice->installments)->toHaveCount(2);
+    $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'school_id' => $world['school']->id, 'due_minor' => 10001, 'balance_minor' => 10001, 'overdue_minor' => 5001, 'status' => 'overdue']);
+    expect((int) $invoice->installments()->sum('net_due_minor'))->toBe(10001);
+});
+
+test('billing a class reads the fee items and who is new once, however many students there are', function () {
+    $lookups = function (int $students): array {
+        $world = summaryWorld("billing-{$students}");
+        $item = FeeItem::create(['school_id' => $world['school']->id, 'academic_year_id' => $world['year']->id, 'name' => 'School fees', 'position' => 1, 'is_spread' => true, 'new_students_only' => false]);
+        FeeItemAmount::create(['fee_item_id' => $item->id, 'level_id' => $world['plan']->level_id, 'amount' => '100.00']);
+        for ($position = 1; $position <= $students; $position++) {
+            summaryInvoice($world, "Student {$position}")->delete();
+        }
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $billed = app(BillYearlyFees::class)->billEnrolled($world['school'], $world['year'], $world['term'], $world['admin']);
+        $queries = collect(DB::getQueryLog())->pluck('query');
+        DB::disableQueryLog();
+
+        return [$billed, $queries->filter(fn (string $query) => preg_match('/^select .*from "(fee_item_amounts|enrolments|academic_years)"/', $query) === 1)->count()];
+    };
+
+    [$one, $forOne] = $lookups(1);
+    [$four, $forFour] = $lookups(4);
+
+    expect([$one, $four])->toBe([1, 4])->and($forFour)->toBe($forOne);
+});
+
+test('opening a student fee page changes nothing, yet shows what is overdue today', function (string $path) {
+    $world = summaryWorld();
+    $invoice = summaryInvoice($world);
+    $this->travelTo('2025-10-05 09:00:00');
+    DB::flushQueryLog();
+    DB::enableQueryLog();
+
+    $this->actingAs($world['admin'])->get('http://summary.ekol.test'.strtr($path, ['{student}' => $invoice->student_id]))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page->where('invoice.balance', 100.01)->where('invoice.overdue', 100.01));
+
+    $writes = collect(DB::getQueryLog())->filter(fn (array $query) => preg_match('/^(update|insert|delete).*"(invoices|installments)"/i', $query['query']) === 1);
+    DB::disableQueryLog();
+    expect($writes)->toHaveCount(0);
+})->with(['bursar' => '/fees/students/{student}', 'student file' => '/students/{student}/fees']);

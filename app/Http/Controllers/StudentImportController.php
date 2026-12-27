@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\Students\ImportStudents;
+use App\Http\Requests\Students\MatchStudentImportRequest;
 use App\Http\Requests\Students\UploadStudentImportRequest;
 use App\Http\SchoolContext;
 use App\Http\StudentImportDocument;
@@ -13,7 +14,6 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentImportController extends Controller
 {
-    protected const string SESSION_KEY = 'student_import';
+    public const string SESSION_KEY = 'student_import';
 
     public function __construct(SchoolContext $schoolContext, private StudentImportDocument $document)
     {
@@ -126,46 +126,14 @@ class StudentImportController extends Controller
         return redirect()->route('students.import');
     }
 
-    public function mapping(Request $request): RedirectResponse
+    public function mapping(MatchStudentImportRequest $request): RedirectResponse
     {
         $this->schoolContext->school();
         $state = $this->state($request);
 
         abort_unless($state !== null, 404);
 
-        [$headers] = $this->document->read($state['path']);
-        $columns = array_keys($headers);
-        $rules = [];
-
-        foreach (array_keys(StudentImportDocument::FIELDS) as $field) {
-            $rules["mapping.{$field}"] = [
-                in_array($field, StudentImportDocument::OPTIONAL, true) ? 'nullable' : 'required',
-                'integer',
-                Rule::in($columns),
-            ];
-        }
-
-        $request->validate($rules, [
-            'mapping.*.required' => __('Choose the column that holds this.'),
-        ]);
-
-        $mapping = [];
-
-        foreach (array_keys(StudentImportDocument::FIELDS) as $field) {
-            $column = $request->input("mapping.{$field}");
-
-            if ($column !== null && $column !== '') {
-                $mapping[$field] = (int) $column;
-            }
-        }
-
-        if (count($mapping) !== count(array_unique($mapping))) {
-            throw ValidationException::withMessages([
-                'mapping' => __('Two fields point at the same column. Each needs its own.'),
-            ]);
-        }
-
-        $request->session()->put(static::SESSION_KEY, [...$state, 'mapping' => $mapping]);
+        $request->session()->put(static::SESSION_KEY, [...$state, 'mapping' => $request->mapping()]);
 
         $this->notify('Columns matched.');
 

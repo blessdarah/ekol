@@ -183,10 +183,15 @@ function Overview({
                         {' · '}
                         {phase.live !== null
                             ? phase.live_since
-                                ? t('live: version :live since :since', {
-                                      live: phase.live,
-                                      since: shortDate(phase.live_since),
-                                  })
+                                ? t(
+                                      phase.live_later
+                                          ? 'published: version :live, live from :since'
+                                          : 'live: version :live since :since',
+                                      {
+                                          live: phase.live,
+                                          since: shortDate(phase.live_since),
+                                      },
+                                  )
                                 : t('live: version :live', {
                                       live: phase.live,
                                   })
@@ -344,7 +349,11 @@ function Overview({
                         <div className="flex flex-col gap-[10px] rounded-lg border border-solid border-border bg-surface p-4">
                             <div className="flex items-center justify-between">
                                 <p className={capsLabelClass}>
-                                    {t('Live now')}
+                                    {phase.live_later && phase.live_since
+                                        ? t('Live from :date', {
+                                              date: shortDate(phase.live_since),
+                                          })
+                                        : t('Live now')}
                                 </p>
                                 <span className="flex h-[22px] items-center rounded-full bg-success-tint px-2 text-[12px] leading-4 font-medium text-success">
                                     {t('Version :number', {
@@ -354,7 +363,9 @@ function Overview({
                             </div>
                             <p className="text-[13px] leading-[19px] text-text">
                                 {t(
-                                    'Published :published. This is the school’s timetable, not the draft.',
+                                    phase.live_later
+                                        ? 'Published :published. The timetable before it is followed until then.'
+                                        : 'Published :published. This is the school’s timetable, not the draft.',
                                     { published: shortDate(live.published) },
                                 )}
                             </p>

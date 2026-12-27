@@ -58,6 +58,25 @@ class StudentSeries extends Model
     }
 
     /**
+     * What the student already takes, core or elective, that another
+     * series offers as an elective: the choices to keep on moving there.
+     *
+     * @return list<string>
+     */
+    public function electivesKeptIn(Series $destination): array
+    {
+        $this->loadMissing(['series.subjects:id', 'electives:id']);
+        $destination->loadMissing('subjects:id');
+
+        $taken = [
+            ...$this->electives->modelKeys(),
+            ...($this->series?->subjects->where('pivot.kind', 'core')->modelKeys() ?? []),
+        ];
+
+        return array_values(array_intersect($taken, $destination->subjects->where('pivot.kind', 'elective')->modelKeys()));
+    }
+
+    /**
      * @return BelongsTo<Student, $this>
      */
     public function student(): BelongsTo

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\UserRole;
+use App\Http\SchoolContext;
 use App\Models\Announcement;
 use App\Models\Invoice;
 use App\Models\School;
@@ -11,7 +12,6 @@ use App\Models\TeachingLog;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -52,11 +52,11 @@ class HandleInertiaRequests extends Middleware
                 'started' => app('currentPlatformVisit')->started_at->toIso8601String(),
                 'expires' => app('currentPlatformVisit')->expires_at->toIso8601String(),
             ] : null,
-            'demoSchool' => fn () => ($school = $this->currentSchool($request))?->is_demo ? [
+            'demoSchool' => fn () => ($school = $this->currentSchool())?->is_demo ? [
                 'expires' => $school->demo_expires_at?->toDateString(),
             ] : null,
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()?->only(['id', 'full_name', 'email']),
             ],
             'can' => fn () => $this->sharedAbilities($request),
             'locale' => fn () => app()->getLocale(),
@@ -90,7 +90,7 @@ class HandleInertiaRequests extends Middleware
      */
     protected function sharedSchool(Request $request): ?array
     {
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $school) {
             return null;
@@ -107,19 +107,29 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * The school's current term, looked up once per request.
+     */
+    protected function currentTerm(School $school): ?Term
+    {
+        $context = app(SchoolContext::class);
+
+        return $context->hasSchool() && $context->school()->is($school)
+            ? $context->term()
+            : $school->terms()->current()->first();
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     protected function sharedTerm(Request $request): ?array
     {
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $school) {
             return null;
         }
 
-        $term = Term::where('school_id', $school->id)
-            ->where('is_current', true)
-            ->first();
+        $term = $this->currentTerm($school);
 
         if (! $term) {
             return null;
@@ -132,7 +142,7 @@ class HandleInertiaRequests extends Middleware
 
         return [
             'label' => $term->label,
-            'weekLabel' => "Week {$week} of {$term->week_count}",
+            'weekLabel' => __('Week :week of :weeks', ['week' => $week, 'weeks' => $term->week_count]),
         ];
     }
 
@@ -151,16 +161,16 @@ class HandleInertiaRequests extends Middleware
             'full_name' => $user->full_name,
             'email' => $user->is_platform_admin ? null : $user->email,
             'schools' => $user->schoolsOf(),
-            'roleLabel' => $user->is_platform_admin ? 'Campus super-admin' : Str::headline($user->role->value),
+            'roleLabel' => $user->is_platform_admin ? __('Campus super-admin') : $user->role->label(),
             'portal' => $user->role->teaches() ? 'teacher' : 'admin',
         ];
     }
 
     protected function sharedFeeBadge(Request $request): ?int
     {
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
-        if (! $school) {
+        if (! $school || ! $request->user()?->can('manage-fees')) {
             return null;
         }
 
@@ -178,13 +188,13 @@ class HandleInertiaRequests extends Middleware
     protected function sharedLogBadge(Request $request): ?int
     {
         $user = $request->user();
-        $school = $this->currentSchool($request);
+        $school = $this->currentSchool();
 
         if (! $user instanceof User || ! $school || $user->is_platform_admin || ! $user->role->teaches()) {
             return null;
         }
 
-        $term = Term::where('school_id', $school->id)->where('is_current', true)->first();
+        $term = $this->currentTerm($school);
         $count = count(TeachingLog::waitingFor($user, $school, $term, now($school->timezone)));
 
         return $count > 0 ? $count : null;
@@ -197,7 +207,7 @@ class HandleInertiaRequests extends Middleware
     {
         $user = $request->user();
 
-        if (! $user instanceof User || ! $this->currentSchool($request) || ! $user->can('read-announcements')) {
+        if (! $user instanceof User || ! $this->currentSchool() || ! $user->can('read-announcements')) {
             return null;
         }
 
@@ -206,14 +216,12 @@ class HandleInertiaRequests extends Middleware
         return $count > 0 ? $count : null;
     }
 
-    protected function currentSchool(Request $request): ?School
+    /**
+     * The school whose address this is. The main address belongs to none,
+     * whichever school the browser visited before.
+     */
+    protected function currentSchool(): ?School
     {
-        if (app()->bound('currentSchool') && app('currentSchool') instanceof School) {
-            return app('currentSchool');
-        }
-
-        $schoolId = $request->session()->get('school_id');
-
-        return $schoolId ? School::whereKey($schoolId)->first() : null;
+        return app()->bound('currentSchool') && app('currentSchool') instanceof School ? app('currentSchool') : null;
     }
 }

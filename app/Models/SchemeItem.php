@@ -5,7 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon; /**
+use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
+
+/**
  * A sub-topic in a scheme: the week it is planned for (none yet when
  * it is still to place), the periods it takes, and when it was taught.
  *
@@ -61,6 +64,17 @@ class SchemeItem extends Model
     public function label(): string
     {
         return $this->name ?? $this->topic;
+    }
+
+    /**
+     * Refuse to take a taught sub-topic out of its week: the plan would
+     * no longer show when it was covered.
+     */
+    public function assertNotTaught(string $field = 'item'): void
+    {
+        if ($this->taught_on !== null) {
+            throw ValidationException::withMessages([$field => __('“:label” is already taught, so it stays in its week.', ['label' => $this->label()])]);
+        }
     }
 
     /**

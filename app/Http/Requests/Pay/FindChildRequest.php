@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Pay;
 
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class FindChildRequest extends FormRequest
 {
@@ -12,7 +13,7 @@ class FindChildRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'school' => ['required', 'string', 'exists:schools,slug'],
+            'school' => ['required', 'string', Rule::exists('schools', 'slug')->where('is_demo', false)->whereNull('suspended_at')],
             'matricule' => ['required', 'string', 'max:40'],
             'phone' => ['required', 'string', 'regex:/^[0-9 +]{8,16}$/'],
         ];

@@ -14,6 +14,7 @@ use App\Models\SchoolClass;
 use App\Models\Series;
 use App\Models\Student;
 use App\Models\StudentSeries;
+use App\Models\Subject;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -235,4 +236,41 @@ test('a student update refuses a full class and an unconfirmed duplicate', funct
     $update($world['classes'][0], ['given_names' => 'Ayuk', 'full_name' => 'Tabi Ayuk'], true);
 
     expect($world['student']->fresh()->full_name)->toBe('Tabi Ayuk');
+});
+
+test('a student update cannot move the student to another series of the level', function () {
+    $world = updateStudentWorld();
+    $other = Series::create(['school_id' => $world['school']->id, 'level_id' => $world['series']->level_id, 'code' => 'S2', 'name' => 'Science 2', 'stream' => 'science']);
+
+    expect(fn () => app(UpdateStudent::class)->handle(
+        $world['school'], $world['admin'], $world['year'], $world['term'], $world['student'], $world['classes'][0],
+        updateStudentProfile(['place_of_birth' => 'Kumbo']), updateStudentGuardians(), $other,
+    ))->toThrow(ValidationException::class, 'This student is already in S1 this term. Use “Change series” to move them.');
+
+    expect(StudentSeries::sole()->series_id)->toBe($world['series']->id)
+        ->and($world['student']->fresh()->place_of_birth)->toBe('Bamenda');
+});
+
+test('a student moved to another level keeps only the electives its series offers', function () {
+    $world = updateStudentWorld();
+    [$physics, $biology, $history] = array_map(fn (string $name) => Subject::create([
+        'school_id' => $world['school']->id, 'code' => strtoupper(substr($name, 0, 3)), 'name' => $name, 'department' => 'General', 'weekly_periods' => 4,
+    ]), ['Physics', 'Biology', 'History']);
+    $level = Level::create([
+        'school_id' => $world['school']->id, 'name' => 'Form 5', 'code' => 'F5', 'ordinal' => 5,
+        'cycle' => SchoolCycle::HighSchool, 'subsystem' => 'anglophone', 'uses_series' => true,
+    ]);
+    $class = SchoolClass::create(['school_id' => $world['school']->id, 'academic_year_id' => $world['year']->id, 'level_id' => $level->id, 'name' => 'Form 5 A', 'capacity' => 2]);
+    $series = Series::create(['school_id' => $world['school']->id, 'level_id' => $level->id, 'code' => 'A5', 'name' => 'Arts 5', 'stream' => 'arts']);
+    $series->subjects()->sync([$history->id => ['kind' => 'core'], $biology->id => ['kind' => 'elective']]);
+    StudentSeries::sole()->electives()->sync([$physics->id, $biology->id]);
+
+    app(UpdateStudent::class)->handle(
+        $world['school'], $world['admin'], $world['year'], $world['term'], $world['student'], $class,
+        updateStudentProfile(), updateStudentGuardians(), $series,
+    );
+
+    expect(StudentSeries::sole()->series_id)->toBe($series->id)
+        ->and(StudentSeries::sole()->electives()->pluck('subjects.name')->all())->toBe(['Biology'])
+        ->and(AuditEvent::where('action', 'series_changed')->sole()->diff)->toBe(['from' => 'S1', 'to' => 'A5', 'level_changed' => true]);
 });

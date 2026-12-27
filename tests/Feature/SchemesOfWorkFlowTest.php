@@ -266,6 +266,7 @@ test('progress follows what is ticked against the weeks gone, and a change needs
     $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/{$scheme->items[2]->id}/taught", ['taught' => true]);
     expect(physicsScheme($world)->followState(5))->toBe('on_track');
 
+    $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/{$errors->id}/taught", ['taught' => false]);
     $this->patch("http://schemes.ekol.test/my-scheme/{$scheme->id}/items/{$errors->id}", ['week' => 6]);
     expect($scheme->fresh()->status)->toBe(SchemeStatus::Draft)
         ->and($scheme->fresh()->events()->where('action', 'reopened')->exists())->toBeTrue();
@@ -435,4 +436,68 @@ test('a teacher starts a scheme from a template upload', function () {
 
     $this->post("http://schemes.ekol.test/my-scheme/{$second->id}/start", ['from' => 'template'])
         ->assertSessionHasErrors('file');
+});
+
+test('nobody but the principal or an administrator approves their own scheme', function (UserRole $role) {
+    $world = schemeWorld();
+    openSchemes($world);
+    $author = User::factory()->create(['school_id' => $world['school']->id, 'role' => $role]);
+    ClassSubject::whereKey($world['physicsClass']->id)->update(['staff_id' => $author->id]);
+    $scheme = physicsScheme($world);
+    $scheme->items()->create(['position' => 1, 'topic' => 'Units', 'periods' => 1, 'week' => 1]);
+    $scheme->submit($author, null);
+    $review = "http://schemes.ekol.test/classes/schemes/{$scheme->id}/review";
+
+    $this->actingAs($author)
+        ->get("http://schemes.ekol.test/classes/schemes/{$scheme->id}")
+        ->assertInertia(fn (Assert $page) => $page->where('canReview', false));
+    $this->post($review, ['decision' => 'approve'])->assertForbidden();
+    expect($scheme->fresh()->status)->toBe(SchemeStatus::Submitted);
+
+    $this->actingAs($world['principal'])->post($review, ['decision' => 'approve'])->assertRedirect();
+    expect($scheme->fresh()->approved_by)->toBe($world['principal']->id);
+})->with([UserRole::HeadOfDepartment, UserRole::AcademicLead]);
+
+test('an approved scheme cannot be submitted again', function () {
+    $world = schemeWorld();
+    physicsSyllabus($world);
+    openSchemes($world);
+    $scheme = physicsScheme($world);
+    $scheme->submit($world['teacher'], null);
+    $scheme->approve($world['scienceHead']);
+
+    $this->actingAs($world['teacher'])
+        ->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/submit")
+        ->assertSessionHasErrors('scheme');
+
+    expect($scheme->fresh())
+        ->status->toBe(SchemeStatus::Approved)
+        ->approved_by->toBe($world['scienceHead']->id);
+});
+
+test('a taught sub-topic stays in its week', function () {
+    $world = schemeWorld();
+    physicsSyllabus($world);
+    openSchemes($world, 'none');
+    $scheme = physicsScheme($world);
+    $base = "http://schemes.ekol.test/my-scheme/{$scheme->id}";
+    $this->actingAs($world['teacher'])->post("{$base}/items", ['topic' => 'Revision', 'periods' => 1, 'week' => 4]);
+    $this->post("{$base}/submit")->assertSessionHasNoErrors();
+    $units = $scheme->items[0];
+    $own = SchemeItem::where('added_by_teacher', true)->sole();
+
+    foreach ([$units, $own] as $item) {
+        $this->patch("{$base}/items/{$item->id}/taught", ['taught' => true])->assertSessionHasNoErrors();
+        $this->patch("{$base}/items/{$item->id}", ['week' => 6])->assertSessionHasErrors('week');
+        $this->patch("{$base}/items/{$item->id}", ['week' => null])->assertSessionHasErrors('week');
+        $this->delete("{$base}/items/{$item->id}")->assertSessionHasErrors('item');
+    }
+
+    expect($units->fresh()->week)->toBe($units->week)
+        ->and($own->fresh()?->taught_on)->not->toBeNull()
+        ->and($scheme->fresh()->status)->toBe(SchemeStatus::Approved);
+
+    $this->patch("{$base}/items/{$units->id}/taught", ['taught' => false]);
+    $this->patch("{$base}/items/{$units->id}", ['week' => 6])->assertSessionHasNoErrors();
+    expect($units->fresh()->week)->toBe(6);
 });

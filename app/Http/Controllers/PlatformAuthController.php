@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Platform\PlatformCodeRequest;
+use App\Http\Requests\Platform\PlatformSignInRequest;
 use App\Models\SchoolVisit;
 use App\Models\User;
 use App\Notifications\PlatformSignInCode;
@@ -30,13 +32,13 @@ class PlatformAuthController extends Controller
         return Inertia::render('platform/login', ['awaitingCode' => $request->session()->has('platform_challenge')]);
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(PlatformSignInRequest $request): RedirectResponse
     {
-        $data = $request->validate(['email' => ['required', 'email'], 'password' => ['required', 'string']]);
+        $data = $request->validated();
         Auth::guard('platform')->logout();
         $request->session()->forget('platform_challenge');
         $user = User::where('email', strtolower($data['email']))->whereNull('school_id')->where('is_platform_admin', true)->first();
-        if (! $user || ! Hash::check($data['password'], $user->password ?? '')) {
+        if (! User::passwordMatches($user, $data['password']) || ! $user) {
             return back()->withErrors(['email' => __('Email or password is incorrect.')]);
         }
         $code = (string) random_int(100000, 999999);
@@ -55,9 +57,9 @@ class PlatformAuthController extends Controller
         return redirect()->route('platform.login');
     }
 
-    public function verify(Request $request): RedirectResponse
+    public function verify(PlatformCodeRequest $request): RedirectResponse
     {
-        $data = $request->validate(['code' => ['required', 'digits:6']]);
+        $data = $request->validated();
         $challenge = $request->session()->get('platform_challenge');
         $key = 'platform-code:'.$request->session()->getId();
         if (! $challenge || RateLimiter::tooManyAttempts($key, 5) || $challenge['expires'] <= now()->timestamp) {

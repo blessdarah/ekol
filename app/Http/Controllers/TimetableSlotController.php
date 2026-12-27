@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\Timetable\StoreTimetableSlotRequest;
+use App\Http\Requests\Timetable\UpdateTimetableSlotRequest;
 use App\Models\AuditEvent;
 use App\Models\Room;
 use App\Models\School;
@@ -12,7 +14,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class TimetableSlotController extends Controller
@@ -20,18 +21,14 @@ class TimetableSlotController extends Controller
     /**
      * Place one lesson that has no place yet.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreTimetableSlotRequest $request): RedirectResponse
     {
         $school = $this->schoolContext->school();
         $term = $this->schoolContext->term();
         $draft = $this->draft($term);
         $world = $draft->world();
 
-        $data = $request->validate([
-            'lesson_id' => ['required', 'uuid'],
-            'weekday' => ['required', 'integer', Rule::in($world['days'])],
-            'period_id' => ['required', Rule::in($world['periods']->modelKeys())],
-        ]);
+        $data = $request->validated();
 
         $lesson = $world['lessons']->firstWhere('id', $data['lesson_id']);
         $class = $lesson ? $world['classes']->get($lesson->school_class_id) : null;
@@ -70,21 +67,14 @@ class TimetableSlotController extends Controller
      * Move a lesson, change its teacher or room, or lock it. A change
      * that would put someone in two places at once is refused.
      */
-    public function update(Request $request, string $slot): RedirectResponse
+    public function update(UpdateTimetableSlotRequest $request, string $slot): RedirectResponse
     {
         $school = $this->schoolContext->school();
         $term = $this->schoolContext->term();
         $draft = $this->draft($term);
-        $world = $draft->world();
         $target = $draft->slots->firstWhere('id', $slot) ?? abort(404);
 
-        $data = $request->validate([
-            'weekday' => ['sometimes', 'required_with:period_id', 'integer', Rule::in($world['days'])],
-            'period_id' => ['sometimes', 'required_with:weekday', Rule::in($world['periods']->modelKeys())],
-            'staff_id' => ['sometimes', 'nullable', Rule::exists('users', 'id')->where('school_id', $school->id)],
-            'room_id' => ['sometimes', 'nullable', Rule::exists('rooms', 'id')->where('school_id', $school->id)->whereNull('deleted_at')],
-            'is_locked' => ['sometimes', 'boolean'],
-        ]);
+        $data = $request->validated();
 
         $weekday = (int) ($data['weekday'] ?? $target->weekday);
         $periodId = (string) ($data['period_id'] ?? $target->period_id);

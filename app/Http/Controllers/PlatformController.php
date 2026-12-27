@@ -3,6 +3,9 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Http\Requests\Platform\ListDemosRequest;
+use App\Http\Requests\Platform\ListSchoolsRequest;
+use App\Http\Requests\Platform\UpdateDemoRequest;
 use App\Mail\DemoSchoolReadyMail;
 use App\Models\DemoRequest;
 use App\Models\DemoSchoolBuilder;
@@ -24,13 +27,9 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
 
 class PlatformController extends Controller
 {
-    public function schools(Request $request): Response
+    public function schools(ListSchoolsRequest $request): Response
     {
-        $data = $request->validate([
-            'q' => ['nullable', 'string', 'max:150'],
-            'status' => ['nullable', 'in:all,active,quiet,suspended'],
-            'school' => ['nullable', 'uuid'],
-        ]);
+        $data = $request->validated();
         $schools = School::where('is_demo', false)->withCount('users')
             ->withMax('users', 'last_signed_in_at')->get();
         $schools = $schools->map(function (School $school) {
@@ -124,9 +123,9 @@ class PlatformController extends Controller
         ]);
     }
 
-    public function demos(Request $request): Response
+    public function demos(ListDemosRequest $request): Response
     {
-        $data = $request->validate(['status' => ['nullable', 'in:new,contacted,trying,school,closed'], 'demo' => ['nullable', 'uuid']]);
+        $data = $request->validated();
         $counts = DemoRequest::select('status')->selectRaw('count(*) as total')->groupBy('status')->pluck('total', 'status');
         $selected = isset($data['demo']) ? DemoRequest::whereKey($request->string('demo')->toString())->firstOrFail() : null;
         $school = $selected?->demo_school_id ? School::find($selected->demo_school_id) : null;
@@ -139,9 +138,9 @@ class PlatformController extends Controller
         ]);
     }
 
-    public function updateDemo(Request $request, DemoRequest $demo): RedirectResponse
+    public function updateDemo(UpdateDemoRequest $request, DemoRequest $demo): RedirectResponse
     {
-        $data = $request->validate(['action' => ['required', 'in:contact,close,create,extend']]);
+        $data = $request->validated();
         if ($data['action'] === 'create') {
             try {
                 app(DemoSchoolBuilder::class)->create($demo);

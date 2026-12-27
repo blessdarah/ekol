@@ -12,6 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -37,6 +38,11 @@ class PendingRegistration extends Model
     public const int MAX_ATTEMPTS = 5;
 
     public const int CODE_TTL_MINUTES = 10;
+
+    /**
+     * Codes one registration, and one email address, can be sent in an hour.
+     */
+    public const int CODES_PER_HOUR = 5;
 
     protected $fillable = [
         'school_payload',
@@ -73,6 +79,8 @@ class PendingRegistration extends Model
      */
     public static function stage(array $school, array $admin): array
     {
+        static::assertMaySendTo((string) ($admin['email'] ?? ''), 'email');
+
         $admin['password'] = Hash::make($admin['password']);
         $code = (string) random_int(100000, 999999);
 
@@ -89,13 +97,20 @@ class PendingRegistration extends Model
     }
 
     /**
-     * Issue a fresh code, resetting attempts and expiry.
+     * Issue a fresh code, resetting attempts and expiry. Fresh codes are
+     * limited, because each one allows more guesses.
+     *
+     * @param  array<string, mixed>  $changes
      */
-    public function reissue(): string
+    public function reissue(array $changes = [], string $errorField = 'code'): string
     {
+        $email = $changes['admin_payload']['email'] ?? $this->admin_payload['email'] ?? '';
+        static::assertMaySendTo((string) $email, $errorField, $this->id);
+
         $code = (string) random_int(100000, 999999);
 
         $this->update([
+            ...$changes,
             'code_hash' => hash('sha256', $code),
             'attempts' => 0,
             'expires_at' => now()->addMinutes(static::CODE_TTL_MINUTES),
@@ -104,6 +119,35 @@ class PendingRegistration extends Model
         $this->sendCode($code);
 
         return $code;
+    }
+
+    /**
+     * Throw when too many codes went to this address, or were asked for
+     * by this registration, in the last hour.
+     */
+    protected static function assertMaySendTo(string $email, string $errorField, ?string $registrationId = null): void
+    {
+        foreach (static::codeLimits($email, $registrationId) as $limit) {
+            if (RateLimiter::tooManyAttempts($limit, static::CODES_PER_HOUR)) {
+                throw ValidationException::withMessages([$errorField => __('Too many codes were sent. Try again in :minutes minutes.', [
+                    'minutes' => max(1, (int) ceil(RateLimiter::availableIn($limit) / 60)),
+                ])]);
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    protected static function codeLimits(string $email, ?string $registrationId): array
+    {
+        $limits = ['registration-email:'.hash('sha256', mb_strtolower(trim($email)))];
+
+        if ($registrationId !== null) {
+            $limits[] = 'registration-code:'.$registrationId;
+        }
+
+        return $limits;
     }
 
     /**
@@ -134,19 +178,28 @@ class PendingRegistration extends Model
     }
 
     /**
-     * Check a submitted code, counting the attempt on mismatch.
+     * Check a submitted code. The attempt is claimed in the database
+     * before the code is compared, so requests sent together cannot
+     * share one.
      */
     public function attempt(string $code): bool
     {
         $this->assertVerifiable();
 
-        if (! hash_equals($this->code_hash, hash('sha256', $code))) {
-            $this->increment('attempts');
+        $claimed = static::whereKey($this->id)
+            ->whereNull('consumed_at')
+            ->where('code_hash', $this->code_hash)
+            ->where('attempts', '<', static::MAX_ATTEMPTS)
+            ->increment('attempts');
+        $this->refresh();
+
+        if ($claimed === 0) {
+            $this->assertVerifiable();
 
             return false;
         }
 
-        return true;
+        return hash_equals($this->code_hash, hash('sha256', $code));
     }
 
     /**
@@ -246,6 +299,10 @@ class PendingRegistration extends Model
     protected function sendCode(string $code): void
     {
         $email = $this->admin_payload['email'] ?? null;
+
+        foreach (static::codeLimits((string) $email, $this->id) as $limit) {
+            RateLimiter::hit($limit, 3600);
+        }
 
         try {
             Mail::to($email)->locale(app()->getLocale())->send(new VerificationCodeMail($code, static::CODE_TTL_MINUTES));

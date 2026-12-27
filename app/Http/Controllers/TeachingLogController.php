@@ -100,7 +100,7 @@ class TeachingLogController extends Controller
 
         return Inertia::render('teacher/teaching-log', [
             'term' => $term ? ['label' => $term->label, 'week' => Scheme::currentWeek($term), 'weeks' => $term->week_count] : null,
-            'hasTimetable' => $term !== null && TimetableVersion::liveFor($term) !== null,
+            'hasTimetable' => $term !== null && TimetableVersion::inForceOn($term, $now) !== null,
             'coverage' => $this->page->coverage($teacher, $term),
             'today' => $todayCards,
             'waiting' => $waiting,

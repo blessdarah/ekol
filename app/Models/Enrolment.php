@@ -102,4 +102,22 @@ class Enrolment extends Model
             ->with('schoolClass:id,name,level_id')
             ->get();
     }
+
+    /**
+     * How many students are in each class, those who left aside.
+     *
+     * @param  array<array-key, string>  $classIds
+     * @return array<string, int>
+     */
+    public static function sizesOf(array $classIds): array
+    {
+        return static::whereIn('school_class_id', array_values(array_unique($classIds)))
+            ->where('status', '!=', EnrolmentStatus::Left)
+            ->toBase()
+            ->selectRaw('school_class_id, COUNT(*) as total')
+            ->groupBy('school_class_id')
+            ->pluck('total', 'school_class_id')
+            ->map(fn (mixed $total) => (int) $total)
+            ->all();
+    }
 }

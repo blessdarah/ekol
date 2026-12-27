@@ -444,3 +444,41 @@ test('the change action refuses records from another school', function (string $
     expect($registration->fresh()->series_id)->toBe($world['science']->id)
         ->and(AuditEvent::where('action', 'series_changed')->exists())->toBeFalse();
 })->with(['school', 'term']);
+
+test('registering cannot move a student into another series, one by one or in bulk', function () {
+    $world = seriesWorld();
+    [$achu, $bih] = $world['students'];
+    $registration = registeredInScience($world);
+    $arts = ['series_id' => $world['arts']->id, 'electives' => []];
+
+    $this->actingAs($world['admin'])
+        ->post('http://seriesa.ekol.test/series/register', ['student_id' => $achu->id, ...$arts])
+        ->assertSessionHasErrors(['series_id' => 'Achu Brandon is already in S1 this term. Use “Change series” to move them.']);
+    $this->post('http://seriesa.ekol.test/series/bulk', ['student_ids' => [$bih->id, $achu->id], ...$arts])
+        ->assertSessionHasErrors('series_id');
+
+    expect(StudentSeries::sole()->series_id)->toBe($world['science']->id)
+        ->and($registration->electives()->count())->toBe(2);
+
+    // The electives of the series they are in can still change.
+    $this->post('http://seriesa.ekol.test/series/register', [
+        'student_id' => $achu->id, 'series_id' => $world['science']->id, 'electives' => [$world['subjects']['Biology']->id],
+    ])->assertSessionHasNoErrors();
+
+    expect($registration->electives()->pluck('subjects.name')->all())->toBe(['Biology']);
+});
+
+test('a student moved to another level can be registered there', function () {
+    $world = seriesWorld();
+    registeredInScience($world);
+    $upper = Level::create([
+        'school_id' => $world['school']->id, 'name' => 'Upper Sixth', 'code' => 'U6', 'ordinal' => 7,
+        'cycle' => SchoolCycle::HighSchool, 'subsystem' => 'anglophone', 'uses_series' => true,
+    ]);
+    $series = Series::create(['school_id' => $world['school']->id, 'level_id' => $upper->id, 'code' => 'S9', 'name' => 'Science 9', 'stream' => 'science']);
+    $series->subjects()->sync([$world['subjects']['Physics']->id => ['kind' => 'core']]);
+
+    app(RegisterStudentsForSeries::class)->handle($world['school'], $world['admin'], $world['term'], $series, collect([$world['students'][0]]), []);
+
+    expect(StudentSeries::sole()->series_id)->toBe($series->id);
+});

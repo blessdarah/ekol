@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import { login } from '@/routes';
 import { send } from '@/actions/App/Http/Controllers/Auth/PasswordResetController';
 import {
     Eyebrow,
@@ -45,7 +46,7 @@ export default function ForgotPassword({
                 <TopBar
                     text={t('Remembered it?')}
                     linkText={t('Sign in')}
-                    href="/login"
+                    href={login.url()}
                 />
             }
         >
@@ -98,7 +99,7 @@ export default function ForgotPassword({
                                     name="identifier"
                                     autoComplete="username"
                                     autoFocus
-                                    placeholder={t('eposi.fonkem@gmail.com')}
+                                    placeholder={t('name@school.cm')}
                                     className={inputClass}
                                 />
                             </Field>

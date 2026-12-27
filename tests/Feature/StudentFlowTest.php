@@ -587,3 +587,22 @@ test('a student record offers the students before and after it on the roster', f
             ->where('neighbours.previous', null)
             ->where('neighbours.next.name', 'Bih Glory'));
 });
+
+test('matching columns without an uploaded file is not found', function () {
+    $this->actingAs(studentWorld()['admin'])
+        ->post('http://studenta.ekol.test/students/import/mapping', ['mapping' => []])
+        ->assertNotFound();
+});
+
+test('two student fields cannot be read from the same column', function () {
+    Storage::fake('local');
+    $world = studentWorld();
+    $this->actingAs($world['admin'])->post('http://studenta.ekol.test/students/import', [
+        'file' => UploadedFile::fake()->createWithContent('pupils.csv', "Name,Born,Sex,Class,Parent,Phone\nNgu Paul,2012-01-01,M,Form 1 A,Ngu Peter,677000000\n"),
+    ])->assertSessionHasNoErrors();
+
+    $mapping = ['full_name' => 0, 'date_of_birth' => 1, 'gender' => 2, 'class' => 3, 'guardian_name' => 0, 'guardian_phone' => 5];
+    $this->post('http://studenta.ekol.test/students/import/mapping', ['mapping' => $mapping])->assertSessionHasErrors('mapping');
+    $this->post('http://studenta.ekol.test/students/import/mapping', ['mapping' => [...$mapping, 'guardian_name' => 9]])
+        ->assertSessionHasErrors('mapping.guardian_name');
+});

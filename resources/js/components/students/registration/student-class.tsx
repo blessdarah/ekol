@@ -1,3 +1,5 @@
+import { Link } from '@inertiajs/react';
+import { change as changeSeries } from '@/actions/App/Http/Controllers/SeriesChangeController';
 import {
     ErrorText,
     capsLabelClass,
@@ -15,7 +17,9 @@ export function StudentClass({
     level,
     levelClasses,
     levelSeries,
+    registeredSeries,
     chooseLevel,
+    student,
 }: Pick<
     StudentRegistrationModel,
     | 'levels'
@@ -26,6 +30,8 @@ export function StudentClass({
     | 'level'
     | 'levelClasses'
     | 'levelSeries'
+    | 'registeredSeries'
+    | 'student'
     | 'chooseLevel'
 >) {
     return (
@@ -78,7 +84,27 @@ export function StudentClass({
                     )}
                 </p>
             )}
-            {level?.uses_series && (
+            {level?.uses_series && registeredSeries && student && (
+                <div className="flex flex-col gap-2">
+                    <p className={fieldLabelClass}>{t('Series')}</p>
+                    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[14px] leading-5 text-text">
+                        <span>
+                            <span className="font-mono font-semibold">
+                                {registeredSeries.code}
+                            </span>{' '}
+                            · {registeredSeries.name}
+                        </span>
+                        <Link
+                            href={changeSeries.url(student.id)}
+                            className="font-medium text-primary hover:underline"
+                        >
+                            {t('Change series')}
+                        </Link>
+                    </p>
+                    <ErrorText message={errors.series_id} />
+                </div>
+            )}
+            {level?.uses_series && !registeredSeries && (
                 <div className="flex flex-col gap-2">
                     <p className="flex items-baseline gap-2">
                         <span className={fieldLabelClass}>{t('Series')}</span>

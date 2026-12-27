@@ -35,7 +35,7 @@ class FeePaymentController extends Controller
             ->orderBy('issued_on')
             ->get();
         $invoice = $invoices->firstWhere('id', (string) $request->query('invoice', ''))
-            ?? $invoices->first(fn (Invoice $candidate) => $candidate->syncStatus()->ledgerMinor()['balance'] > 0)
+            ?? $invoices->first(fn (Invoice $candidate) => $candidate->ledgerMinor()['balance'] > 0)
             ?? $invoices->last();
         $enrolment = $year
             ? Enrolment::where('student_id', $target->id)->where('academic_year_id', $year->id)->with('schoolClass.level')->first()

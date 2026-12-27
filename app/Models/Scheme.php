@@ -326,12 +326,21 @@ class Scheme extends Model
 
     /**
      * Whether a person may approve this scheme or send it back: the
-     * principal, academic lead or administrator always; a head of
-     * department for subjects of their department when heads approve.
+     * principal or administrator always; the academic lead, and a head of
+     * department for subjects of their department when heads approve,
+     * for any scheme but their own.
      */
     public function canBeApprovedBy(User $user, ?SchemeOpening $opening): bool
     {
-        if (in_array($user->role, [UserRole::Principal, UserRole::AcademicLead, UserRole::Admin], true)) {
+        if (in_array($user->role, [UserRole::Principal, UserRole::Admin], true)) {
+            return true;
+        }
+
+        if ($this->classSubject?->staff_id === $user->id) {
+            return false;
+        }
+
+        if ($user->role === UserRole::AcademicLead) {
             return true;
         }
 

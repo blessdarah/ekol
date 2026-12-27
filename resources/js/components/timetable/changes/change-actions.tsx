@@ -20,7 +20,7 @@ export function ChangeActions({ changes }: { changes: TimetableChanges }) {
                               'Suggestions are teachers free in that period, those who teach the subject first.',
                           )
                         : t(
-                              'The change is logged here. Whether the room or the teachers are free is for you to check.',
+                              'A change that would double-book a teacher, a room or the class is refused.',
                           )}
                 </p>
                 <div className="flex gap-2">
