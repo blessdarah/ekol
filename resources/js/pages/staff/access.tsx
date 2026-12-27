@@ -31,6 +31,7 @@ interface AccessProps {
         channel: string;
     };
     roles: { value: string; label: string; summary: string }[];
+    roleLocked: boolean;
     schoolName: string;
     termLabel: string | null;
 }
@@ -48,13 +49,12 @@ function Access({
     yearLabel,
     member,
     roles,
+    roleLocked,
     schoolName,
     termLabel,
 }: AccessProps) {
     const form = useForm({
-        role: roles.some((role) => role.value === member.role)
-            ? member.role
-            : 'teacher',
+        role: member.role,
         email: member.email,
         phone: member.phone,
         channel: member.channel,
@@ -199,6 +199,7 @@ function Access({
                                     type="button"
                                     role="radio"
                                     aria-checked={selected}
+                                    disabled={roleLocked}
                                     onClick={() => setData('role', role.value)}
                                     className={`flex h-8 items-center rounded-md border border-solid px-3 text-[13px] ${
                                         selected
@@ -214,6 +215,13 @@ function Access({
                     <p className="text-[12px] leading-[1.5] text-text-muted">
                         {t(selectedRole?.summary)}
                     </p>
+                    {roleLocked && (
+                        <p className="text-[12px] leading-[1.5] text-text-muted">
+                            {t(
+                                'You cannot change your own role. Ask another administrator.',
+                            )}
+                        </p>
+                    )}
                     <FieldError message={errors.role} />
                 </div>
 

@@ -48,7 +48,7 @@ test('transactional mail is delivered by the worker in its original language', f
     ['invitation', 'Définissez votre mot de passe du portail Academy'],
     ['reset', 'Réinitialisez votre mot de passe du portail Academy'],
     ['ready', 'L’espace Academy est prêt'],
-    ['verification', 'Votre code de vérification Ekol'],
+    ['verification', 'Votre code de vérification Campus'],
 ]);
 
 test('queued mail waits for its transaction to commit', function () {

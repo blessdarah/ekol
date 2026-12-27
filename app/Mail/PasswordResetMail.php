@@ -38,6 +38,6 @@ class PasswordResetMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.password-reset');
+        return new Content(markdown: 'mail.password-reset');
     }
 }

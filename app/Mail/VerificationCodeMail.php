@@ -27,11 +27,11 @@ class VerificationCodeMail extends Mailable implements ShouldQueue
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: __('Your Ekol verification code'));
+        return new Envelope(subject: __('Your Campus verification code'));
     }
 
     public function content(): Content
     {
-        return new Content(text: 'mail.verification-code');
+        return new Content(markdown: 'mail.verification-code');
     }
 }
