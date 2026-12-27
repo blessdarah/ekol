@@ -219,3 +219,38 @@ test('a failure while auditing rolls back the series, its copies and subjects', 
         ->and(seriesActionPivot($source))->toBe(['BIO' => 'core'])
         ->and(Series::count())->toBe(1);
 });
+
+test('an elective taken out of a series is taken from its students, except in terms that are over', function () {
+    $world = seriesActionWorld();
+    $save = fn (?Series $series, array $electives, array $core) => app(SaveSeries::class)->handle($world['school'], $world['actor'], $world['form4'], $world['year'], $series, seriesActionData([
+        'level_ids' => [$world['form4']->id], 'core' => array_column($core, 'id'), 'electives' => array_column($electives, 'id'),
+    ]));
+    $series = $save(null, [$world['chemistry'], $world['biology']], [$world['physics']]);
+    $student = Student::create([
+        'school_id' => $world['school']->id, 'admission_no' => 'SA-1', 'full_name' => 'Achu Brandon', 'gender' => 'male',
+        'date_of_birth' => '2010-01-01', 'guardian_name' => 'G', 'guardian_phone' => '+237600000001', 'admitted_on' => '2025-09-01',
+    ]);
+    $register = function (int $sequence, string $starts, string $ends, bool $current) use ($world, $series, $student): StudentSeries {
+        $term = Term::create([
+            'school_id' => $world['school']->id, 'academic_year_id' => $world['year']->id, 'label' => "Term {$sequence}", 'sequence' => $sequence,
+            'starts_on' => $starts, 'ends_on' => $ends, 'week_count' => 12, 'is_current' => $current,
+        ]);
+        $registration = StudentSeries::create(['student_id' => $student->id, 'term_id' => $term->id, 'series_id' => $series->id]);
+        $registration->electives()->sync([$world['chemistry']->id, $world['biology']->id]);
+
+        return $registration;
+    };
+    $this->travelTo('2026-01-20 10:00:00');
+    $past = $register(1, '2025-09-01', '2025-12-19', false);
+    $now = $register(2, '2026-01-05', '2026-03-27', true);
+
+    $save($series, [$world['biology']], [$world['physics']]);
+
+    expect($now->electives()->pluck('subjects.code')->all())->toBe(['BIO'])
+        ->and($past->electives()->count())->toBe(2);
+
+    // One made core comes with the series, so it is no choice any more.
+    $save($series, [], [$world['physics'], $world['biology']]);
+
+    expect($now->electives()->count())->toBe(0);
+});

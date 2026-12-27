@@ -56,6 +56,10 @@ class RegisterStudentsForSeries
     }
 
     /**
+     * Register students in a series for the term, or save new electives for
+     * those already in it. Anyone in another series of the level moves
+     * through ChangeStudentSeries instead.
+     *
      * @param  Collection<int, Student>  $students
      * @param  list<string>  $electives
      */
@@ -67,6 +71,8 @@ class RegisterStudentsForSeries
 
         $electives = $this->electives($series, $electives);
         DB::transaction(function () use ($school, $actor, $term, $series, $students, $electives, $bulk) {
+            $this->refuseOtherSeries($term, $series, $students);
+
             foreach ($students as $student) {
                 $registration = StudentSeries::updateOrCreate(
                     ['student_id' => $student->id, 'term_id' => $term->id],
@@ -76,5 +82,27 @@ class RegisterStudentsForSeries
                 AuditEvent::record($school, $actor, 'student', $student->id, 'series_registered', ['series' => $series->code, ...($bulk ? ['bulk' => true] : [])]);
             }
         });
+    }
+
+    /**
+     * @param  Collection<int, Student>  $students
+     */
+    protected function refuseOtherSeries(Term $term, Series $series, Collection $students): void
+    {
+        $registration = StudentSeries::where('term_id', $term->id)
+            ->whereIn('student_id', $students->pluck('id'))
+            ->where('series_id', '!=', $series->id)
+            ->whereIn('series_id', Series::where('level_id', $series->level_id)->select('id'))
+            ->with(['student', 'series'])
+            ->first();
+
+        if ($registration) {
+            throw ValidationException::withMessages([
+                'series_id' => __(':full_name is already in :code this term. Use “Change series” to move them.', [
+                    'full_name' => $registration->student?->full_name,
+                    'code' => $registration->series?->code,
+                ]),
+            ]);
+        }
     }
 }

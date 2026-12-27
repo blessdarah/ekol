@@ -533,6 +533,8 @@
     "Change logged.": "Changement consigné.",
     "Change marks window": "Modifier la période de saisie",
     "Change matching": "Modifier les correspondances",
+    "This student is already in :code this term. Use “Change series” to move them.": "Cet élève est déjà en :code ce trimestre. Utilisez « Changer de série » pour le déplacer.",
+    ":full_name is already in :code this term. Use “Change series” to move them.": ":full_name est déjà en :code ce trimestre. Utilisez « Changer de série » pour le déplacer.",
     "Change series": "Changer de série",
     "Change series · :student": "Changer de série · :student",
     "Change the photo": "Changer la photo",
