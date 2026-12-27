@@ -177,11 +177,54 @@ class AssessmentPlan extends Model
             return;
         }
 
+        DB::transaction(fn () => $this->fillSheets());
+    }
+
+    /**
+     * Whether a class, a subject it takes or the subject's teacher
+     * changed since the sheets were last brought up to date by sync().
+     */
+    public function isBehind(): bool
+    {
+        $classIds = $this->classes()->modelKeys();
+        $assessments = $this->assessments()->pluck('id', 'school_class_id');
+
+        if (array_diff($classIds, $assessments->keys()->all()) !== []) {
+            return true;
+        }
+
+        $sheets = AssessmentSubject::whereIn('assessment_id', $assessments->values())
+            ->get(['id', 'assessment_id', 'subject_id', 'examiner_id', 'submitted_at'])
+            ->keyBy(fn (AssessmentSubject $sheet) => "{$sheet->assessment_id}|{$sheet->subject_id}");
+
+        return ClassSubject::whereIn('school_class_id', $classIds)
+            ->whereHas('subject')
+            ->get(['id', 'school_class_id', 'subject_id', 'staff_id'])
+            ->contains(function (ClassSubject $lesson) use ($assessments, $sheets) {
+                $sheet = $sheets->get("{$assessments[$lesson->school_class_id]}|{$lesson->subject_id}");
+
+                return ! $sheet || ($sheet->submitted_at === null && $sheet->examiner_id !== $lesson->staff_id);
+            });
+    }
+
+    /**
+     * The classes of the plan's levels, in its year.
+     *
+     * @return Collection<int, SchoolClass>
+     */
+    protected function classes(): Collection
+    {
         $term = Term::whereKey($this->term_id)->firstOrFail();
-        $classes = SchoolClass::where('school_id', $this->school_id)
+
+        return SchoolClass::where('school_id', $this->school_id)
             ->where('academic_year_id', $term->academic_year_id)
             ->whereIn('level_id', $this->level_ids)
             ->get();
+    }
+
+    protected function fillSheets(): void
+    {
+        $classes = $this->classes();
         $lessons = ClassSubject::whereIn('school_class_id', $classes->modelKeys())
             ->whereHas('subject')
             ->with('subject')
@@ -459,15 +502,16 @@ class AssessmentPlan extends Model
      * every published assessment.
      *
      * @param  Collection<int, AssessmentPlan>  $plans
+     * @param  array<string, array<string, array<string, mixed>>>  $standings  already worked out, by plan
      * @return array<string, array{name: string, matricule: string, values: array<string, float|null>, average: float|null}>
      */
-    public static function termRows(Collection $plans, SchoolClass $class): array
+    public static function termRows(Collection $plans, SchoolClass $class, array $standings = []): array
     {
         $published = $plans->where('state', AssessmentState::Published);
         $rows = [];
 
         foreach ($published as $plan) {
-            foreach ($plan->standings($class) as $studentId => $row) {
+            foreach ($standings[$plan->id] ?? $plan->standings($class) as $studentId => $row) {
                 $rows[$studentId] ??= ['name' => $row['name'], 'matricule' => $row['matricule'], 'values' => [], 'average' => null];
                 $rows[$studentId]['values'][$plan->id] = $row['complete'] ? $row['average'] : null;
             }

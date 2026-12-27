@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\BelongsToSchool;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class FeePlan extends Model
 {
     use BelongsToSchool, HasUuids;
+
+    /**
+     * The level's fee items, read once for as long as this plan is held.
+     *
+     * @var Collection<int, FeeItemAmount>|null
+     */
+    protected ?Collection $itemAmounts = null;
 
     protected $fillable = [
         'school_id',
@@ -82,7 +90,7 @@ class FeePlan extends Model
      */
     public function lines(bool $newStudent): array
     {
-        $amounts = FeeItemAmount::where('level_id', $this->level_id)
+        $amounts = $this->itemAmounts ??= FeeItemAmount::where('level_id', $this->level_id)
             ->whereHas('item', fn (Builder $query) => $query->where('academic_year_id', $this->academic_year_id))
             ->with('item')
             ->get();
@@ -111,11 +119,12 @@ class FeePlan extends Model
     }
 
     /**
-     * Issue this plan's invoice to a student for the year.
+     * Issue this plan's invoice to a student for the year. Whoever bills
+     * many students can say who is new, so it is not looked up each time.
      */
-    public function billTo(Student $student, Term $term, ?string $issuedOn = null): Invoice
+    public function billTo(Student $student, Term $term, ?string $issuedOn = null, ?bool $newStudent = null): Invoice
     {
-        $lines = $this->lines($student->isNewIn($this->academic_year_id));
+        $lines = $this->lines($newStudent ?? $student->isNewIn($this->academic_year_id));
         $total = Money::sum(array_column($lines, 'amount'));
 
         return Invoice::issue($student, $term, $this, Money::decimal($total), $issuedOn, $lines);

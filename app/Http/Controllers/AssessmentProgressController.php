@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Enums\AssessmentState;
-use App\Enums\EnrolmentStatus;
 use App\Http\Requests\Assessments\ExtendMarksWindowRequest;
 use App\Models\AssessmentPlan;
 use App\Models\AssessmentSubject;
@@ -29,17 +28,15 @@ class AssessmentProgressController extends Controller
             ?? $plans->last(fn (AssessmentPlan $option) => in_array($option->state, [AssessmentState::MarksClosed, AssessmentState::Published], true))
             ?? $plans->first();
 
-        if ($plan && in_array($plan->state, [AssessmentState::Scheduled, AssessmentState::MarksOpen], true)) {
+        // Classes, subjects and teachers can change after scheduling, so the
+        // sheets catch up here, but only when one of them really did.
+        if ($plan && in_array($plan->state, [AssessmentState::Scheduled, AssessmentState::MarksOpen], true) && $plan->isBehind()) {
             $plan->sync();
         }
 
         $sheets = $plan ? $plan->sheets() : new Collection;
         $unsubmitted = $sheets->whereNull('submitted_at');
-        $sizes = Enrolment::whereIn('school_class_id', $sheets->map(fn (AssessmentSubject $sheet) => $sheet->assessment?->school_class_id)->filter()->unique())
-            ->where('status', '!=', EnrolmentStatus::Left)
-            ->selectRaw('school_class_id, COUNT(*) as total')
-            ->groupBy('school_class_id')
-            ->pluck('total', 'school_class_id');
+        $sizes = Enrolment::sizesOf($sheets->toBase()->map(fn (AssessmentSubject $sheet) => (string) $sheet->assessment?->school_class_id)->filter()->all());
         $missing = fn (AssessmentSubject $sheet) => [
             'sheet_id' => $sheet->id,
             'subject_id' => $sheet->subject_id,
@@ -48,7 +45,7 @@ class AssessmentProgressController extends Controller
             'teacher' => $sheet->examiner?->full_name,
             'initials' => $sheet->examiner?->initials,
             'entered' => (int) $sheet->getAttribute('entered_count'),
-            'students' => (int) ($sizes[$sheet->assessment?->school_class_id] ?? 0),
+            'students' => $sizes[(string) $sheet->assessment?->school_class_id] ?? 0,
         ];
 
         return Inertia::render('assessments/progress', [

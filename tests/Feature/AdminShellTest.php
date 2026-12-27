@@ -131,6 +131,13 @@ test('shell props carry live school, term week, user and badge data', function (
             ->where('shellUser.roleLabel', 'Admin')
             ->where('feeBadge', 1)
             ->component('fees/index'));
+
+    // Only those who handle fees are told about overdue invoices.
+    $teacher = User::factory()->create(['school_id' => $school->id, 'role' => UserRole::Teacher]);
+
+    $this->flushSession()->actingAs($teacher)
+        ->get('http://shella.ekol.test/dashboard')
+        ->assertInertia(fn (Assert $page) => $page->where('feeBadge', null));
 });
 
 test('term chip hides without a current term and badge hides at zero', function () {

@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Enums\InvoiceStatus;
 use App\Enums\UserRole;
+use App\Http\SchoolContext;
 use App\Models\Invoice;
 use App\Models\School;
 use App\Models\TeachingLog;
@@ -55,7 +56,7 @@ class HandleInertiaRequests extends Middleware
                 'expires' => $school->demo_expires_at?->toDateString(),
             ] : null,
             'auth' => [
-                'user' => $request->user(),
+                'user' => $request->user()?->only(['id', 'full_name', 'email']),
             ],
             'can' => fn () => $this->sharedAbilities($request),
             'locale' => fn () => app()->getLocale(),
@@ -105,6 +106,18 @@ class HandleInertiaRequests extends Middleware
     }
 
     /**
+     * The school's current term, looked up once per request.
+     */
+    protected function currentTerm(School $school): ?Term
+    {
+        $context = app(SchoolContext::class);
+
+        return $context->hasSchool() && $context->school()->is($school)
+            ? $context->term()
+            : $school->terms()->current()->first();
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     protected function sharedTerm(Request $request): ?array
@@ -115,9 +128,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $term = Term::where('school_id', $school->id)
-            ->where('is_current', true)
-            ->first();
+        $term = $this->currentTerm($school);
 
         if (! $term) {
             return null;
@@ -158,7 +169,7 @@ class HandleInertiaRequests extends Middleware
     {
         $school = $this->currentSchool($request);
 
-        if (! $school) {
+        if (! $school || ! $request->user()?->can('manage-fees')) {
             return null;
         }
 
@@ -182,7 +193,7 @@ class HandleInertiaRequests extends Middleware
             return null;
         }
 
-        $term = Term::where('school_id', $school->id)->where('is_current', true)->first();
+        $term = $this->currentTerm($school);
         $count = count(TeachingLog::waitingFor($user, $school, $term, now($school->timezone)));
 
         return $count > 0 ? $count : null;

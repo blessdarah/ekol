@@ -44,10 +44,11 @@ class MarkSheetController extends Controller
             ->with(['assessment.schoolClass:id,name', 'subject:id,name'])
             ->withCount(['marks as entered_count' => fn ($query) => $query->where(fn ($inner) => $inner->whereNotNull('score')->orWhere('is_absent', true))])
             ->get();
+        $sizes = Enrolment::sizesOf($sheets->toBase()->map(fn (AssessmentSubject $sheet) => (string) $sheet->assessment?->school_class_id)->filter()->all());
 
         return Inertia::render('assessments/sheets', [
             'canManage' => (bool) $user?->can('manage-assessments'),
-            'sheets' => $sheets->map(function (AssessmentSubject $sheet) use ($plans) {
+            'sheets' => $sheets->map(function (AssessmentSubject $sheet) use ($plans, $sizes) {
                 $plan = $plans->get((string) $sheet->assessment?->assessment_plan_id);
 
                 return [
@@ -60,7 +61,7 @@ class MarkSheetController extends Controller
                     'closes_on' => $plan?->window_ends_on?->toDateString(),
                     'opens_on' => $plan?->window_starts_on?->toDateString(),
                     'entered' => (int) $sheet->getAttribute('entered_count'),
-                    'students' => Enrolment::where('school_class_id', $sheet->assessment?->school_class_id)->where('status', '!=', EnrolmentStatus::Left)->count(),
+                    'students' => $sizes[(string) $sheet->assessment?->school_class_id] ?? 0,
                     'submitted' => $sheet->submitted_at !== null,
                 ];
             })->sortBy([['open', 'desc'], ['closes_on', 'asc'], ['class', 'asc']])->values(),
