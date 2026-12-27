@@ -1111,6 +1111,8 @@
     "Marks progress": "Avancement des notes",
     "Marks progress follows an assessment once it is scheduled.": "L’avancement des notes suit une évaluation dès qu’elle est programmée.",
     "Marks saved.": "Notes enregistrées.",
+    "Marks saved. Submit the sheet again so it counts.": "Notes enregistrées. Soumettez à nouveau le relevé pour qu’il soit pris en compte.",
+    "This sheet was submitted. Saving a draft takes it back until you submit again.": "Ce relevé a été soumis. Enregistrer un brouillon le retire jusqu’à ce que vous le soumettiez à nouveau.",
     "Marks to enter": "Notes à saisir",
     "Marks window": "Période de saisie",
     "Marks window updated.": "Période de saisie mise à jour.",
