@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Auth;
 
+use App\Enums\SchoolSection;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Auth\ChooseChannelRequest;
 use App\Http\Requests\Auth\StoreAdminStepRequest;
@@ -53,6 +54,8 @@ class RegistrationController extends Controller
     public function storeSchoolStep(StoreSchoolStepRequest $request): RedirectResponse
     {
         $data = $request->validated();
+
+        $data['sections'] = SchoolSection::inOrder($data['sections']);
 
         session(['registration.school' => $data]);
 

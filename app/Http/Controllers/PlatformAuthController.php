@@ -44,7 +44,7 @@ class PlatformAuthController extends Controller
             'id' => $user->id, 'hash' => Hash::make($code), 'expires' => now()->addMinutes(10)->timestamp,
         ]);
         try {
-            $user->notify(new PlatformSignInCode($code));
+            $user->notify((new PlatformSignInCode($code))->locale($user->locale ?? app()->getLocale()));
         } catch (\Throwable $exception) {
             $request->session()->forget('platform_challenge');
             Log::warning('Platform sign-in email failed.', ['user_id' => $user->id, 'error' => $exception->getMessage()]);

@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\AttendanceStatus;
 use App\Http\Requests\TeachingLogs\AddLogCorrectionRequest;
 use App\Http\Requests\TeachingLogs\SaveTeachingLogRequest;
+use App\Http\SchoolContext;
+use App\Http\TeachingLogPageData;
 use App\Models\Attendance;
 use App\Models\Scheme;
 use App\Models\SchemeItem;
@@ -12,7 +14,6 @@ use App\Models\School;
 use App\Models\TeachingLog;
 use App\Models\TeachingLogCorrection;
 use App\Models\TeachingLogItem;
-use App\Models\Term;
 use App\Models\TimetableSlot;
 use App\Models\TimetableVersion;
 use App\Models\User;
@@ -32,6 +33,11 @@ use Inertia\Response;
  */
 class TeachingLogController extends Controller
 {
+    public function __construct(SchoolContext $schoolContext, protected TeachingLogPageData $page)
+    {
+        parent::__construct($schoolContext);
+    }
+
     /**
      * Today's lessons and whether each is logged, earlier lessons still
      * to log, recent entries, and the scheme of work of the lesson due.
@@ -43,7 +49,7 @@ class TeachingLogController extends Controller
         $term = $this->schoolContext->term();
         $now = now($school->timezone);
         $lessons = $term ? TeachingLog::recentLessons($teacher, $school, $term, $now) : [];
-        $logs = $this->logsFor($lessons);
+        $logs = $this->page->logsFor($lessons);
         $registers = Attendance::whereIn('timetable_slot_id', array_map(fn (array $lesson) => $lesson['slot']->id, $lessons))
             ->whereDate('date', '>=', $now->copy()->subDays(2)->toDateString())
             ->get(['timetable_slot_id', 'date'])
@@ -57,7 +63,7 @@ class TeachingLogController extends Controller
             $log = $logs[$key] ?? null;
 
             return [
-                ...$this->lessonSummary($lesson['slot'], $lesson['date'], $teacher),
+                ...$this->page->lessonSummary($lesson['slot'], $lesson['date'], $teacher),
                 'state' => match (true) {
                     $log?->isSubmitted() === true => 'logged',
                     $now->lt($lesson['starts']) => 'later',
@@ -67,7 +73,7 @@ class TeachingLogController extends Controller
                 },
                 'now' => $now->between($lesson['starts'], $lesson['ends']),
                 'logged_at' => $log?->submitted_at?->setTimezone($now->getTimezone())->format('H:i'),
-                'covered' => $log ? $this->coveredLine($log) : null,
+                'covered' => $log ? $this->page->coveredLine($log) : null,
                 'attendance' => in_array($key, $registers, true),
                 'closes_at' => $lesson['ends']->addHours(TeachingLog::WINDOW_HOURS)->toIso8601String(),
             ];
@@ -95,21 +101,21 @@ class TeachingLogController extends Controller
         return Inertia::render('teacher/teaching-log', [
             'term' => $term ? ['label' => $term->label, 'week' => Scheme::currentWeek($term), 'weeks' => $term->week_count] : null,
             'hasTimetable' => $term !== null && TimetableVersion::liveFor($term) !== null,
-            'coverage' => $this->coverage($teacher, $term),
+            'coverage' => $this->page->coverage($teacher, $term),
             'today' => $todayCards,
             'waiting' => $waiting,
             'due' => $due,
             'entries' => $entries->map(fn (TeachingLog $log) => [
-                ...$this->lessonSummary($log->timetableSlot, $log->date->toDateString(), $teacher),
-                'covered' => $this->coveredLine($log),
+                ...$this->page->lessonSummary($log->timetableSlot, $log->date->toDateString(), $teacher),
+                'covered' => $this->page->coveredLine($log),
                 'submitted' => $log->isSubmitted(),
                 'corrections' => (int) $log->corrections_count,
             ])->values(),
             'counts' => [
                 'logged' => $term ? TeachingLog::where('staff_id', $teacher->id)->whereNotNull('submitted_at')->whereHas('timetableSlot', fn ($query) => $query->where('term_id', $term->id))->count() : 0,
-                'taught' => $term ? $this->lessonsTaught($teacher, $school, $term, $now) : 0,
+                'taught' => $term ? $this->page->lessonsTaught($teacher, $school, $term, $now) : 0,
             ],
-            'scheme' => $focusSlot ? $this->schemeSummary(TeachingLog::schemeFor($focusSlot), $term) : null,
+            'scheme' => $focusSlot ? $this->page->schemeSummary(TeachingLog::schemeFor($focusSlot), $term) : null,
         ]);
     }
 
@@ -123,6 +129,7 @@ class TeachingLogController extends Controller
         $teacher = $this->user($request);
         $now = now($school->timezone);
         [$target, $lesson, $log] = $this->find($teacher, $school, $slot, $date, $now);
+        $target->loadMissing('schoolClass.level');
         $scheme = TeachingLog::schemeFor($target);
         $editable = $lesson !== null
             && TeachingLog::isOpen($lesson['starts'], $lesson['ends'], $now)
@@ -140,9 +147,10 @@ class TeachingLogController extends Controller
 
         return Inertia::render('teacher/log-lesson', [
             'lesson' => [
-                ...$this->lessonSummary($target, $date, $teacher),
+                ...$this->page->lessonSummary($target, $date, $teacher),
                 'date_label' => CarbonImmutable::parse($date)->translatedFormat('D j M'),
                 'teacher' => $target->staff?->full_name,
+                'class_teacher' => (bool) $target->schoolClass?->hasClassTeacher(),
                 'today' => $date === $now->toDateString(),
             ],
             'attendance' => $register->isEmpty() ? null : [
@@ -163,7 +171,7 @@ class TeachingLogController extends Controller
                     'at' => $correction->created_at->setTimezone($school->timezone)->format('Y-m-d H:i'),
                 ])->values(),
             ] : null,
-            'scheme' => $this->schemeSummary($scheme, $target->term),
+            'scheme' => $this->page->schemeSummary($scheme, $target->term),
             'options' => $scheme
                 ? $scheme->items
                     ->filter(fn (SchemeItem $item) => $item->taught_on === null || $chosen->has($item->id))
@@ -204,7 +212,7 @@ class TeachingLogController extends Controller
         $data = $request->validated();
         $scheme = TeachingLog::schemeFor($target);
         $allowed = $scheme ? $scheme->items->modelKeys() : [];
-        $items = collect($data['items'] ?? [])->filter(fn (array $item) => in_array($item['id'], $allowed, true))->values();
+        $items = collect($request->coveredItems())->filter(fn (array $item) => in_array($item['id'], $allowed, true))->values();
         $topic = trim((string) ($data['topic'] ?? ''));
         $submit = (bool) ($data['submit'] ?? false);
 
@@ -310,148 +318,10 @@ class TeachingLogController extends Controller
 
         $target = $lesson['slot'] ?? TimetableSlot::where('school_id', $school->id)
             ->whereKey($slot)
-            ->with(['schoolClass:id,name', 'subject:id,name', 'room:id,code', 'period'])
+            ->with(['schoolClass:id,name,level_id', 'subject:id,name', 'room:id,code', 'period'])
             ->firstOrFail();
         $target->loadMissing(['staff:id,full_name', 'term']);
 
         return [$target, $lesson, $log];
-    }
-
-    /**
-     * @param  list<array{slot: TimetableSlot, date: string, starts: CarbonImmutable, ends: CarbonImmutable}>  $lessons
-     * @return array<string, TeachingLog>
-     */
-    protected function logsFor(array $lessons): array
-    {
-        if ($lessons === []) {
-            return [];
-        }
-
-        return TeachingLog::whereIn('timetable_slot_id', array_unique(array_map(fn (array $lesson) => $lesson['slot']->id, $lessons)))
-            ->whereDate('date', '>=', min(array_map(fn (array $lesson) => $lesson['date'], $lessons)))
-            ->with('items.schemeItem')
-            ->get()
-            ->keyBy(fn (TeachingLog $log) => $log->timetable_slot_id.'|'.$log->date->toDateString())
-            ->all();
-    }
-
-    /**
-     * @return array{slot: string, date: string, period: string, time: string, class: string, subject: string, room: string|null, cover: bool}
-     */
-    protected function lessonSummary(?TimetableSlot $slot, string $date, User $teacher): array
-    {
-        return [
-            'slot' => (string) $slot?->id,
-            'date' => $date,
-            'period' => (string) $slot?->period?->label,
-            'time' => substr((string) $slot?->period?->starts_at, 0, 5).' – '.substr((string) $slot?->period?->ends_at, 0, 5),
-            'class' => (string) $slot?->schoolClass?->name,
-            'subject' => (string) $slot?->subject?->name,
-            'room' => $slot?->room?->code,
-            'cover' => $slot !== null && $slot->staff_id !== $teacher->id,
-        ];
-    }
-
-    /**
-     * "6.4 The quotient rule, 6.5 Implicit differentiation (partly)", or
-     * the teacher's own words when no sub-topic was ticked.
-     */
-    protected function coveredLine(TeachingLog $log): ?string
-    {
-        $items = $log->items
-            ->filter(fn (TeachingLogItem $item) => $item->schemeItem !== null)
-            ->map(fn (TeachingLogItem $item) => $item->schemeItem->label().($item->coverage === TeachingLogItem::PARTLY ? ' ('.__('partly').')' : ''));
-
-        return $items->isNotEmpty() ? $items->implode(', ') : $log->topic;
-    }
-
-    /**
-     * Sub-topics taught across all the teacher's schemes this term.
-     *
-     * @return array{taught: int, total: int}
-     */
-    protected function coverage(User $teacher, ?Term $term): array
-    {
-        if (! $term) {
-            return ['taught' => 0, 'total' => 0];
-        }
-
-        $items = SchemeItem::whereHas('scheme', fn ($query) => $query
-            ->where('term_id', $term->id)
-            ->whereHas('classSubject', fn ($inner) => $inner->where('staff_id', $teacher->id)));
-
-        return ['taught' => (clone $items)->whereNotNull('taught_on')->count(), 'total' => $items->count()];
-    }
-
-    /**
-     * How many of the teacher's own lessons on the live timetable have
-     * started so far this term, school day by school day.
-     */
-    protected function lessonsTaught(User $teacher, School $school, Term $term, CarbonInterface $now): int
-    {
-        $live = TimetableVersion::liveFor($term);
-
-        if (! $live) {
-            return 0;
-        }
-
-        $slots = TimetableSlot::where('timetable_version_id', $live->id)
-            ->where('staff_id', $teacher->id)
-            ->with('period')
-            ->get()
-            ->groupBy('weekday');
-        $day = CarbonImmutable::parse($term->starts_on->toDateString(), $school->timezone);
-        $last = min($now->toDateString(), $term->ends_on->toDateString());
-        $clock = $now->format('H:i:s');
-        $count = 0;
-
-        while ($day->toDateString() <= $last) {
-            $weekday = $day->dayOfWeekIso - 1;
-
-            if (($school->school_days & (1 << $weekday)) !== 0) {
-                $count += ($slots->get($weekday) ?? collect())
-                    ->filter(fn (TimetableSlot $slot) => $day->toDateString() < $now->toDateString() || ($slot->period !== null && $clock >= $slot->period->starts_at))
-                    ->count();
-            }
-
-            $day = $day->addDay();
-        }
-
-        return $count;
-    }
-
-    /**
-     * Where a scheme stands, for the side of the log pages: sub-topics
-     * taught, those planned before this week and not taught yet, and a
-     * short list around where the class is.
-     *
-     * @return array<string, mixed>|null
-     */
-    protected function schemeSummary(?Scheme $scheme, ?Term $term): ?array
-    {
-        if (! $scheme) {
-            return null;
-        }
-
-        $week = $term ? Scheme::currentWeek($term) : null;
-        $items = $scheme->items->filter(fn (SchemeItem $item) => $item->week !== null)->values();
-        $taught = $items->whereNotNull('taught_on')->values();
-        $next = $items->whereNull('taught_on')->values();
-        $around = $taught->slice(-3)->concat($next->take(3));
-
-        return [
-            'id' => $scheme->id,
-            'title' => $scheme->classSubject?->subject?->name.' · '.$scheme->classSubject?->schoolClass?->name,
-            'status' => $scheme->status->value,
-            'taught' => $scheme->items->whereNotNull('taught_on')->count(),
-            'total' => $scheme->items->count(),
-            'behind' => $week === null ? 0 : $next->filter(fn (SchemeItem $item) => $item->week < $week)->count(),
-            'items' => $around->map(fn (SchemeItem $item) => [
-                'id' => $item->id,
-                'label' => $item->label(),
-                'week' => $item->week,
-                'taught_on' => $item->taught_on?->toDateString(),
-            ])->values(),
-        ];
     }
 }

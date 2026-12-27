@@ -1,7 +1,7 @@
 import { t } from '../../../lib/i18n';
 import { DateInput } from '../../date-input';
 import { fieldLabelClass, Select } from '../../structure/ui';
-import { inputClass, type TimetableChanges } from './model';
+import { type TimetableChanges } from './model';
 
 /** The teacher or class, and the day the change is for. */
 export function ChangeFilters({ changes }: { changes: TimetableChanges }) {

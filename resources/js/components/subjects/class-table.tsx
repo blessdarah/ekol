@@ -1,4 +1,9 @@
-import { ChipPicker, RemoveIcon, Select, fieldLabelClass } from '../structure/ui';
+import {
+    ChipPicker,
+    RemoveIcon,
+    Select,
+    fieldLabelClass,
+} from '../structure/ui';
 import { t, tChoice } from '../../lib/i18n';
 
 export interface LevelOption {
@@ -11,6 +16,8 @@ export interface ClassOption {
     id: string;
     name: string;
     level_id: string;
+    /** Who takes a new subject here, in nursery and primary. */
+    class_teacher_id: string | null;
     students: number;
 }
 
@@ -120,7 +127,9 @@ export function ClassTable({
             delete next[classId];
         } else {
             next[classId] = {
-                staff_id: '',
+                staff_id:
+                    classes.find((option) => option.id === classId)
+                        ?.class_teacher_id ?? '',
                 weekly_periods: String(defaultPeriods),
             };
         }

@@ -27,6 +27,12 @@ class StaffAccessController extends Controller
         $school = $this->schoolContext->school();
         $member = $this->member($school, $staff);
         $term = Term::where('school_id', $school->id)->where('is_current', true)->first();
+        $isOwnAccess = $request->user()?->is($member) ?? false;
+        $roles = UserRole::assignable();
+
+        if (! in_array($member->role, $roles, true)) {
+            array_unshift($roles, $member->role);
+        }
 
         return Inertia::render('staff/access', [
             'yearLabel' => StaffPresentation::yearLabel($school),
@@ -41,7 +47,8 @@ class StaffAccessController extends Controller
                 'has_account' => $member->hasPortalAccount(),
                 'channel' => $member->invitation_channel ?? 'email',
             ],
-            'roles' => StaffPresentation::roleOptions(UserRole::assignable()),
+            'roles' => StaffPresentation::roleOptions($isOwnAccess ? [$member->role] : $roles),
+            'roleLocked' => $isOwnAccess,
             'schoolName' => $school->name,
             'termLabel' => $term?->label,
         ]);

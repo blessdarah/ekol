@@ -1,7 +1,6 @@
 import {
     ErrorText,
     capsLabelClass,
-    fieldInputClass,
     fieldLabelClass,
     Select,
 } from '../../structure/ui';

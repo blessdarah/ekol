@@ -4,6 +4,8 @@ namespace App\Actions;
 
 use App\Enums\CoefficientStatus;
 use App\Enums\SubjectDomain;
+use App\Models\AssessmentPlan;
+use App\Models\AssessmentSubject;
 use App\Models\AuditEvent;
 use App\Models\ClassSubject;
 use App\Models\Coefficient;
@@ -65,13 +67,20 @@ class SaveSubject
         ])->save();
 
         $keep = [];
+        $classes = SchoolClass::with('level')->findMany(array_column($data['classes'], 'class_id'))->keyBy('id');
+        $taken = ClassSubject::where('subject_id', $subject->id)->pluck('school_class_id')->all();
 
         foreach ($data['classes'] as $row) {
+            $class = $classes->get($row['class_id']);
+            $isNew = ! in_array($row['class_id'], $taken, true);
+            // A subject new to a nursery or primary class goes to its class teacher.
+            $default = $isNew && $class?->hasClassTeacher() ? $class->form_master_id : null;
+
             $keep[] = ClassSubject::updateOrCreate(
                 ['school_class_id' => $row['class_id'], 'subject_id' => $subject->id],
                 [
                     'school_id' => $school->id,
-                    'staff_id' => $row['staff_id'] ?: null,
+                    'staff_id' => $row['staff_id'] ?: $default,
                     'weekly_periods' => $row['weekly_periods'],
                 ],
             )->id;
@@ -84,18 +93,40 @@ class SaveSubject
             ->pluck('level_id');
 
         // One coefficient weights sequences and exams alike.
+        $coefficientIds = [];
+
         foreach ($levelIds as $levelId) {
-            Coefficient::updateOrCreate(
+            $coefficientIds[] = Coefficient::updateOrCreate(
                 ['subject_id' => $subject->id, 'level_id' => $levelId],
                 [
                     'sequence_coeff' => $data['coefficient'],
                     'exam_coeff' => $data['coefficient'],
                     'status' => CoefficientStatus::Complete,
                 ],
-            );
+            )->id;
         }
 
+        $this->reweighOpenSheets($coefficientIds, $data['coefficient']);
+
         return $subject;
+    }
+
+    /**
+     * Carry the new coefficient onto mark sheets of assessments still
+     * open. Sheets of closed or published assessments keep the value
+     * they were weighted with, so their results never move.
+     *
+     * @param  list<string>  $coefficientIds
+     */
+    protected function reweighOpenSheets(array $coefficientIds, int|float|string $coefficient): void
+    {
+        if ($coefficientIds === []) {
+            return;
+        }
+
+        AssessmentSubject::whereIn('coefficient_id', $coefficientIds)
+            ->whereHas('assessment', fn (Builder $query) => $query->whereNotIn('state', AssessmentPlan::frozenStates()))
+            ->update(['sequence_coeff' => $coefficient, 'exam_coeff' => $coefficient]);
     }
 
     /**

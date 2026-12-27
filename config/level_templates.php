@@ -6,6 +6,51 @@
  */
 
 return [
+    'anglophone_nursery' => [
+        'name' => 'Anglophone · Nursery 1 and 2',
+        'description' => 'The two years before Class 1.',
+        'subsystem' => 'anglophone',
+        'levels' => [
+            ['Nursery 1', 'N1', 'nursery', false],
+            ['Nursery 2', 'N2', 'nursery', false],
+        ],
+    ],
+    'francophone_nursery' => [
+        'name' => 'Francophone · Petite to Grande Section',
+        'description' => 'The three years before SIL.',
+        'subsystem' => 'francophone',
+        'levels' => [
+            ['Petite Section', 'PS', 'nursery', false],
+            ['Moyenne Section', 'MS', 'nursery', false],
+            ['Grande Section', 'GS', 'nursery', false],
+        ],
+    ],
+    'anglophone_primary' => [
+        'name' => 'Anglophone · Class 1 to Class 6',
+        'description' => 'Six years, up to the First School Leaving Certificate.',
+        'subsystem' => 'anglophone',
+        'levels' => [
+            ['Class 1', 'C1', 'primary', false],
+            ['Class 2', 'C2', 'primary', false],
+            ['Class 3', 'C3', 'primary', false],
+            ['Class 4', 'C4', 'primary', false],
+            ['Class 5', 'C5', 'primary', false],
+            ['Class 6', 'C6', 'primary', false],
+        ],
+    ],
+    'francophone_primary' => [
+        'name' => 'Francophone · SIL to CM2',
+        'description' => 'Six years, up to the CEP.',
+        'subsystem' => 'francophone',
+        'levels' => [
+            ['SIL', 'SIL', 'primary', false],
+            ['CP', 'CP', 'primary', false],
+            ['CE1', 'CE1', 'primary', false],
+            ['CE2', 'CE2', 'primary', false],
+            ['CM1', 'CM1', 'primary', false],
+            ['CM2', 'CM2', 'primary', false],
+        ],
+    ],
     'anglophone_full' => [
         'name' => 'Anglophone · Form 1 to Upper Sixth',
         'description' => 'Five secondary forms, then Lower and Upper Sixth with series on.',

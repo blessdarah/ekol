@@ -355,9 +355,7 @@ export function YearZone({
                         aria-label={t('Year ends')}
                         value={draft.ends_on}
                         min={draft.starts_on}
-                        onChange={(iso) =>
-                            setDraft({ ...draft, ends_on: iso })
-                        }
+                        onChange={(iso) => setDraft({ ...draft, ends_on: iso })}
                         size="compact"
                     />
                     <button

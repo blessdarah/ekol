@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Actions\ActivateAcademicYear;
 use App\Enums\AcademicYearStatus;
+use App\Enums\SchoolSection;
 use App\Http\Requests\Setup\StoreYearRequest;
 use App\Http\Requests\Setup\UpdateProfileRequest;
 use App\Http\Requests\Setup\UpdateTermsRequest;
@@ -46,7 +47,7 @@ class SetupController extends Controller
             'school' => [
                 ...$school->only([
                     'id', 'name', 'motto', 'code', 'slug', 'ownership', 'region', 'town',
-                    'cycle', 'subsystem', 'currency', 'timezone', 'school_days', 'locale',
+                    'sections', 'subsystem', 'currency', 'timezone', 'school_days', 'locale',
                 ]),
                 'logo_url' => $school->logo_path ? "/storage/{$school->logo_path}" : null,
                 'day_starts_at' => substr((string) $school->day_starts_at, 0, 5),
@@ -166,9 +167,13 @@ class SetupController extends Controller
             unset($data['logo']);
         }
 
+        if (isset($data['sections'])) {
+            $data['sections'] = SchoolSection::inOrder($data['sections']);
+        }
+
         $dirty = array_intersect_key($data, array_flip([
             'name', 'motto', 'code', 'ownership', 'region', 'town',
-            'subsystem', 'currency', 'timezone', 'logo_path', 'locale',
+            'subsystem', 'sections', 'currency', 'timezone', 'logo_path', 'locale',
         ]));
 
         $before = $school->only(array_keys($dirty));

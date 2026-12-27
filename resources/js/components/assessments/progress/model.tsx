@@ -21,6 +21,7 @@ export interface ProgressProps {
         id: string | null;
         name: string;
         form_master: string | null;
+        class_teacher: boolean;
         submitted: number;
         total: number;
         missing: MissingSheet[];

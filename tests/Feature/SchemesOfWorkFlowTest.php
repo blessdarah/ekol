@@ -15,6 +15,7 @@ use App\Models\Subject;
 use App\Models\SyllabusTopic;
 use App\Models\Term;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Inertia\Testing\AssertableInertia as Assert;
 
 /**
@@ -402,7 +403,7 @@ test('a teacher starts a scheme from a template upload', function () {
         ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
     $csv = "Topic,Sub-topic,Periods\nMeasurement,SI units,2\nVectors,,3\n,Missing topic,1\n";
-    $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('scheme.csv', $csv);
+    $file = UploadedFile::fake()->createWithContent('scheme.csv', $csv);
 
     $this->post("http://schemes.ekol.test/my-scheme/{$scheme->id}/start", ['from' => 'template', 'file' => $file])
         ->assertSessionHasNoErrors()
@@ -427,7 +428,7 @@ test('a teacher starts a scheme from a template upload', function () {
     Scheme::create(['school_id' => $world['school']->id, 'term_id' => $world['term']->id, 'class_subject_id' => $secondPhysics->id, 'status' => SchemeStatus::NotStarted]);
     $second = Scheme::where('class_subject_id', $secondPhysics->id)->firstOrFail();
 
-    $emptyFile = \Illuminate\Http\UploadedFile::fake()->createWithContent('empty.csv', "Topic,Sub-topic,Periods\n");
+    $emptyFile = UploadedFile::fake()->createWithContent('empty.csv', "Topic,Sub-topic,Periods\n");
 
     $this->post("http://schemes.ekol.test/my-scheme/{$second->id}/start", ['from' => 'template', 'file' => $emptyFile])
         ->assertSessionHasErrors('file');

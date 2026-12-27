@@ -18,13 +18,9 @@ export function WeekPicker({
         <Select
             label={label}
             value={value !== null ? String(value) : ''}
-            onChange={(v) =>
-                onPick(v === '' ? null : Number(v))
-            }
+            onChange={(v) => onPick(v === '' ? null : Number(v))}
             placeholder={
-                value === null
-                    ? t('Place in week…')
-                    : t('Take out of the plan')
+                value === null ? t('Place in week…') : t('Take out of the plan')
             }
             options={[
                 ...(value !== null

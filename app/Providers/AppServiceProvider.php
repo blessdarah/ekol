@@ -12,6 +12,7 @@ use BlessDarah\PhpCampay\Campay;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
+use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
@@ -46,6 +47,9 @@ class AppServiceProvider extends ServiceProvider
         $this->configureDefaults();
         $this->configureGates();
         $this->configurePulse();
+
+        // Names typed by users must not become links or markup in emails.
+        Markdown::withSecuredEncoding();
 
         User::saving(function (User $user) {
             abort_if($user->is_platform_admin && $user->school_id !== null, 403);

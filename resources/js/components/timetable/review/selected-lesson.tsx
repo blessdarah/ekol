@@ -99,18 +99,22 @@ export function SelectedLesson({
                                             staff_id: v || null,
                                         })
                                     }
-                                    options={selected.teachers.map((teacher) => ({
-                                        value: teacher.id,
-                                        label:
-                                            teacher.name +
-                                            (!teacher.free &&
-                                            teacher.id !== selected.teacher_id
-                                                ? t(' (busy)')
-                                                : ''),
-                                        disabled:
-                                            !teacher.free &&
-                                            teacher.id !== selected.teacher_id,
-                                    }))}
+                                    options={selected.teachers.map(
+                                        (teacher) => ({
+                                            value: teacher.id,
+                                            label:
+                                                teacher.name +
+                                                (!teacher.free &&
+                                                teacher.id !==
+                                                    selected.teacher_id
+                                                    ? t(' (busy)')
+                                                    : ''),
+                                            disabled:
+                                                !teacher.free &&
+                                                teacher.id !==
+                                                    selected.teacher_id,
+                                        }),
+                                    )}
                                     size="compact"
                                     className="max-w-[170px]"
                                 />

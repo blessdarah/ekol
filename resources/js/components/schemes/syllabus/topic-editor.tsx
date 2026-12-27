@@ -1,6 +1,10 @@
 import { router } from '@inertiajs/react';
 import { destroy } from '@/actions/App/Http/Controllers/SyllabusController';
-import { Select, outlineButtonClass, solidButtonClass } from '../../structure/ui';
+import {
+    Select,
+    outlineButtonClass,
+    solidButtonClass,
+} from '../../structure/ui';
 import { t } from '../../../lib/i18n';
 import { smallInput, type TopicEditorProps, useTopicEditor } from './model';
 import { TopicSubtopics } from './topic-subtopics';

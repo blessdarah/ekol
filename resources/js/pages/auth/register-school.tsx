@@ -1,6 +1,9 @@
 import { Form, Head } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
+import SectionPicker, {
+    sectionNote,
+} from '../../components/auth/section-picker';
 import Segmented from '../../components/auth/segmented';
 import {
     Eyebrow,
@@ -40,6 +43,7 @@ export default function RegisterSchool({
     const locale = useLocale();
     const [ownership, setOwnership] = useState(ownershipOptions[0] ?? '');
     const [subsystem, setSubsystem] = useState(subsystemOptions[0] ?? '');
+    const [sections, setSections] = useState<string[]>([]);
     const [region, setRegion] = useState('');
     const [slug, setSlug] = useState('');
     const { get, data } = useHttp<{ available?: boolean }>({});
@@ -193,7 +197,11 @@ export default function RegisterSchool({
                                     label={t('Region')}
                                     error={errors.region}
                                 >
-                                    <input type="hidden" name="region" value={region} />
+                                    <input
+                                        type="hidden"
+                                        name="region"
+                                        value={region}
+                                    />
                                     <Select
                                         value={region}
                                         onChange={setRegion}
@@ -237,8 +245,25 @@ export default function RegisterSchool({
                                     </span>
                                 )}
                             </div>
-                            {/* Cycle (primary/secondary/high) is captured
-                                in School Setup, not on this screen. */}
+                            <div className="flex flex-col gap-[6px] text-[13px] font-medium text-text">
+                                {t('Sections')}
+                                <SectionPicker
+                                    name="sections"
+                                    value={sections}
+                                    onChange={setSections}
+                                />
+                                <span className="text-[12px] font-normal text-text-muted">
+                                    {sectionNote(sections) ??
+                                        t(
+                                            'Tick every part your school runs. Secondary school includes high school.',
+                                        )}
+                                </span>
+                                {errors.sections && (
+                                    <span className="font-normal text-danger">
+                                        {errors.sections}
+                                    </span>
+                                )}
+                            </div>
                             <div className="flex items-center gap-4 pt-2">
                                 <PrimaryButton disabled={processing}>
                                     {t('Continue')}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\AcademicYearStatus;
+use App\Enums\SchoolSection;
 use App\Mail\VerificationCodeMail;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -165,7 +166,7 @@ class PendingRegistration extends Model
                 'ownership' => $schoolData['ownership'] ?? 'government',
                 'region' => $schoolData['region'] ?? null,
                 'town' => $schoolData['town'] ?? null,
-                'cycle' => $schoolData['cycle'] ?? null,
+                'sections' => $schoolData['sections'] ?? [SchoolSection::Secondary->value],
                 'subsystem' => $schoolData['subsystem'] ?? null,
                 'currency' => $schoolData['currency'] ?? 'XAF',
                 'timezone' => $schoolData['timezone'] ?? 'Africa/Douala',

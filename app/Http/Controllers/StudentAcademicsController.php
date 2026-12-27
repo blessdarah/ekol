@@ -126,6 +126,7 @@ class StudentAcademicsController extends Controller
                 'grade' => "{$band['letter']} · {$band['meaning']}",
                 'text' => $band['remark'],
                 'form_master' => $class?->formMaster?->full_name,
+                'class_teacher' => (bool) $class?->hasClassTeacher(),
             ] : null,
             'termAverage' => $allPublished ? ($termRows[$target->id]['average'] ?? null) : null,
             'termComplete' => $allPublished,

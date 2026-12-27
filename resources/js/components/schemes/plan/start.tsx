@@ -93,7 +93,7 @@ export function StartScheme({
             text:
                 syllabus > 0
                     ? t(
-                          'Empty weeks. All :count syllabus sub-topics wait in "Not placed" for you to put in.',
+                          'Empty weeks. All :count syllabus sub-topics wait in “Not placed” for you to put in.',
                           { count: syllabus },
                       )
                     : t('Empty weeks. Add sub-topics of your own.'),

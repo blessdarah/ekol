@@ -7,6 +7,8 @@ export interface ClassProp {
     students: number;
     form_master_id: string | null;
     form_master: string | null;
+    unstaffed_subjects: number;
+    own_subjects: number;
     home_room_id: string | null;
     home_room: string | null;
 }
@@ -18,6 +20,8 @@ export interface LevelProp {
     cycle: string;
     subsystem: string | null;
     uses_series: boolean;
+    /** One class teacher takes the subjects, instead of a form master. */
+    class_teacher: boolean;
     series_allowed: boolean;
     series: { stream: string; label: string }[];
     students: number;

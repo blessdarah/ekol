@@ -249,9 +249,7 @@ function AssessmentForm({
                                 {t('Term')}
                                 <Select
                                     value={data.term_id}
-                                    onChange={(v) =>
-                                        setData('term_id', v)
-                                    }
+                                    onChange={(v) => setData('term_id', v)}
                                     options={terms.map((option) => ({
                                         value: option.id,
                                         label: t(option.label),

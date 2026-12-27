@@ -1,3 +1,4 @@
+import { SECTION_LABELS } from '../../components/structure/ui';
 import { Form, Link, router } from '@inertiajs/react';
 import PlatformLayout, {
     Detail,
@@ -48,7 +49,7 @@ type Props = {
         slug: string;
         town: string | null;
         region: string | null;
-        cycle: string | null;
+        sections: string[];
         created_at: string;
         administrator: string | null;
         term: string | null;
@@ -110,7 +111,9 @@ export default function Schools({
                 {[
                     selected.town,
                     selected.region,
-                    selected.cycle ? t(selected.cycle) : null,
+                    selected.sections
+                        .map((section) => t(SECTION_LABELS[section]))
+                        .join(', '),
                 ]
                     .filter(Boolean)
                     .join(' · ')}{' '}

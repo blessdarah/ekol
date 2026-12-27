@@ -12,15 +12,15 @@ use App\Http\Requests\Schemes\SubmitSchemeRequest;
 use App\Http\Requests\Schemes\TickSchemeItemRequest;
 use App\Http\SchemeImportDocument;
 use App\Http\SchemeImportTemplate;
+use App\Http\SchoolContext;
+use App\Http\TeacherSchemePageData;
 use App\Models\Scheme;
-use App\Models\SchemeEvent;
 use App\Models\SchemeItem;
 use App\Models\SchemeOpening;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
@@ -35,6 +35,11 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  */
 class TeacherSchemeController extends Controller
 {
+    public function __construct(SchoolContext $schoolContext, protected TeacherSchemePageData $page)
+    {
+        parent::__construct($schoolContext);
+    }
+
     /**
      * The teacher's schemes for the term, one row per subject and class,
      * each opening its own page.
@@ -48,21 +53,9 @@ class TeacherSchemeController extends Controller
 
         return Inertia::render('schemes/mine', [
             'term' => $term ? ['label' => $term->label, 'week' => $week, 'weeks' => $term->week_count] : null,
-            'opening' => $opening ? $this->openingSummary($opening) : null,
-            'schemes' => $this->schemesOf($user, $term)->map(fn (Scheme $scheme) => [
-                'id' => $scheme->id,
-                'subject' => $scheme->classSubject?->subject?->name,
-                'class' => $scheme->classSubject?->schoolClass?->name,
-                'status' => $scheme->status->value,
-                'weekly_periods' => (int) $scheme->classSubject?->weekly_periods,
-                'total' => $scheme->items->count(),
-                'placed' => $scheme->items->whereNotNull('week')->count(),
-                'taught' => $scheme->items->whereNotNull('taught_on')->count(),
-                'behind' => $scheme->status === SchemeStatus::Approved && $scheme->isBehind($week),
-                'submitted_at' => $scheme->submitted_at?->toDateString(),
-                'approved_at' => $scheme->approved_at?->toDateString(),
-            ])->values(),
-            'toApprove' => $this->toApprove($user, $term, $opening),
+            'opening' => $opening ? $this->page->openingSummary($opening) : null,
+            'schemes' => $this->page->rows($user, $term, $week),
+            'toApprove' => $this->page->toApprove($user, $term, $opening),
         ]);
     }
 
@@ -81,7 +74,7 @@ class TeacherSchemeController extends Controller
 
         return Inertia::render('schemes/plan', [
             'term' => $term ? ['label' => $term->label, 'week' => Scheme::currentWeek($term), 'weeks' => $term->week_count] : null,
-            'opening' => $opening ? $this->openingSummary($opening) : null,
+            'opening' => $opening ? $this->page->openingSummary($opening) : null,
             'scheme' => [
                 'id' => $target->id,
                 'subject' => $target->classSubject?->subject?->name,
@@ -96,21 +89,8 @@ class TeacherSchemeController extends Controller
             'syllabus' => $term && $target->classSubject
                 ? count(Scheme::fromSyllabus($term, $target->classSubject))
                 : 0,
-            'copyFrom' => $target->status === SchemeStatus::NotStarted
-                ? $target->copyCandidates()->map(fn (Scheme $candidate) => [
-                    'id' => $candidate->id,
-                    'class' => $candidate->classSubject?->schoolClass?->name,
-                    'term' => $candidate->term_id === $target->term_id ? null : $candidate->term?->academicYear?->label,
-                    'status' => $candidate->status->value,
-                    'placed' => $candidate->items->whereNotNull('week')->count(),
-                ])->values()
-                : [],
-            'history' => $target->events->map(fn (SchemeEvent $event) => [
-                'on' => $event->created_at->toDateString(),
-                'action' => $event->action,
-                'by' => $event->user?->full_name,
-                'note' => $event->note,
-            ])->values(),
+            'copyFrom' => $this->page->copySources($target),
+            'history' => $this->page->history($target),
         ]);
     }
 
@@ -152,6 +132,10 @@ class TeacherSchemeController extends Controller
 
         if ($from === Scheme::START_TEMPLATE) {
             $path = $request->file('file')->store('imports', 'local');
+
+            if ($path === false) {
+                throw ValidationException::withMessages(['file' => __('The file could not be uploaded. Try again.')]);
+            }
 
             try {
                 $document = new SchemeImportDocument;
@@ -353,50 +337,6 @@ class TeacherSchemeController extends Controller
         $target->items()->whereKey($item)->firstOrFail()->update(['taught_on' => $request->boolean('taught') ? today() : null]);
 
         return back();
-    }
-
-    /**
-     * The teacher's schemes for a term, by subject then class.
-     *
-     * @return Collection<int, Scheme>
-     */
-    protected function schemesOf(User $user, ?Term $term): Collection
-    {
-        return $term
-            ? Scheme::where('term_id', $term->id)
-                ->whereHas('classSubject', fn ($query) => $query->where('staff_id', $user->id))
-                ->with(['items', 'classSubject.subject:id,name,department', 'classSubject.schoolClass:id,name,level_id'])
-                ->get()
-                ->sortBy(fn (Scheme $scheme) => $scheme->classSubject?->subject?->name.' '.$scheme->classSubject?->schoolClass?->name)
-                ->values()
-            : collect();
-    }
-
-    /**
-     * Schemes in the teacher's department waiting for them to approve.
-     */
-    protected function toApprove(User $user, ?Term $term, ?SchemeOpening $opening): int
-    {
-        return $term && $user->can('follow-schemes')
-            ? Scheme::where('term_id', $term->id)->where('status', SchemeStatus::Submitted)
-                ->with(['classSubject.subject:id,name,department'])
-                ->get()
-                ->filter(fn (Scheme $scheme) => $user->can('approve', [$scheme, $opening]))
-                ->count()
-            : 0;
-    }
-
-    /**
-     * @return array{due_on: string, approval: string, closed: bool, free_changes: bool}
-     */
-    protected function openingSummary(SchemeOpening $opening): array
-    {
-        return [
-            'due_on' => $opening->due_on->toDateString(),
-            'approval' => $opening->approval,
-            'closed' => $opening->closed_at !== null,
-            'free_changes' => $opening->free_changes,
-        ];
     }
 
     protected function user(Request $request): User

@@ -151,7 +151,7 @@ class TimetableVersion extends Model
     {
         $classes = SchoolClass::where('school_id', $school->id)
             ->where('academic_year_id', $term->academic_year_id)
-            ->with('formMaster:id,full_name')
+            ->with(['formMaster:id,full_name', 'level'])
             ->orderBy('name')
             ->get()
             ->keyBy('id');

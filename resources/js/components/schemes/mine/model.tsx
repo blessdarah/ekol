@@ -38,7 +38,6 @@ export interface MineProps {
     toApprove: number;
 }
 
-
 /** The scheme being planned, once the term, opening and scheme all exist. */
 export type OpenScheme = MineProps & {
     term: NonNullable<MineProps['term']>;

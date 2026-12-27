@@ -154,7 +154,7 @@ export function PaperForm({
                                 v,
                             ])
                         }
-                        placeholder={t('Add an invigilator\u2026')}
+                        placeholder={t('Add an invigilator…')}
                         options={left.map((member) => ({
                             value: member.id,
                             label: member.name,
@@ -187,7 +187,15 @@ export function PaperForm({
                                     plan: plan.id,
                                     paper: row.paper?.id ?? '',
                                 }),
-                                { preserveScroll: true, onSuccess: onClose },
+                                {
+                                    preserveScroll: true,
+                                    onSuccess: onClose,
+                                    onError: (problems) =>
+                                        form.setError(
+                                            'held_on',
+                                            problems.held_on ?? '',
+                                        ),
+                                },
                             )
                         }
                         className="ml-auto text-[13px] leading-4 font-medium text-danger hover:underline"

@@ -3,11 +3,16 @@
 namespace App\Models;
 
 use App\Enums\SchoolCycle;
+use App\Enums\SchoolSection;
+use Illuminate\Database\Eloquent\Casts\AsEnumCollection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -21,6 +26,7 @@ use Illuminate\Validation\ValidationException;
  * @property string|null $region
  * @property string|null $town
  * @property SchoolCycle|null $cycle
+ * @property Collection<int, SchoolSection> $sections
  * @property string|null $subsystem
  * @property string $currency
  * @property string $timezone
@@ -77,6 +83,13 @@ class School extends Model
      */
     public const array LOCALES = ['en' => 'English', 'fr' => 'Français'];
 
+    /**
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'sections' => '["secondary"]',
+    ];
+
     protected $fillable = [
         'name',
         'motto',
@@ -86,6 +99,7 @@ class School extends Model
         'region',
         'town',
         'cycle',
+        'sections',
         'subsystem',
         'currency',
         'timezone',
@@ -107,6 +121,7 @@ class School extends Model
             'demo_expires_at' => 'datetime',
             'suspended_at' => 'datetime',
             'cycle' => SchoolCycle::class,
+            'sections' => AsEnumCollection::of(SchoolSection::class),
             'period_minutes' => 'integer',
         ];
     }
@@ -159,6 +174,19 @@ class School extends Model
     }
 
     /**
+     * The cycles whose levels this school can have.
+     *
+     * @return list<string>
+     */
+    public function cycles(): array
+    {
+        return array_values(array_map(
+            fn (SchoolCycle $cycle) => $cycle->value,
+            array_filter(SchoolCycle::cases(), fn (SchoolCycle $cycle) => $this->sections->contains($cycle->section())),
+        ));
+    }
+
+    /**
      * The level each level leads to: the next one up in the same
      * subsystem. A level missing from the map is a final year.
      *
@@ -179,6 +207,27 @@ class School extends Model
         }
 
         return $map;
+    }
+
+    /**
+     * Up to two letters that stand in for a missing logo.
+     */
+    public function initials(): string
+    {
+        return Str::of($this->name)->squish()->explode(' ')->take(2)
+            ->map(fn (string $word): string => Str::upper(Str::substr($word, 0, 1)))
+            ->implode('');
+    }
+
+    /**
+     * The full address of the logo for an email. Mail apps do not draw
+     * SVG, so a school with one gets its initials instead.
+     */
+    public function emailLogoUrl(): ?string
+    {
+        return $this->logo_path !== null && Str::endsWith(Str::lower($this->logo_path), '.png')
+            ? Storage::disk('public')->url($this->logo_path)
+            : null;
     }
 
     /**

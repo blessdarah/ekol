@@ -29,7 +29,7 @@ class SubjectTemplateController extends Controller
         $levels = Level::where('school_id', $school->id)->orderBy('ordinal')->get();
         $registered = Subject::where('school_id', $school->id)->pluck('code')->all();
 
-        $sets = collect($this->templateSets())->map(function (array $set, string $key) use ($levels, $registered) {
+        $sets = collect($this->templateSets($school))->map(function (array $set, string $key) use ($levels, $registered) {
             $cycle = $levels->filter(fn (Level $level) => $level->cycle->value === $set['cycle'])->values();
 
             return [
@@ -65,7 +65,7 @@ class SubjectTemplateController extends Controller
     {
         $school = $this->schoolContext->school();
         $year = $this->schoolContext->year();
-        $set = $this->templateSets()[$request->string('set')->toString()] ?? null;
+        $set = $this->templateSets($school)[$request->string('set')->toString()] ?? null;
 
         abort_unless($set !== null, 404);
 
@@ -108,10 +108,12 @@ class SubjectTemplateController extends Controller
     }
 
     /**
+     * The prepared sets for the school's own sections.
+     *
      * @return array<string, array{name: string, description: string, cycle: string, subjects: list<array{0: string, 1: string, 2: string, 3: int, 4: int, 5: int}>}>
      */
-    protected function templateSets(): array
+    protected function templateSets(School $school): array
     {
-        return config('subject_templates');
+        return array_filter(config('subject_templates'), fn (array $set) => in_array($set['cycle'], $school->cycles(), true));
     }
 }

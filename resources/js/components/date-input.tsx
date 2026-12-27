@@ -77,7 +77,10 @@ export function DateInput({
 }: DateInputProps) {
     const [open, setOpen] = useState(false);
     const initial = value
-        ? { year: Number(value.slice(0, 4)), month: Number(value.slice(5, 7)) - 1 }
+        ? {
+              year: Number(value.slice(0, 4)),
+              month: Number(value.slice(5, 7)) - 1,
+          }
         : { year: new Date().getFullYear(), month: new Date().getMonth() };
     const [viewYear, setViewYear] = useState(initial.year);
     const [viewMonth, setViewMonth] = useState(initial.month);
@@ -85,7 +88,11 @@ export function DateInput({
     const trigger = useRef<HTMLButtonElement>(null);
     const popupRef = useRef<HTMLDivElement>(null);
     const id = useId();
-    const [pos, setPos] = useState<{ top: number; left: number; above: boolean }>({
+    const [pos, setPos] = useState<{
+        top: number;
+        left: number;
+        above: boolean;
+    }>({
         top: 0,
         left: 0,
         above: false,
@@ -167,7 +174,7 @@ export function DateInput({
         ? size === 'compact'
             ? shortDate(value)
             : longDate(value)
-        : placeholder ?? t('Pick a date');
+        : (placeholder ?? t('Pick a date'));
 
     const triggerClass =
         size === 'compact'
@@ -186,7 +193,9 @@ export function DateInput({
                 onClick={() => setOpen(!open)}
                 className={`${triggerClass} text-left disabled:opacity-50`}
             >
-                <span className={value ? '' : 'text-text-muted'}>{display}</span>
+                <span className={value ? '' : 'text-text-muted'}>
+                    {display}
+                </span>
             </button>
             {name && <input type="hidden" name={name} value={value} />}
             {open && (
@@ -256,7 +265,8 @@ export function DateInput({
                                 disabled={day.isDisabled || !day.inMonth}
                                 tabIndex={-1}
                                 onClick={() => {
-                                    if (!day.isDisabled && day.inMonth) pick(day.iso);
+                                    if (!day.isDisabled && day.inMonth)
+                                        pick(day.iso);
                                 }}
                                 className={`flex h-7 items-center justify-center rounded-md text-[13px] ${
                                     day.isSelected

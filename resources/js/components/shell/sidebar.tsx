@@ -13,6 +13,7 @@ export interface ShellSchool {
     name: string;
     code: string;
     slug: string;
+    sections: string[];
     role: string | null;
 }
 
@@ -295,12 +296,15 @@ export default function Sidebar({
 }) {
     const { url, props } = usePage<{ can: Record<string, boolean> }>();
     const t = useT();
+    const assessed =
+        !school || school.sections.some((section) => section !== 'nursery');
     const sections = (
         user?.portal === 'teacher' ? TEACHER_NAV_SECTIONS : NAV_SECTIONS
     ).map((section) => ({
         ...section,
         links: section.links
             .filter((link) => !link.ability || props.can[link.ability])
+            .filter((link) => !link.assessed || assessed)
             .map((link) =>
                 link.fallback && !props.can[link.fallback.ability]
                     ? {

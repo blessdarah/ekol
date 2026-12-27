@@ -18,9 +18,7 @@ export function LevelsTable({ structure }: { structure: StructureLevels }) {
                             aria-pressed={active}
                             onClick={() => setSelectedId(option.id)}
                             className={`flex h-[38px] shrink-0 items-center gap-[10px] rounded-md px-[10px] text-left ${
-                                active
-                                    ? 'bg-primary-tint'
-                                    : 'hover:bg-white'
+                                active ? 'bg-primary-tint' : 'hover:bg-white'
                             }`}
                         >
                             <span
@@ -33,7 +31,8 @@ export function LevelsTable({ structure }: { structure: StructureLevels }) {
                                 {option.name}
                             </span>
                             <span className="shrink-0 font-mono text-[12px] leading-4 text-text-muted">
-                                {option.classes.length} {t('cls')} · {option.students}
+                                {option.classes.length} {t('cls')} ·{' '}
+                                {option.students}
                             </span>
                         </button>
                     );

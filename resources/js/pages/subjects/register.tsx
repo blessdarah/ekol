@@ -297,9 +297,7 @@ function Register({
                                 {t('Department')}
                                 <Select
                                     value={data.department}
-                                    onChange={(v) =>
-                                        setData('department', v)
-                                    }
+                                    onChange={(v) => setData('department', v)}
                                     options={departments.map((department) => ({
                                         value: department,
                                         label: department,

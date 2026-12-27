@@ -1,0 +1,223 @@
+/* The app's own colours, from resources/css/app.css. Laravel inlines
+   these on every email; dark mode lives in layout.blade.php. */
+
+body,
+body *:not(html):not(style):not(br):not(tr):not(code) {
+    box-sizing: border-box;
+    font-family:
+        Inter,
+        -apple-system,
+        BlinkMacSystemFont,
+        'Segoe UI',
+        Roboto,
+        Helvetica,
+        Arial,
+        sans-serif;
+}
+
+body {
+    -webkit-text-size-adjust: none;
+    background-color: #f4f7f5;
+    color: #101915;
+    margin: 0;
+    padding: 0;
+    width: 100% !important;
+}
+
+a {
+    color: #0e4d3a;
+}
+
+h1 {
+    color: #101915;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    line-height: 30px;
+    margin: 0 0 16px;
+    text-align: left;
+}
+
+p,
+ul,
+ol {
+    color: #101915;
+    font-size: 16px;
+    line-height: 25px;
+    margin: 0 0 16px;
+    text-align: left;
+}
+
+p.muted {
+    color: #56625c;
+    font-size: 14px;
+    line-height: 21px;
+}
+
+.preheader {
+    display: none;
+    font-size: 1px;
+    line-height: 1px;
+    max-height: 0;
+    max-width: 0;
+    mso-hide: all;
+    opacity: 0;
+    overflow: hidden;
+}
+
+/* Layout */
+
+.wrapper {
+    background-color: #f4f7f5;
+    margin: 0;
+    width: 100%;
+}
+
+.gutter {
+    padding: 32px 12px;
+}
+
+.content {
+    margin: 0 auto;
+    max-width: 560px;
+    width: 100%;
+}
+
+.inner-body {
+    background-color: #ffffff;
+    border: 1px solid #dde3e0;
+    border-collapse: separate;
+    border-radius: 12px;
+    border-top: 4px solid #0e4d3a;
+    width: 100%;
+}
+
+.content-cell {
+    padding: 32px 32px 16px;
+}
+
+/* Brand */
+
+.brand {
+    border-bottom: 1px solid #dde3e0;
+    padding: 20px 32px;
+}
+
+.brand-logo {
+    width: 40px;
+}
+
+.logo {
+    border: 0;
+    border-radius: 8px;
+    display: block;
+    height: 40px;
+    width: 40px;
+}
+
+/* A see-through school logo stays readable on a dark background. */
+.school-logo {
+    background-color: #ffffff;
+}
+
+.brand-initials {
+    background-color: #0e4d3a;
+    border-radius: 8px;
+    color: #ffffff;
+    font-size: 15px;
+    font-weight: 800;
+    height: 40px;
+    line-height: 40px;
+    width: 40px;
+}
+
+.brand-name {
+    color: #101915;
+    font-size: 17px;
+    font-weight: 700;
+    line-height: 22px;
+    padding-left: 12px;
+}
+
+.footer {
+    padding: 20px 20px 0;
+}
+
+.footer p {
+    color: #56625c;
+    font-size: 13px;
+    line-height: 19px;
+    margin: 0;
+    text-align: center;
+}
+
+/* Button */
+
+.action {
+    margin: 8px 0 20px;
+}
+
+.action-cell {
+    background-color: #0e4d3a;
+    border-radius: 8px;
+}
+
+.button {
+    background-color: #0e4d3a;
+    border: 1px solid #0e4d3a;
+    border-radius: 8px;
+    color: #ffffff;
+    display: inline-block;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 20px;
+    padding: 13px 24px;
+    text-align: center;
+    text-decoration: none;
+}
+
+/* One-time code */
+
+.code {
+    margin: 8px 0 20px;
+}
+
+.code-cell {
+    background-color: #e3eee8;
+    border-radius: 8px;
+    padding: 20px 12px;
+}
+
+.code-cell p {
+    color: #0e4d3a;
+    font-family: 'JetBrains Mono', Menlo, Consolas, 'Courier New', monospace;
+    font-size: 34px;
+    font-weight: 700;
+    letter-spacing: 6px;
+    line-height: 40px;
+    margin: 0;
+    text-align: center;
+}
+
+/* Details */
+
+.panel {
+    margin: 8px 0 20px;
+}
+
+.panel-content {
+    background-color: #f4f7f5;
+    border-radius: 8px;
+    padding: 16px;
+}
+
+.panel-content p {
+    font-size: 15px;
+    line-height: 24px;
+    margin: 0;
+    word-break: break-word;
+}
+
+.break-all {
+    word-break: break-all;
+}

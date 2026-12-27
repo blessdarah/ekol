@@ -17,8 +17,7 @@ class PlatformSignInCode extends Notification
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)->subject('Campus platform sign-in code')
-            ->line("Your sign-in code is {$this->code}.")
-            ->line('It expires in 10 minutes. Never share this code.');
+        return (new MailMessage)->subject(__('Campus platform sign-in code'))
+            ->markdown('mail.platform-sign-in-code', ['code' => $this->code]);
     }
 }

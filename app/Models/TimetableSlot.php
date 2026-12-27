@@ -65,7 +65,7 @@ class TimetableSlot extends Model
 
         return TimetableSlot::query()
             ->taughtBy($teacher, $live, $day)
-            ->with(['schoolClass:id,name', 'subject:id,name', 'room:id,code', 'period'])
+            ->with(['schoolClass:id,name,level_id', 'subject:id,name', 'room:id,code', 'period'])
             ->get()
             ->sortBy(fn (TimetableSlot $slot) => $periods->get($slot->period_id))
             ->values();

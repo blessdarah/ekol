@@ -143,7 +143,9 @@ export function WaitingList({
                     onChange={setTarget}
                     disabled={classes.length === 0}
                     className="min-w-0 flex-1"
-                    placeholder={classes.length === 0 ? t('No classes yet') : undefined}
+                    placeholder={
+                        classes.length === 0 ? t('No classes yet') : undefined
+                    }
                     options={classes.map((option) => ({
                         value: option.id,
                         label: `${option.name} · ${option.placed} / ${option.capacity}`,
