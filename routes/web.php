@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AnnouncementController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\ApplicationRosterController;
 use App\Http\Controllers\AssessmentController;
@@ -61,6 +62,7 @@ use App\Http\Controllers\SubjectController;
 use App\Http\Controllers\SubjectRegistrationController;
 use App\Http\Controllers\SubjectTemplateController;
 use App\Http\Controllers\SyllabusController;
+use App\Http\Controllers\TeacherAnnouncementController;
 use App\Http\Controllers\TeacherSchemeController;
 use App\Http\Controllers\TeacherTimetableController;
 use App\Http\Controllers\TeachingLogController;
@@ -196,6 +198,23 @@ Route::middleware([ResolveSchool::class, SetLocale::class])->group(function () {
             Route::post('/{staff}/access', [StaffAccessController::class, 'saveAccess'])->name('staff.access.save');
             Route::post('/{staff}/reminder', [StaffAccessController::class, 'remind'])->name('staff.remind');
             Route::patch('/{staff}/hours', [StaffController::class, 'updateHours'])->name('staff.hours');
+        });
+
+        Route::group(['prefix' => 'announcements', 'middleware' => 'can:manage-announcements'], function () {
+            Route::get('/', [AnnouncementController::class, 'index'])->name('announcements');
+            Route::get('/new', [AnnouncementController::class, 'create'])->name('announcements.create');
+            Route::post('/', [AnnouncementController::class, 'store'])->name('announcements.store');
+            Route::get('/{announcement}', [AnnouncementController::class, 'show'])->whereUuid('announcement')->name('announcements.show');
+            Route::get('/{announcement}/edit', [AnnouncementController::class, 'edit'])->whereUuid('announcement')->name('announcements.edit');
+            Route::put('/{announcement}', [AnnouncementController::class, 'update'])->whereUuid('announcement')->name('announcements.update');
+            Route::post('/{announcement}/publish', [AnnouncementController::class, 'publish'])->whereUuid('announcement')->name('announcements.publish');
+            Route::post('/{announcement}/unschedule', [AnnouncementController::class, 'unschedule'])->whereUuid('announcement')->name('announcements.unschedule');
+            Route::delete('/{announcement}', [AnnouncementController::class, 'destroy'])->whereUuid('announcement')->name('announcements.destroy');
+        });
+
+        Route::group(['prefix' => 'my-announcements', 'middleware' => 'can:read-announcements'], function () {
+            Route::get('/', [TeacherAnnouncementController::class, 'index'])->name('my-announcements');
+            Route::get('/{announcement}', [TeacherAnnouncementController::class, 'show'])->whereUuid('announcement')->name('my-announcements.show');
         });
 
         Route::group(['prefix' => 'pta-teachers', 'middleware' => 'can:pay-staff'], function () {

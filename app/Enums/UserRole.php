@@ -30,6 +30,7 @@ enum UserRole: string
         'pay-staff',
         'set-salaries',
         'manage-setup',
+        'manage-announcements',
     ];
 
     /**
@@ -190,6 +191,14 @@ enum UserRole: string
     }
 
     /**
+     * Whether the role may write, publish and remove announcements.
+     */
+    public function managesAnnouncements(): bool
+    {
+        return in_array($this, [self::Admin, self::Principal], true);
+    }
+
+    /**
      * Whether the role holds an ability from ABILITIES.
      */
     public function allows(string $ability): bool
@@ -207,6 +216,7 @@ enum UserRole: string
             'pay-staff' => $this->paysStaff(),
             'set-salaries' => $this->setsSalaries(),
             'manage-setup' => $this->managesSetup(),
+            'manage-announcements' => $this->managesAnnouncements(),
             default => false,
         };
     }
