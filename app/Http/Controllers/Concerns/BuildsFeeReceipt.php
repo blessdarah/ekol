@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Concerns;
 
+use App\Enums\PaymentMethod;
 use App\Models\Enrolment;
 use App\Models\MobilePayment;
 use App\Models\Money;
@@ -23,10 +24,10 @@ trait BuildsFeeReceipt
      *     issuer: array{name: string, code: string, town: string|null, motto: string|null, logo_url: string|null},
      *     currency: string,
      *     receipt: array{
-     *         kind: 'digital'|'counter',
+     *         kind: 'digital'|'counter'|'ministry',
      *         number: string|null, on: string, time: string, amount: float, words: string,
      *         method: string, reference: string|null, paid_from: string|null, by: string|null,
-     *         year: string|null, balance: float, due: float, paid: float, can_pay: bool,
+     *         year: string|null, balance: float, due: float, paid: float,
      *         state: 'paid'|'partial', next: array{amount: float, due_on: string}|null,
      *         covers: list<array{name: string, amount: float}>,
      *         history: list<array{number: string|null, on: string, amount: float, method: string, current: bool}>,
@@ -59,7 +60,11 @@ trait BuildsFeeReceipt
             ],
             'currency' => $school->currency,
             'receipt' => [
-                'kind' => $mobile ? 'digital' : 'counter',
+                'kind' => match (true) {
+                    $mobile !== null => 'digital',
+                    $payment->method === PaymentMethod::MinistryPortal => 'ministry',
+                    default => 'counter',
+                },
                 'number' => $payment->receipt_no,
                 'on' => $on->toDateString(),
                 'time' => $on->format('H:i'),
@@ -73,7 +78,6 @@ trait BuildsFeeReceipt
                 'balance' => Money::number($ledger['balance']),
                 'due' => Money::number($ledger['due']),
                 'paid' => Money::number($ledger['paid']),
-                'can_pay' => $payment->invoice->ledgerMinor()['balance'] > 0,
                 'state' => $ledger['balance'] <= 0 ? 'paid' : 'partial',
                 'next' => $next ? ['amount' => Money::number($next['amount'] - $next['paid']), 'due_on' => $next['due_on']] : null,
                 'covers' => $invoice->split($payment),

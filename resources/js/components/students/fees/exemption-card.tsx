@@ -35,8 +35,11 @@ export function ExemptionCard({
     });
     const errors = form.errors as Record<string, string | undefined>;
     const valueUnits = moneyUnits(form.data.value) ?? 0n;
-    const grossUnits = moneyUnits(invoice.gross) ?? 0n;
-    const paidUnits = moneyUnits(invoice.paid) ?? 0n;
+    /** Only the school's own fees can be let go, not the ministry's. */
+    const grossUnits =
+        (moneyUnits(invoice.school.due) ?? 0n) +
+        (moneyUnits(invoice.exempted) ?? 0n);
+    const paidUnits = moneyUnits(invoice.school.paid) ?? 0n;
     const offUnits =
         form.data.kind === 'percent'
             ? percentageDiscount(grossUnits, valueUnits)
@@ -168,14 +171,14 @@ export function ExemptionCard({
                               },
                           )
                         : t('Billed :gross :currency.', {
-                              gross: figure(invoice.gross),
+                              gross: figure(moneyNumber(grossUnits)),
                               currency,
                           })}
-                    {invoice.paid > 0 &&
+                    {invoice.school.paid > 0 &&
                         t(
                             ' :paid is already paid, so at most :room can come off.',
                             {
-                                paid: figure(invoice.paid),
+                                paid: figure(invoice.school.paid),
                                 room: figure(moneyNumber(roomUnits)),
                             },
                         )}
@@ -205,7 +208,7 @@ export function ExemptionCard({
             <div className="flex flex-col gap-2 rounded-lg border border-solid border-border bg-white p-4">
                 <div className="flex items-baseline justify-between gap-3">
                     <p className="text-[13px] leading-4 font-semibold text-text">
-                        {current.amount >= invoice.gross
+                        {moneyUnits(current.amount) === grossUnits
                             ? t('Full exemption')
                             : current.kind === 'percent'
                               ? t(':percent% discount', {
@@ -225,8 +228,9 @@ export function ExemptionCard({
                         ? t('Granted by :by on ', { by: current.by })
                         : t('Granted on ')}
                     {dayMonth(current.on)}
-                    {t('. Billed')} {figure(invoice.gross)}
-                    {t(', now')} {figure(invoice.due)} {t('for the year.')}
+                    {t('. Billed')} {figure(moneyNumber(grossUnits))}
+                    {t(', now')} {figure(invoice.school.due)}{' '}
+                    {t('for the year.')}
                 </p>
                 {canManage && (
                     <div className="flex gap-4">

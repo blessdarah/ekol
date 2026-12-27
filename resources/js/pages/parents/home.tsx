@@ -4,7 +4,7 @@ import {
     attendance as attendancePage,
     leave,
 } from '@/actions/App/Http/Controllers/ParentController';
-import { amount as payPage } from '@/actions/App/Http/Controllers/PayController';
+import { show as feesPage } from '@/actions/App/Http/Controllers/ParentFeeController';
 import { dayMonth } from '../../components/fees/ui';
 import {
     ChildSummary,
@@ -44,8 +44,8 @@ export default function ParentHome({
 }: HomeProps) {
     const t = useT();
     const notes: Record<string, { href?: string; status: ReactNode }> = {
-        pay: {
-            href: payPage.url(),
+        fees: {
+            href: feesPage.url(),
             status:
                 fees.balance <= 0 ? (
                     <span className="text-success">

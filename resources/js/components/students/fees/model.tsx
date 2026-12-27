@@ -44,10 +44,12 @@ export interface StudentFeesProps {
         paid: number;
         balance: number;
         overdue: number;
+        school: { due: number; paid: number; balance: number };
         installments: InstallmentRow[];
         items: {
             name: string;
             upfront: boolean;
+            ministry: boolean;
             billed: number;
             amount: number;
             paid: number;

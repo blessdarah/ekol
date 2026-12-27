@@ -1,16 +1,12 @@
 import { Head, Link } from '@inertiajs/react';
 import { useState } from 'react';
-import { home } from '@/actions/App/Http/Controllers/ParentController';
-import { amount } from '@/actions/App/Http/Controllers/PayController';
+import { show as feesPage } from '@/actions/App/Http/Controllers/ParentFeeController';
 import {
     PhoneFeeReceipt,
     PrintedFeeReceipt,
     type FeeReceiptProps,
 } from '../../components/fees/fee-receipt';
-import {
-    outlineButtonClass,
-    solidButtonClass,
-} from '../../components/structure/ui';
+import { outlineButtonClass } from '../../components/structure/ui';
 import { t } from '../../lib/i18n';
 
 export default function Receipt(props: FeeReceiptProps) {
@@ -48,10 +44,10 @@ export default function Receipt(props: FeeReceiptProps) {
             />
             <nav className="mx-auto mb-4 flex max-w-[420px] items-center justify-between gap-3 print:hidden">
                 <Link
-                    href={home.url()}
+                    href={feesPage.url()}
                     className="text-[14px] font-semibold text-primary"
                 >
-                    ← {t('Parent services')}
+                    ← {t('School fees')}
                 </Link>
                 <button
                     type="button"
@@ -68,14 +64,6 @@ export default function Receipt(props: FeeReceiptProps) {
                 <PrintedFeeReceipt {...props} />
             </div>
             <div className="mx-auto mt-4 flex max-w-[420px] gap-3 print:hidden">
-                {props.receipt.can_pay && (
-                    <Link
-                        href={amount.url()}
-                        className={`${solidButtonClass} flex-1 justify-center`}
-                    >
-                        {t('Pay the balance')}
-                    </Link>
-                )}
                 <button
                     type="button"
                     onClick={share}

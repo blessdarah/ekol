@@ -5,9 +5,11 @@ namespace App\Http\Controllers;
 use App\Actions\Fees\RecordFeePayment;
 use App\Enums\PaymentMethod;
 use App\Http\Controllers\Concerns\BuildsFeeReceipt;
+use App\Http\MinistryReceiptPresentation;
 use App\Http\Requests\Fees\RecordPaymentRequest;
 use App\Models\Enrolment;
 use App\Models\Invoice;
+use App\Models\MinistryReceipt;
 use App\Models\Money;
 use App\Models\Payment;
 use App\Models\School;
@@ -74,7 +76,16 @@ class FeePaymentController extends Controller
                 ]),
             ] : null,
             'today' => today()->toDateString(),
-            'methods' => collect([PaymentMethod::Cash, PaymentMethod::MobileMoney, PaymentMethod::BankTransfer])
+            'ministry' => [
+                'portal_url' => MinistryReceipt::PORTAL_URL,
+                'matricule' => MinistryReceipt::where('student_id', $target->id)->where('status', '!=', MinistryReceipt::REFUSED)->latest()->value('national_matricule'),
+                'receipts' => $invoice ? MinistryReceipt::where('invoice_id', $invoice->id)
+                    ->with(['payment:id,receipt_no', 'recorder:id,full_name', 'checker:id,full_name'])
+                    ->latest()
+                    ->get()
+                    ->map(fn (MinistryReceipt $receipt) => MinistryReceiptPresentation::row($receipt)) : [],
+            ],
+            'methods' => collect(PaymentMethod::AT_SCHOOL)
                 ->map(fn (PaymentMethod $method) => ['value' => $method->value, 'label' => $method->label()]),
         ]);
     }

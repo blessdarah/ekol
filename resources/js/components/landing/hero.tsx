@@ -31,7 +31,7 @@ export function Hero({ roles, sizes, dialCode }: LandingProps) {
                 <ul className="flex flex-col gap-3">
                     <Tick>{t('Report cards in an afternoon, not a week')}</Tick>
                     <Tick>
-                        {t('Every payment receipted, cash or mobile money')}
+                        {t('Every payment receipted, cash, bank or ministry')}
                     </Tick>
                     <Tick>
                         {t('Parents reached on WhatsApp, in English or French')}

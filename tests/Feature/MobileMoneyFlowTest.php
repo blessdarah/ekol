@@ -20,13 +20,12 @@ use App\Models\User;
 use App\Notifications\ParentVerificationCode;
 use BlessDarah\PhpCampay\Campay;
 use GuzzleHttp\Client;
-use GuzzleHttp\Exception\ClientException;
 use GuzzleHttp\Promise\Create;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\AnonymousNotifiable;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 use Psr\Http\Message\RequestInterface;
 use Undjike\CamooNotificationChannel\CamooChannel;
@@ -97,41 +96,28 @@ function momoWorld(): array
 }
 
 /**
- * Stand in for Campay: collections get references REF-1, REF-2…, and the
- * status it reports is whatever the test sets.
+ * Stand in for Campay: the status it reports is whatever the test
+ * sets, and asking it to collect money fails the test.
  *
  * @return ArrayObject<string, mixed>
  */
-function fakeCampay(string $status = 'PENDING', ?string $reason = null, int $collectStatus = 200): ArrayObject
+function fakeCampay(string $status = 'PENDING', ?string $reason = null): ArrayObject
 {
-    $state = new ArrayObject(['status' => $status, 'reason' => $reason, 'collects' => [], 'checks' => 0, 'amount' => null]);
-    $handler = function (RequestInterface $request) use ($state, $collectStatus) {
+    $state = new ArrayObject(['status' => $status, 'reason' => $reason, 'checks' => 0, 'amount' => null]);
+    $handler = function (RequestInterface $request) use ($state) {
         $path = $request->getUri()->getPath();
 
         if (str_ends_with($path, '/token/')) {
             return Create::promiseFor(new Response(200, [], json_encode(['token' => 'test-token'])));
         }
 
-        if (str_ends_with($path, '/collect/')) {
-            parse_str((string) $request->getBody(), $form);
-            $state['collects'] = [...$state['collects'], $form ?: json_decode((string) $request->getBody(), true)];
-
-            if ($collectStatus !== 200) {
-                return Create::rejectionFor(new ClientException(
-                    'Bad request',
-                    $request,
-                    new Response($collectStatus, [], json_encode(['message' => 'Amount above the demo limit'])),
-                ));
-            }
-
-            return Create::promiseFor(new Response(200, [], json_encode(['reference' => 'REF-'.count($state['collects']), 'ussd_code' => '*126#', 'operator' => 'MTN'])));
-        }
+        expect($path)->not->toEndWith('/collect/');
 
         $state['checks']++;
 
         return Create::promiseFor(new Response(200, [], json_encode(array_filter([
             'reference' => basename($path), 'status' => $state['status'],
-            'amount' => $state['amount'] ?? (int) (end($state['collects'])['amount'] ?? 30000),
+            'amount' => $state['amount'] ?? 30000,
             'operator' => 'MTN', 'operator_reference' => 'MP251001.0912.A1', 'reason' => $state['reason'],
         ]))));
     };
@@ -142,15 +128,23 @@ function fakeCampay(string $status = 'PENDING', ?string $reason = null, int $col
 }
 
 /**
- * Walk a parent through finding the child and choosing an amount.
+ * A request a parent made while Campus still took mobile money, left
+ * waiting for the operator's answer.
+ *
+ * @param  array{student: Student, invoice: Invoice}  $world
  */
-function startPaying(int $amount, string $phone = '677123456'): void
+function openRequest(array $world, int $amount = 30000): MobilePayment
 {
-    findChild();
-    test()->post('http://ekol.test/parents/pay', ['amount' => $amount])
-        ->assertSessionHasNoErrors()
-        ->assertRedirect(route('parents.pay.phone'));
-    test()->post('http://ekol.test/parents/pay/phone', ['phone' => $phone])->assertSessionHasNoErrors();
+    return MobilePayment::create([
+        'school_id' => $world['student']->school_id,
+        'student_id' => $world['student']->id,
+        'invoice_id' => $world['invoice']->id,
+        'amount' => $amount,
+        'phone' => '677123456',
+        'operator' => 'MTN',
+        'reference' => 'REF-1',
+        'status' => MobilePayment::PENDING,
+    ]);
 }
 
 /**
@@ -185,7 +179,7 @@ function lastCode(): string
 }
 
 test('parents start on the main address and find the school by name or town', function () {
-    momoWorld();
+    $world = momoWorld();
     School::whereSlug('momo')->update(['town' => 'Bamenda']);
 
     $this->get('http://ekol.test/parents?school=momo')
@@ -193,7 +187,7 @@ test('parents start on the main address and find the school by name or town', fu
         ->assertInertia(fn (Assert $page) => $page
             ->component('parents/start')
             ->where('school.name', 'Academy momo')
-            ->where('services', ['pay', 'attendance', 'announcements']));
+            ->where('services', ['fees', 'attendance', 'announcements']));
 
     $this->getJson('http://ekol.test/parents/schools?q=bamen')
         ->assertOk()
@@ -214,7 +208,7 @@ test('a parent finds their child by matricule and the phone the school has', fun
     $this->post('http://ekol.test/parents', ['school' => 'nowhere', 'matricule' => 'GBHS-25-0001', 'phone' => '677123456'])
         ->assertSessionHasErrors('school');
     $this->get('http://ekol.test/parents/home')->assertRedirect(route('parents'));
-    $this->get('http://ekol.test/parents/pay')->assertRedirect(route('parents'));
+    $this->get('http://ekol.test/parents/fees')->assertRedirect(route('parents'));
 
     $this->post('http://ekol.test/parents', ['school' => 'momo', 'matricule' => 'gbhs-25-0001', 'phone' => '+237 677 123 456'])
         ->assertRedirect(route('parents.verify'));
@@ -230,18 +224,17 @@ test('a parent finds their child by matricule and the phone the school has', fun
             ->where('fees.overdue', 30000)
             ->where('attendance.term', 'Term 1'));
 
-    $this->get('http://ekol.test/parents/pay')
+    $this->get('http://ekol.test/parents/pay')->assertRedirect(route('parents.fees'));
+    $this->get('http://ekol.test/parents/fees')
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('pay/amount')
+            ->component('parents/fees')
             ->where('student.class', 'Form 1 A')
-            ->where('balance', 60000)
-            ->where('options.0.key', 'overdue')
-            ->where('options.0.amount', 30000)
-            ->where('options.1.key', 'all')
-            ->where('options.1.amount', 60000));
-
-    $this->post('http://ekol.test/parents/pay', ['amount' => 70000])->assertSessionHasErrors('amount');
+            ->where('fees.balance', 60000)
+            ->where('fees.overdue', 30000)
+            ->where('fees.ministry.due', 0)
+            ->has('fees.installments', 3)
+            ->has('payments', 0));
 
     $this->post('http://ekol.test/parents/leave')->assertRedirect(route('parents'));
     $this->get('http://ekol.test/parents/home')->assertRedirect(route('parents'));
@@ -329,39 +322,19 @@ test('an approved request is recorded once on the invoice with a receipt', funct
     $world = momoWorld();
     $campay = fakeCampay('PENDING');
 
-    startPaying(30000);
-
-    $request = MobilePayment::firstOrFail();
-    expect($request->status)->toBe(MobilePayment::PENDING)
-        ->and($request->reference)->toBe('REF-1')
-        ->and($request->operator)->toBe('MTN')
-        ->and($campay['collects'][0]['amount'])->toBe('30000')
-        ->and($campay['collects'][0]['from'])->toBe('237677123456');
-
-    $this->travel(5)->seconds();
-    $this->get("http://ekol.test/parents/pay/requests/{$request->id}")
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('pay/status')->where('payment.state', 'waiting'));
+    $request = openRequest($world);
+    findChild();
 
     $campay['status'] = 'SUCCESSFUL';
     $this->travel(5)->seconds();
-    $this->get("http://ekol.test/parents/pay/requests/{$request->id}")
-        ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('pay/status')
-            ->where('payment.state', 'paid')
-            ->where('payment.receipt', 'RC-25-0001')
-            ->where('payment.went_to.0.amount', 30000)
-            ->where('balance', 30000));
-
-    $this->travel(5)->seconds();
+    $this->artisan('payments:check-mobile')->assertSuccessful();
     $request->refresh()->refreshStatus(app(Campay::class));
     $this->artisan('payments:check-mobile')->assertSuccessful();
 
     $payment = Payment::sole();
     $this->get("http://ekol.test/parents/receipts/{$payment->id}")
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('pay/receipt')
+        ->component('parents/receipt')
         ->where('receipt.kind', 'digital')
         ->where('receipt.method', 'MTN Mobile Money')
         ->where('receipt.paid_from', '677123456')
@@ -380,52 +353,17 @@ test('an approved request is recorded once on the invoice with a receipt', funct
         ->and($world['invoice']->refresh()->ledger()['balance'])->toBe(30000.0);
 });
 
-test('a declined request records nothing and can be sent again', function () {
-    momoWorld();
-    $campay = fakeCampay('FAILED', 'Insufficient balance');
-
-    startPaying(30000);
-    $request = MobilePayment::firstOrFail();
-
-    $this->travel(5)->seconds();
-    $this->get("http://ekol.test/parents/pay/requests/{$request->id}")
-        ->assertInertia(fn (Assert $page) => $page->where('payment.state', 'failed')->where('payment.reason', 'insufficient'));
-    expect(Payment::count())->toBe(0);
-
-    $campay['status'] = 'PENDING';
-    $this->post("http://ekol.test/parents/pay/requests/{$request->id}/retry")
-        ->assertRedirect();
-
-    expect(MobilePayment::count())->toBe(2)
-        ->and(MobilePayment::latest()->first()->status)->toBe(MobilePayment::PENDING);
-});
-
-test('a request Campay refuses is closed as rejected with Campay’s answer in the log', function () {
-    momoWorld();
-    fakeCampay(collectStatus: 400);
-    Log::spy();
-
-    startPaying(30000);
-
-    expect(MobilePayment::sole()->status)->toBe(MobilePayment::FAILED)
-        ->and(MobilePayment::sole()->failure_reason)->toBe('rejected');
-    Log::shouldHaveReceived('warning')->withArgs(fn (string $message, array $context) => str_contains((string) $context['campay'], 'demo limit'));
-});
-
-test('a request nobody approves is marked timed out, then closed as failed after a day', function () {
-    momoWorld();
+test('a request nobody approved is marked timed out, then closed as failed after a day', function () {
+    $world = momoWorld();
     fakeCampay('PENDING');
 
-    startPaying(30000);
+    openRequest($world);
 
     $this->travel(MobilePayment::GIVE_UP_MINUTES + 1)->minutes();
     $this->artisan('payments:check-mobile')->assertSuccessful();
 
     expect(MobilePayment::sole()->status)->toBe(MobilePayment::TIMED_OUT)
         ->and(Payment::count())->toBe(0);
-    $this->get('http://ekol.test/parents/pay/requests/'.MobilePayment::sole()->id)
-        ->assertInertia(fn (Assert $page) => $page->where('payment.state', 'unconfirmed'));
-
     $this->travel(MobilePayment::CONFIRM_HOURS)->hours();
     $this->artisan('payments:check-mobile')->assertSuccessful();
 
@@ -438,7 +376,7 @@ test('a timed-out request that Campay later reports successful is still recorded
     $world = momoWorld();
     $campay = fakeCampay('PENDING');
 
-    startPaying(30000);
+    openRequest($world);
     $this->travel(MobilePayment::GIVE_UP_MINUTES + 1)->minutes();
     $this->artisan('payments:check-mobile')->assertSuccessful();
     expect(MobilePayment::sole()->status)->toBe(MobilePayment::TIMED_OUT);
@@ -454,10 +392,10 @@ test('a timed-out request that Campay later reports successful is still recorded
 });
 
 test('a poller that lost the race never turns a settled request into a failed one', function () {
-    momoWorld();
+    $world = momoWorld();
     $campay = fakeCampay('PENDING');
 
-    startPaying(30000);
+    openRequest($world);
     $stale = MobilePayment::sole();
 
     $campay['status'] = 'SUCCESSFUL';
@@ -470,27 +408,11 @@ test('a poller that lost the race never turns a settled request into a failed on
         ->and(MobilePayment::sole()->payment_id)->toBe(Payment::sole()->id);
 });
 
-test('a second request while one is waiting is refused and sends no second prompt', function () {
-    $world = momoWorld();
-    $campay = fakeCampay('PENDING');
-
-    startPaying(30000);
-    $first = MobilePayment::sole();
-
-    $this->post('http://ekol.test/parents/pay/phone', ['phone' => '677123456'])
-        ->assertRedirect(route('parents.pay.status', $first->id));
-    $again = MobilePayment::start($world['invoice'], $world['student'], 30000, '677123456', app(Campay::class));
-
-    expect($again->id)->toBe($first->id)
-        ->and(MobilePayment::count())->toBe(1)
-        ->and($campay['collects'])->toHaveCount(1);
-});
-
 test('money collected for an invoice settled meanwhile is recorded and flagged as overpaid', function () {
     $world = momoWorld();
     $campay = fakeCampay('PENDING');
 
-    startPaying(30000);
+    openRequest($world);
     $world['invoice']->recordPayment('40000.00', 'cash', $world['admin']);
 
     $campay['status'] = 'SUCCESSFUL';
@@ -511,7 +433,7 @@ test('a settled request records what Campay collected, not what was asked', func
     $world = momoWorld();
     $campay = fakeCampay('PENDING');
 
-    startPaying(30000);
+    openRequest($world);
     $campay['status'] = 'SUCCESSFUL';
     $campay['amount'] = 20000;
     $request = MobilePayment::sole()->refreshStatus(app(Campay::class));
@@ -524,41 +446,11 @@ test('a settled request records what Campay collected, not what was asked', func
         ->toMatchArray(['requested' => '30000.00', 'collected' => '20000.00']);
 });
 
-test('a student cannot keep more open requests than the cap allows', function () {
+test('the bursar still reads past mobile money requests but cannot act on them', function () {
     $world = momoWorld();
     $campay = fakeCampay('PENDING');
 
-    foreach (range(1, MobilePayment::MAX_OPEN_PER_STUDENT) as $attempt) {
-        MobilePayment::start($world['invoice'], $world['student'], 30000, '677123456', app(Campay::class));
-        $this->travel(MobilePayment::GIVE_UP_MINUTES + 1)->minutes();
-        $this->artisan('payments:check-mobile')->assertSuccessful();
-    }
-
-    $latest = MobilePayment::latest()->first();
-    $again = MobilePayment::start($world['invoice'], $world['student'], 30000, '677123456', app(Campay::class));
-
-    expect(MobilePayment::whereIn('status', MobilePayment::OPEN)->count())->toBe(MobilePayment::MAX_OPEN_PER_STUDENT)
-        ->and($again->id)->toBe($latest->id)
-        ->and($campay['collects'])->toHaveCount(MobilePayment::MAX_OPEN_PER_STUDENT);
-});
-
-test('only mobile money numbers are accepted', function () {
-    momoWorld();
-    fakeCampay();
-
-    findChild();
-    $this->post('http://ekol.test/parents/pay', ['amount' => 30000]);
-
-    $this->post('http://ekol.test/parents/pay/phone', ['phone' => '222123456'])->assertSessionHasErrors('phone');
-    $this->post('http://ekol.test/parents/pay/phone', ['phone' => '69912345'])->assertSessionHasErrors('phone');
-    expect(MobilePayment::count())->toBe(0);
-});
-
-test('the bursar sees mobile money requests and can check one that is waiting', function () {
-    $world = momoWorld();
-    $campay = fakeCampay('PENDING');
-
-    startPaying(30000);
+    openRequest($world);
     $request = MobilePayment::firstOrFail();
 
     $this->actingAs($world['admin'])
@@ -570,13 +462,7 @@ test('the bursar sees mobile money requests and can check one that is waiting', 
             ->where('requests.rows.0.status', 'pending')
             ->where('requests.rows.0.student.name', 'Achu Brandon'));
 
-    $campay['status'] = 'SUCCESSFUL';
-    $this->actingAs($world['admin'])
-        ->post("http://momo.ekol.test/fees/mobile-money/{$request->id}/check")
-        ->assertRedirect();
-
-    expect($request->refresh()->status)->toBe(MobilePayment::SUCCESSFUL)
-        ->and(Payment::count())->toBe(1);
+    $this->post("http://momo.ekol.test/fees/mobile-money/{$request->id}/check")->assertNotFound();
 
     $teacher = User::factory()->create(['school_id' => $world['school']->id, 'role' => UserRole::Teacher]);
     $this->actingAs($teacher)->get('http://momo.ekol.test/fees/mobile-money')->assertForbidden();
@@ -589,7 +475,7 @@ test('parents can open their child receipt but cannot open another childs receip
 
     $this->withSession($session)->get("http://ekol.test/parents/receipts/{$payment->id}")
         ->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->component('pay/receipt')->where('student.name', 'Achu Brandon')
+        ->component('parents/receipt')->where('student.name', 'Achu Brandon')
         ->where('receipt.balance', 30000)->where('receipt.state', 'partial'));
     $other = Student::create([
         'school_id' => $world['school']->id, 'admission_no' => 'OTHER', 'full_name' => 'Other Child',
@@ -602,18 +488,28 @@ test('parents can open their child receipt but cannot open another childs receip
         ->assertRedirect(route('parents'));
 });
 
-test('mobile payment choices never round a fractional balance upward', function () {
+test('a declined request records nothing', function () {
     $world = momoWorld();
-    $world['invoice']->recordPayment('59969.20', 'cash');
+    fakeCampay('FAILED', 'Insufficient balance');
+    openRequest($world);
+
+    $this->artisan('payments:check-mobile')->assertSuccessful();
+
+    expect(MobilePayment::sole()->status)->toBe(MobilePayment::FAILED)
+        ->and(MobilePayment::sole()->failure_reason)->toBe('insufficient')
+        ->and(Payment::count())->toBe(0);
+});
+
+test('nothing in Campus starts a mobile money payment', function () {
+    momoWorld();
+    fakeCampay();
     findChild();
 
-    $this->get('http://ekol.test/parents/pay')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('balance', 30.8)->where('options.0.amount', 30));
-    $this->post('http://ekol.test/parents/pay', ['amount' => 31])->assertSessionHasErrors('amount');
-    $this->post('http://ekol.test/parents/pay', ['amount' => 30])->assertSessionHasNoErrors();
+    $this->post('http://ekol.test/parents/pay', ['amount' => 30000])->assertMethodNotAllowed();
+    $this->post('http://ekol.test/parents/pay/phone', ['phone' => '677123456'])->assertNotFound();
+    $this->post('http://ekol.test/parents/fees', ['amount' => 30000])->assertMethodNotAllowed();
 
-    $world['invoice']->recordPayment('30.00', 'cash');
-    $this->get('http://ekol.test/parents/pay')->assertOk()->assertInertia(fn (Assert $page) => $page
-        ->where('balance', 0.8)->has('options', 0));
-    $this->post('http://ekol.test/parents/pay', ['amount' => 1])->assertSessionHasErrors('amount');
+    $posts = collect(Route::getRoutes()->getRoutesByMethod()['POST'])->map->uri();
+    expect($posts->filter(fn (string $uri) => preg_match('#^parents/pay|mobile-money#', $uri)))->toBeEmpty()
+        ->and(MobilePayment::count())->toBe(0);
 });

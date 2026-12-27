@@ -38,6 +38,8 @@ export function InvoiceItems({ invoice }: { invoice: ShownInvoice }) {
                                     {item.upfront
                                         ? t('in full with the 1st installment')
                                         : t('spread over the installments')}
+                                    {item.ministry &&
+                                        ` · ${t('paid to the ministry')}`}
                                 </span>
                             </span>
                             <span className="w-24 shrink-0 text-right font-mono text-[13px] leading-4 text-text">

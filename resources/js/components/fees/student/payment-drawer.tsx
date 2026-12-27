@@ -24,17 +24,20 @@ export function PaymentDrawer({
     methods: StudentFeesProps['methods'];
     onClose: () => void;
 }) {
-    const target = invoice.installments.find((row) => row.state !== 'paid');
-    const balanceUnits = moneyUnits(invoice.balance) ?? 0n;
+    const { school } = invoice;
+    const target = invoice.installments.find(
+        (row) => row.school_paid < row.school_amount,
+    );
+    const balanceUnits = moneyUnits(school.balance) ?? 0n;
     const targetUnits = target
-        ? (moneyUnits(target.amount) ?? 0n)
+        ? (moneyUnits(target.school_amount) ?? 0n)
         : balanceUnits;
-    const paidUnits = target ? (moneyUnits(target.paid) ?? 0n) : 0n;
+    const paidUnits = target ? (moneyUnits(target.school_paid) ?? 0n) : 0n;
     const form = useForm({
         invoice_id: invoice.id,
         amount: String(
-            invoice.overdue > 0
-                ? invoice.overdue
+            school.overdue > 0
+                ? school.overdue
                 : moneyNumber(targetUnits - paidUnits),
         ),
         method: 'cash',
@@ -139,31 +142,31 @@ export function PaymentDrawer({
                             </span>
                         </div>
                         <div className="flex flex-wrap gap-[6px]">
-                            {invoice.overdue > 0 && (
+                            {school.overdue > 0 && (
                                 <button
                                     type="button"
                                     onClick={() =>
                                         setData(
                                             'amount',
-                                            String(invoice.overdue),
+                                            String(school.overdue),
                                         )
                                     }
                                     className="flex h-[26px] items-center rounded-full border border-solid border-border px-[10px] text-[12px] leading-4 text-text hover:bg-surface"
                                 >
                                     {t('Overdue · :overdue', {
-                                        overdue: figure(invoice.overdue),
+                                        overdue: figure(school.overdue),
                                     })}
                                 </button>
                             )}
                             <button
                                 type="button"
                                 onClick={() =>
-                                    setData('amount', String(invoice.balance))
+                                    setData('amount', String(school.balance))
                                 }
                                 className="flex h-[26px] items-center rounded-full border border-solid border-border px-[10px] text-[12px] leading-4 text-text hover:bg-surface"
                             >
                                 {t('Full balance · :balance', {
-                                    balance: figure(invoice.balance),
+                                    balance: figure(school.balance),
                                 })}
                             </button>
                         </div>
@@ -173,7 +176,7 @@ export function PaymentDrawer({
                                 (over
                                     ? t(
                                           'That is more than the :balance still owed.',
-                                          { balance: figure(invoice.balance) },
+                                          { balance: figure(school.balance) },
                                       )
                                     : undefined)
                             }
@@ -188,7 +191,8 @@ export function PaymentDrawer({
                                     {t(target.label)}
                                 </span>
                                 <span className="font-mono text-[13px] leading-4 text-text">
-                                    {figure(applied)} / {figure(target.amount)}
+                                    {figure(applied)} /{' '}
+                                    {figure(target.school_amount)}
                                 </span>
                             </div>
                         )}
@@ -202,6 +206,13 @@ export function PaymentDrawer({
                                 {figure(after)}
                             </span>
                         </div>
+                        {invoice.ministry.due > 0 && (
+                            <p className="text-[12px] leading-[18px] text-text-muted">
+                                {t(
+                                    'Fees paid to the ministry are left out. Record those with a ministry receipt.',
+                                )}
+                            </p>
+                        )}
                         <p className="text-[12px] leading-[18px] text-text-muted">
                             {t(
                                 'Payments fill the oldest unpaid installment first.',
@@ -230,11 +241,7 @@ export function PaymentDrawer({
                                         onClick={() =>
                                             setData('method', method.value)
                                         }
-                                        className={`flex h-[30px] items-center justify-center rounded-[6px] px-2 text-[13px] leading-4 ${
-                                            method.value === 'mobile_money'
-                                                ? 'flex-[1.4]'
-                                                : 'flex-1'
-                                        } ${on ? 'bg-white font-semibold text-text shadow-[0_1px_2px_color-mix(in_srgb,var(--color-text)_7.84%,transparent)]' : 'font-medium text-text-muted hover:text-text'}`}
+                                        className={`flex h-[30px] flex-1 items-center justify-center rounded-[6px] px-2 text-[13px] leading-4 ${on ? 'bg-white font-semibold text-text shadow-[0_1px_2px_color-mix(in_srgb,var(--color-text)_7.84%,transparent)]' : 'font-medium text-text-muted hover:text-text'}`}
                                     >
                                         {t(method.label)}
                                     </button>
