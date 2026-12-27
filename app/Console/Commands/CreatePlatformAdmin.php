@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 
 class CreatePlatformAdmin extends Command
@@ -28,7 +29,7 @@ class CreatePlatformAdmin extends Command
             return self::FAILURE;
         }
         $data = ['email' => strtolower($email), 'name' => $this->option('name') ?: $this->ask('Full name'), 'password' => $this->secret('Password')];
-        $validator = Validator::make($data, ['email' => ['required', 'email', 'unique:users,email'], 'name' => ['required', 'string', 'max:150'], 'password' => ['required', Password::min(12)->mixedCase()->numbers()]]);
+        $validator = Validator::make($data, ['email' => ['required', 'email', Rule::unique('users', 'email')->whereNull('school_id')], 'name' => ['required', 'string', 'max:150'], 'password' => ['required', Password::min(12)->mixedCase()->numbers()]]);
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $message) {
                 $this->error($message);

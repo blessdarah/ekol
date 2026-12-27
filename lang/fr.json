@@ -2611,6 +2611,7 @@
     "That code is not right. Check the SMS and try again.": "Ce code n’est pas le bon. Vérifiez le SMS et réessayez.",
     "Wait a minute before asking for another code.": "Attendez une minute avant de demander un autre code.",
     "A new code is on its way.": "Un nouveau code est en route.",
+    "Too many codes were sent. Try again in :minutes minutes.": "Trop de codes ont été envoyés. Réessayez dans :minutes minutes.",
     "Too many codes were sent to this number. Try again in :minutes minutes.": "Trop de codes ont été envoyés à ce numéro. Réessayez dans :minutes minutes.",
     "Enter the 6-digit code from the SMS.": "Saisissez le code à 6 chiffres reçu par SMS.",
     ":code is your Campus code for :school parent services. It expires in 10 minutes. Never share it.": ":code est votre code Campus pour l’espace parents de :school. Il expire dans 10 minutes. Ne le partagez jamais.",

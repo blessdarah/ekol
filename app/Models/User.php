@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 
 /**
@@ -228,5 +230,37 @@ class User extends Authenticatable
             ])
             ->values()
             ->all();
+    }
+
+    /**
+     * Check a password, taking as long for an account that does not
+     * exist, so the answer's timing never tells which emails are known.
+     */
+    public static function passwordMatches(?self $user, string $password): bool
+    {
+        $known = $user?->password;
+        $hash = $known ?: Cache::rememberForever('sign-in-decoy-hash', fn (): string => Hash::make(Str::random(40)));
+
+        return Hash::check($password, $hash) && (bool) $known;
+    }
+
+    /**
+     * Where wrong passwords for an account are counted: from one address,
+     * or from all of them when none is given.
+     */
+    public static function signInLimit(School $school, string $identifier, ?string $ip = null): string
+    {
+        return "signin:{$school->id}:".strtolower($identifier).($ip !== null ? "|{$ip}" : '');
+    }
+
+    /**
+     * End this account's sessions on every device: the remember-me token
+     * is replaced, and AuthenticateSession refuses sessions opened with
+     * the old password.
+     */
+    public function forgetDevices(): void
+    {
+        $this->setRememberToken(Str::random(60));
+        $this->save();
     }
 }

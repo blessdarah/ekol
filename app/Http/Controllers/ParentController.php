@@ -170,13 +170,13 @@ class ParentController extends Controller
             throw ValidationException::withMessages(['code' => __('This code has expired. Request a new one.')]);
         }
 
-        if ($pending['attempts'] >= static::CODE_ATTEMPTS) {
+        // Counted outside the session, which requests sent together each read
+        // before any of them has written to it.
+        if (RateLimiter::hit(static::attemptsKey($pending), static::CODE_MINUTES * 60) > static::CODE_ATTEMPTS) {
             throw ValidationException::withMessages(['code' => __('Too many attempts. Request a new code.')]);
         }
 
         if (! hash_equals($pending['code_hash'], hash('sha256', (string) $request->validated('code')))) {
-            $request->session()->put('parent_pending.attempts', $pending['attempts'] + 1);
-
             throw ValidationException::withMessages(['code' => __('That code is not right. Check the SMS and try again.')]);
         }
 
@@ -324,7 +324,6 @@ class ParentController extends Controller
             'phone' => $phone,
             'code_hash' => hash('sha256', $code),
             'expires_at' => now()->addMinutes(static::CODE_MINUTES)->getTimestamp(),
-            'attempts' => 0,
             'sent_at' => now()->getTimestamp(),
         ]);
     }
@@ -332,15 +331,25 @@ class ParentController extends Controller
     /**
      * The code waiting to be typed, if any.
      *
-     * @return array{school_id: string, student_id: string, phone: string, code_hash: string, expires_at: int, attempts: int, sent_at: int}|null
+     * @return array{school_id: string, student_id: string, phone: string, code_hash: string, expires_at: int, sent_at: int}|null
      */
     protected static function pending(Request $request): ?array
     {
         $pending = $request->session()->get('parent_pending');
 
-        return is_array($pending) && isset($pending['school_id'], $pending['student_id'], $pending['phone'], $pending['code_hash'], $pending['expires_at'], $pending['attempts'], $pending['sent_at'])
+        return is_array($pending) && isset($pending['school_id'], $pending['student_id'], $pending['phone'], $pending['code_hash'], $pending['expires_at'], $pending['sent_at'])
             ? $pending
             : null;
+    }
+
+    /**
+     * Where wrong tries at one code are counted.
+     *
+     * @param  array{phone: string, code_hash: string, sent_at: int}  $pending
+     */
+    protected static function attemptsKey(array $pending): string
+    {
+        return 'parent-code-attempts:'.hash('sha256', $pending['phone'].'|'.$pending['sent_at'].'|'.$pending['code_hash']);
     }
 
     /**

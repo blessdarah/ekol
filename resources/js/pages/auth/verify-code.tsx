@@ -1,5 +1,5 @@
 import { useT } from '../../lib/i18n';
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, router, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import AuthLayout, { TopBar } from '../../layouts/auth-layout';
 import CodeBoxes, { useCountdown } from '../../components/auth/code-boxes';
@@ -24,6 +24,10 @@ export default function VerifyCode({
     const { label, expired } = useCountdown(expiresAt);
     const [changingEmail, setChangingEmail] = useState(false);
     const t = useT();
+    const pageErrors = usePage().props.errors as Record<
+        string,
+        string | undefined
+    >;
 
     return (
         <AuthLayout
@@ -62,9 +66,12 @@ export default function VerifyCode({
                                 {t('Verification code')}
                             </span>
                             <CodeBoxes />
-                            {errors.code && (
-                                <span className="text-[13px] text-danger">
-                                    {errors.code}
+                            {(errors.code ?? pageErrors.code) && (
+                                <span
+                                    role="alert"
+                                    className="text-[13px] text-danger"
+                                >
+                                    {errors.code ?? pageErrors.code}
                                 </span>
                             )}
                             <div className="flex items-center gap-3 text-[13px] text-text-muted">
@@ -145,6 +152,14 @@ export default function VerifyCode({
                                     >
                                         {t('Save')}
                                     </button>
+                                </span>
+                            )}
+                            {changingEmail && pageErrors.email && (
+                                <span
+                                    role="alert"
+                                    className="text-[13px] text-danger"
+                                >
+                                    {pageErrors.email}
                                 </span>
                             )}
                             <div className="flex items-center gap-4 pt-2">

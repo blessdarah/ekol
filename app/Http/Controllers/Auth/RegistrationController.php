@@ -158,8 +158,7 @@ class RegistrationController extends Controller
 
         $data = $request->validated();
 
-        $pending->update(['channel' => $data['channel']]);
-        $pending->reissue();
+        $pending->reissue(['channel' => $data['channel']]);
 
         $this->notify(__('Code will arrive by :channel.', ['channel' => $data['channel'] === 'sms' ? 'SMS' : __('email')]));
 
@@ -175,8 +174,7 @@ class RegistrationController extends Controller
 
         $payload = $pending->admin_payload;
         $payload['email'] = $data['email'];
-        $pending->update(['admin_payload' => $payload]);
-        $pending->reissue();
+        $pending->reissue(['admin_payload' => $payload], 'email');
 
         $this->notify('Email updated. A new code was sent.');
 

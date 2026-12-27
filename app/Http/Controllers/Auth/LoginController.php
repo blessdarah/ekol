@@ -11,7 +11,6 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -20,6 +19,13 @@ use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 class LoginController extends Controller
 {
     protected const int MAX_ATTEMPTS = 5;
+
+    /**
+     * Wrong passwords one account can take from everywhere together. It
+     * is high enough that one address alone never reaches it, so nobody
+     * can lock a colleague out.
+     */
+    protected const int ACCOUNT_ATTEMPTS = 50;
 
     protected const int LOCKOUT_SECONDS = 900;
 
@@ -52,10 +58,16 @@ class LoginController extends Controller
 
         $data = $request->validated();
 
-        $key = "signin:{$school->id}:".strtolower($data['identifier']);
+        $account = User::signInLimit($school, $data['identifier']);
+        $key = User::signInLimit($school, $data['identifier'], $request->ip());
+        $paused = match (true) {
+            RateLimiter::tooManyAttempts($key, static::MAX_ATTEMPTS) => $key,
+            RateLimiter::tooManyAttempts($account, static::ACCOUNT_ATTEMPTS) => $account,
+            default => null,
+        };
 
-        if (RateLimiter::tooManyAttempts($key, static::MAX_ATTEMPTS)) {
-            $minutes = (int) ceil(RateLimiter::availableIn($key) / 60);
+        if ($paused !== null) {
+            $minutes = (int) ceil(RateLimiter::availableIn($paused) / 60);
 
             return back()->withErrors([
                 'identifier' => __('Too many attempts. Sign in pauses for :minutes minutes. You can reset your password at any time.', ['minutes' => $minutes]),
@@ -64,8 +76,9 @@ class LoginController extends Controller
 
         $user = $this->resolveUser($school, $data['identifier']);
 
-        if (! $user || ! Hash::check($data['password'], $user->password)) {
+        if (! User::passwordMatches($user, $data['password']) || ! $user) {
             RateLimiter::hit($key, static::LOCKOUT_SECONDS);
+            RateLimiter::hit($account, static::LOCKOUT_SECONDS);
 
             $left = static::MAX_ATTEMPTS - RateLimiter::attempts($key);
 
@@ -75,6 +88,7 @@ class LoginController extends Controller
         }
 
         RateLimiter::clear($key);
+        RateLimiter::clear($account);
 
         Auth::login($user, (bool) ($data['remember'] ?? false));
         $user->forceFill(['last_signed_in_at' => now()])->save();
