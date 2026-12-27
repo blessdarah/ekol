@@ -32,6 +32,7 @@ interface Detail {
     new: number;
     reason: string;
     asked_by: string | null;
+    mine: boolean;
     asked_on: string;
     decided_by: string | null;
     decided_on: string | null;
@@ -353,16 +354,20 @@ function Corrections({
                             </div>
 
                             {current.status === 'pending' &&
-                                (canDecide ? (
+                                (canDecide && !current.mine ? (
                                     <Decision
                                         key={current.id}
                                         correction={current}
                                     />
                                 ) : (
                                     <p className="text-[13px] leading-[19px] text-text-muted">
-                                        {t(
-                                            'Only the principal or an administrator can approve or decline.',
-                                        )}
+                                        {canDecide
+                                            ? t(
+                                                  'You asked for this correction, so someone else has to decide it.',
+                                              )
+                                            : t(
+                                                  'Only the principal or an administrator can approve or decline.',
+                                              )}
                                     </p>
                                 ))}
 

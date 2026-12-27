@@ -199,7 +199,8 @@ export function WeekTable({
                                                                     !planning
                                                                 }
                                                                 draggable={
-                                                                    planning
+                                                                    planning &&
+                                                                    !item.taught_on
                                                                 }
                                                                 aria-haspopup="menu"
                                                                 aria-expanded={
@@ -245,7 +246,7 @@ export function WeekTable({
                                                                           : item.added
                                                                             ? 'bg-science-tint text-science'
                                                                             : 'bg-primary-tint text-primary'
-                                                                } ${planning ? 'cursor-grab' : 'cursor-default'} ${dragging === item.id ? 'opacity-40' : ''}`}
+                                                                } ${planning && !item.taught_on ? 'cursor-grab' : 'cursor-default'} ${dragging === item.id ? 'opacity-40' : ''}`}
                                                             >
                                                                 {planning && (
                                                                     <span

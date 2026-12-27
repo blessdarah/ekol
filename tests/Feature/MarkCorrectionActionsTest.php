@@ -22,6 +22,7 @@ use App\Models\Subject;
 use App\Models\Term;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Inertia\Testing\AssertableInertia as Assert;
 
 /**
  * One published English sheet out of 20 with a single mark of 10.
@@ -190,4 +191,23 @@ test('correction actions refuse records and actors from another school', functio
     expect($correction->refresh()->status)->toBe('pending')
         ->and((float) $world['mark']->fresh()->score)->toBe(10.0)
         ->and(MarkCorrection::count())->toBe(1);
+});
+
+test('whoever asked for a correction cannot decide it', function () {
+    $world = correctionWorld();
+    $correction = askCorrection([...$world, 'teacher' => $world['principal']]);
+    $url = 'http://correction-actions.ekol.test/assessments/corrections';
+
+    $this->actingAs($world['principal'])
+        ->get($url)
+        ->assertInertia(fn (Assert $page) => $page->where('canDecide', true)->where('current.mine', true));
+    $this->post("{$url}/{$correction->id}/decision", ['decision' => 'approve'])->assertSessionHasErrors('decision');
+
+    expect($correction->fresh()->status)->toBe('pending')
+        ->and((float) $world['mark']->fresh()->score)->toBe(10.0);
+
+    $other = User::factory()->create(['school_id' => $world['school']->id, 'role' => UserRole::Principal]);
+    $this->actingAs($other)->post("{$url}/{$correction->id}/decision", ['decision' => 'approve'])->assertSessionHasNoErrors();
+
+    expect((float) $world['mark']->fresh()->score)->toBe(16.0);
 });
