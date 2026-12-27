@@ -43,7 +43,7 @@ class UpdateClassRequest extends SchoolRequest
             'form_master_id' => ['nullable', Rule::exists('users', 'id')->where('school_id', $school->id)],
             'home_room_id' => [
                 'nullable',
-                Rule::exists('rooms', 'id')->where('school_id', $school->id),
+                Rule::exists('rooms', 'id')->where('school_id', $school->id)->whereNull('deleted_at'),
                 Rule::unique('school_classes', 'home_room_id')
                     ->where('academic_year_id', $class->academic_year_id)
                     ->ignore($class->id),
