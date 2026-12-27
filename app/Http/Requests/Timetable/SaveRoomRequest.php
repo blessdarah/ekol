@@ -34,8 +34,6 @@ class SaveRoomRequest extends SchoolRequest
             'unavailable.*.weekday' => ['required', 'integer', 'min:0', 'max:6'],
             'unavailable.*.period_id' => ['required', Rule::exists('periods', 'id')->where('school_id', $school->id)],
             'unavailable.*.reason' => ['nullable', 'string', 'max:100'],
-            'subject_ids' => ['sometimes', 'array'],
-            'subject_ids.*' => [Rule::exists('subjects', 'id')->where('school_id', $school->id)],
         ];
     }
 

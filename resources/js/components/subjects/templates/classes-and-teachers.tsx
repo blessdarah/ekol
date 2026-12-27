@@ -1,5 +1,5 @@
 import { t } from '../../../lib/i18n';
-import { capsLabelClass } from '../../structure/ui';
+import { Select, capsLabelClass } from '../../structure/ui';
 import { ClassTable, LevelPicker } from '../class-table';
 import { type TemplateWizard, isReady } from './model';
 
@@ -113,19 +113,18 @@ export function ClassesAndTeachers({ wizard }: { wizard: TemplateWizard }) {
                     <span className="text-[13px] leading-4 text-text-muted">
                         {t('Same teacher for every class?')}
                     </span>
-                    <select
-                        aria-label={t('Teacher for every class')}
+                    <Select
+                        label={t('Teacher for every class')}
                         value={sameTeacher}
-                        onChange={(e) => setSameTeacher(e.target.value)}
-                        className="h-[30px] w-[200px] rounded-md border border-solid border-border bg-white px-[10px] text-[14px] text-text outline-none focus:border-primary"
-                    >
-                        <option value="">{t('Choose a teacher')}</option>
-                        {staff.map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                    </select>
+                        onChange={(v) => setSameTeacher(v)}
+                        placeholder={t('Choose a teacher')}
+                        options={staff.map((member) => ({
+                            value: member.id,
+                            label: member.name,
+                        }))}
+                        size="compact"
+                        className="w-[200px]"
+                    />
                     <button
                         type="button"
                         disabled={!sameTeacher}

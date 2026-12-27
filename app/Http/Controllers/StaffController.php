@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Enums\UserRole;
 use App\Http\Requests\Staff\SaveStaffRequest;
 use App\Http\Requests\Staff\UpdateStaffHoursRequest;
+use App\Http\StaffPayPresentation;
 use App\Http\StaffPresentation;
 use App\Models\AuditEvent;
 use App\Models\Period;
 use App\Models\School;
+use App\Models\StaffPay;
 use App\Models\Term;
 use App\Models\TimetableSlot;
 use App\Models\User;
@@ -90,6 +92,13 @@ class StaffController extends Controller
                     ? TimetableSlot::where('staff_id', $member->id)->where('term_id', $term->id)->count()
                     : 0,
             ],
+            // Salaries are for those who pay staff only, whoever else may
+            // come to see this record.
+            'pay' => $member->isPtaTeacher() && $request->user()?->can('pay-staff') ? [
+                'currency' => $school->currency,
+                'terms' => StaffPayPresentation::terms(StaffPay::of($member)),
+                'forms' => StaffPayPresentation::forms(),
+            ] : null,
             'schoolDays' => $school->school_days,
             'periods' => Period::where('school_id', $school->id)
                 ->where('is_break', false)

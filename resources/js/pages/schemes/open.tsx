@@ -9,6 +9,7 @@ import {
     type Steps,
 } from '../../components/schemes/ui';
 import { capsLabelClass } from '../../components/structure/ui';
+import { DateInput } from '../../components/date-input';
 import { withAppShell } from '../../layouts/app-layout';
 import { t } from '../../lib/i18n';
 
@@ -69,6 +70,7 @@ function OpenSchemes({
     const [startsFrom, setStartsFrom] = useState(
         opening?.starts_from ?? 'syllabus',
     );
+    const [dueOn, setDueOn] = useState(opening?.due_on ?? suggestedDueOn);
     const [freeChanges, setFreeChanges] = useState(
         opening?.free_changes ?? false,
     );
@@ -110,22 +112,19 @@ function OpenSchemes({
                                         })}
                                     </span>
                                 </div>
-                                <label className="flex flex-col gap-[6px] text-[13px] font-medium text-text">
+                                <div className="flex flex-col gap-[6px] text-[13px] font-medium text-text">
                                     {t('Teachers submit by')}
-                                    <input
-                                        type="date"
+                                    <DateInput
                                         name="due_on"
-                                        defaultValue={
-                                            opening?.due_on ?? suggestedDueOn
-                                        }
-                                        className="h-10 rounded-md border border-solid border-border bg-white px-3 font-mono text-[14px] font-normal outline-none focus:border-primary"
+                                        value={dueOn}
+                                        onChange={setDueOn}
                                     />
                                     {errors.due_on && (
                                         <span className="font-normal text-danger">
                                             {errors.due_on}
                                         </span>
                                     )}
-                                </label>
+                                </div>
                             </div>
                             <div className="flex flex-col gap-2">
                                 <span className="text-[13px] font-medium text-text">

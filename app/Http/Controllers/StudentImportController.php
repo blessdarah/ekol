@@ -6,6 +6,8 @@ use App\Actions\Students\ImportStudents;
 use App\Http\Requests\Students\UploadStudentImportRequest;
 use App\Http\SchoolContext;
 use App\Http\StudentImportDocument;
+use App\Http\StudentImportTemplate;
+use App\Models\SchoolClass;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +17,7 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class StudentImportController extends Controller
@@ -91,14 +94,16 @@ class StudentImportController extends Controller
         $this->forget($request);
 
         $upload = $request->file('file');
-        $path = $upload->storeAs("imports/{$school->id}", Str::uuid7().'.csv', 'local');
+        $extension = Str::lower($upload->getClientOriginalExtension());
+        $extension = in_array($extension, StudentImportDocument::SPREADSHEET_EXTENSIONS, true) ? $extension : 'csv';
+        $path = $upload->storeAs("imports/{$school->id}", Str::uuid7().'.'.$extension, 'local');
         [$headers, $rows] = $this->document->read((string) $path);
 
         if ($headers === [] || $rows === []) {
             Storage::disk('local')->delete((string) $path);
 
             throw ValidationException::withMessages([
-                'file' => __('That file has no rows under its header line.'),
+                'file' => __('That file could not be read, or has no rows under its header line.'),
             ]);
         }
 
@@ -238,21 +243,19 @@ class StudentImportController extends Controller
         }, 'problem-rows.csv', ['Content-Type' => 'text/csv']);
     }
 
-    public function template(Request $request): StreamedResponse
+    public function template(Request $request, StudentImportTemplate $studentImportTemplate): StreamedResponse
     {
-        $this->schoolContext->school();
+        $school = $this->schoolContext->school();
+        $year = $this->schoolContext->year();
+        $classNames = $year
+            ? SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)->orderBy('name')->get(['name'])->map(fn (SchoolClass $class) => $class->name)->all()
+            : [];
+        $spreadsheet = $studentImportTemplate->build($classNames);
 
-        return response()->streamDownload(function () {
-            $out = fopen('php://output', 'w');
-
-            if ($out === false) {
-                return;
-            }
-
-            fputcsv($out, ['Full name', 'Date of birth', 'Gender', 'Class', 'Guardian name', 'Guardian phone', 'Place of birth'], escape: '\\');
-            fputcsv($out, ['Tabi Nkwain Grace', '2010-03-14', 'Girl', 'Form 1 A', 'Tabi Nkwain', '+237 670 14 52 08', 'Bamenda'], escape: '\\');
-            fclose($out);
-        }, 'students-template.csv', ['Content-Type' => 'text/csv']);
+        return response()->streamDownload(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+            $spreadsheet->disconnectWorksheets();
+        }, 'students-template.xlsx', ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
     public function destroy(Request $request): RedirectResponse

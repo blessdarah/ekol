@@ -1,8 +1,8 @@
 import {
     ErrorText,
     capsLabelClass,
-    fieldInputClass,
     fieldLabelClass,
+    Select,
 } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
 import { type StudentRegistrationModel, smallInputClass, Tick } from './model';
@@ -140,21 +140,20 @@ export function StudentGuardians({
                     </button>
                 )}
             </div>
-            <label
+            <div
                 className={`flex flex-col gap-2 sm:w-[252px] ${fieldLabelClass}`}
             >
                 {t('Lives with')}
-                <select
+                <Select
                     value={data.lives_with}
-                    onChange={(e) => setData('lives_with', e.target.value)}
-                    className={fieldInputClass}
-                >
-                    <option value="">{t('Not recorded')}</option>
-                    {props.livesWithOptions.map((option) => (
-                        <option key={option}>{option}</option>
-                    ))}
-                </select>
-            </label>
+                    onChange={(v) => setData('lives_with', v)}
+                    placeholder={t('Not recorded')}
+                    options={props.livesWithOptions.map((option) => ({
+                        value: option,
+                        label: option,
+                    }))}
+                />
+            </div>
         </section>
     );
 }

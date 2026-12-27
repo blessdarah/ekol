@@ -1,6 +1,8 @@
 import { router } from '@inertiajs/react';
 import { type ReactNode, useEffect, useRef, useState } from 'react';
 import { numberLocale, t } from '../../lib/i18n';
+import { DateInput } from '../date-input';
+import { Select } from '../structure/ui';
 
 /** A filter value: one choice, several, or nothing. */
 export type FilterValue = string | string[];
@@ -372,26 +374,17 @@ function FilterPanel({
                             )}
                         </p>
                         {field.kind === 'select' && (
-                            <select
-                                aria-label={field.label}
+                            <Select
+                                label={field.label}
                                 value={String(values[field.key] ?? '')}
-                                onChange={(event) =>
+                                onChange={(v) =>
                                     onChange({
-                                        [field.key]: event.target.value,
+                                        [field.key]: v,
                                     })
                                 }
-                                className="h-9 rounded-md border border-solid border-border bg-white px-3 text-[14px] text-text outline-none focus:border-primary"
-                            >
-                                <option value="">{field.anyLabel}</option>
-                                {field.options.map((option) => (
-                                    <option
-                                        key={option.value}
-                                        value={option.value}
-                                    >
-                                        {option.label}
-                                    </option>
-                                ))}
-                            </select>
+                                placeholder={field.anyLabel}
+                                options={field.options}
+                            />
                         )}
                         {field.kind === 'chips' && (
                             <div className="flex flex-wrap gap-[6px]">
@@ -459,34 +452,32 @@ function FilterPanel({
                         )}
                         {field.kind === 'dates' && (
                             <div className="flex items-center gap-2">
-                                <input
-                                    type="date"
+                                <DateInput
                                     aria-label={t(':label from', {
                                         label: field.label,
                                     })}
                                     value={String(values[field.from] ?? '')}
-                                    onChange={(event) =>
+                                    onChange={(iso) =>
                                         onChange({
-                                            [field.from]: event.target.value,
+                                            [field.from]: iso,
                                         })
                                     }
-                                    className="h-9 min-w-0 flex-1 rounded-md border border-solid border-border px-3 text-[13px] text-text outline-none focus:border-primary"
+                                    className="h-9 min-w-0 flex-1"
                                 />
                                 <span className="text-[13px] text-text-muted">
                                     –
                                 </span>
-                                <input
-                                    type="date"
+                                <DateInput
                                     aria-label={t(':label to', {
                                         label: field.label,
                                     })}
                                     value={String(values[field.to] ?? '')}
-                                    onChange={(event) =>
+                                    onChange={(iso) =>
                                         onChange({
-                                            [field.to]: event.target.value,
+                                            [field.to]: iso,
                                         })
                                     }
-                                    className="h-9 min-w-0 flex-1 rounded-md border border-solid border-border px-3 text-[13px] text-text outline-none focus:border-primary"
+                                    className="h-9 min-w-0 flex-1"
                                 />
                             </div>
                         )}
@@ -895,22 +886,20 @@ export function TableFooter({
                       })}
             </p>
             <div className="flex flex-wrap items-center gap-4">
-                <label className="flex items-center gap-2 text-[13px] text-text-muted">
+                <div className="flex items-center gap-2 text-[13px] text-text-muted">
                     {t('Rows per page')}
-                    <select
-                        value={paged.perPage}
-                        onChange={(event) =>
-                            onPerPage(Number(event.target.value))
-                        }
-                        className="h-[30px] rounded-md border border-solid border-border bg-white px-2 font-mono text-[12px] text-text outline-none focus:border-primary"
-                    >
-                        {[25, 50, 100].map((size) => (
-                            <option key={size} value={size}>
-                                {size}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                    <Select
+                        label={t('Rows per page')}
+                        value={String(paged.perPage)}
+                        onChange={(v) => onPerPage(Number(v))}
+                        options={[25, 50, 100].map((size) => ({
+                            value: String(size),
+                            label: String(size),
+                        }))}
+                        size="compact"
+                        searchable={false}
+                    />
+                </div>
                 <nav
                     aria-label={t('Pages')}
                     className="flex items-center gap-1"

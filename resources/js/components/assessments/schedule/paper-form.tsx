@@ -4,7 +4,8 @@ import {
     save,
 } from '@/actions/App/Http/Controllers/ExamScheduleController';
 import { t } from '../../../lib/i18n';
-import { ErrorText, fieldLabelClass } from '../../structure/ui';
+import { DateInput } from '../../date-input';
+import { ErrorText, fieldLabelClass, Select } from '../../structure/ui';
 import { type PlanSummary, primaryClass } from '../ui';
 import { type Row, type ScheduleProps, inputClass } from './model';
 
@@ -59,19 +60,17 @@ export function PaperForm({
                 {row.subject}
             </p>
             <div className="flex gap-2">
-                <label
+                <div
                     className={`flex min-w-0 flex-[1.5] flex-col gap-[6px] ${fieldLabelClass}`}
                 >
                     {t('Day')}
-                    <input
-                        type="date"
+                    <DateInput
                         value={data.held_on}
                         min={plan.held_from ?? undefined}
                         max={plan.held_until ?? undefined}
-                        onChange={(e) => setData('held_on', e.target.value)}
-                        className={`${inputClass} font-mono`}
+                        onChange={(iso) => setData('held_on', iso)}
                     />
-                </label>
+                </div>
                 <label
                     className={`flex min-w-0 flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                 >
@@ -99,26 +98,23 @@ export function PaperForm({
                         className={`${inputClass} font-mono`}
                     />
                 </label>
-                <label
+                <div
                     className={`flex min-w-0 flex-1 flex-col gap-[6px] ${fieldLabelClass}`}
                 >
                     {t('Room')}
-                    <select
+                    <Select
                         value={data.room_id}
-                        onChange={(e) => setData('room_id', e.target.value)}
-                        className={inputClass}
-                    >
-                        <option value="">{t('Not set')}</option>
-                        {rooms.map((room) => (
-                            <option key={room.id} value={room.id}>
-                                {t(':code · :capacity seats', {
-                                    code: room.code,
-                                    capacity: room.capacity,
-                                })}
-                            </option>
-                        ))}
-                    </select>
-                </label>
+                        onChange={(v) => setData('room_id', v)}
+                        placeholder={t('Not set')}
+                        options={rooms.map((room) => ({
+                            value: room.id,
+                            label: t(':code · :capacity seats', {
+                                code: room.code,
+                                capacity: room.capacity,
+                            }),
+                        }))}
+                    />
+                </div>
             </div>
             <div className="flex flex-col gap-[6px]">
                 <span className={fieldLabelClass}>{t('Invigilators')}</span>
@@ -148,25 +144,22 @@ export function PaperForm({
                     )}
                 </div>
                 {left.length > 0 && (
-                    <select
-                        aria-label={t('Add an invigilator')}
+                    <Select
+                        label={t('Add an invigilator')}
                         value=""
-                        onChange={(e) =>
-                            e.target.value &&
+                        onChange={(v) =>
+                            v &&
                             setData('invigilator_ids', [
                                 ...data.invigilator_ids,
-                                e.target.value,
+                                v,
                             ])
                         }
-                        className={inputClass}
-                    >
-                        <option value="">{t('Add an invigilator…')}</option>
-                        {left.map((member) => (
-                            <option key={member.id} value={member.id}>
-                                {member.name}
-                            </option>
-                        ))}
-                    </select>
+                        placeholder={t('Add an invigilator…')}
+                        options={left.map((member) => ({
+                            value: member.id,
+                            label: member.name,
+                        }))}
+                    />
                 )}
             </div>
             <ErrorText message={Object.values(errors).find(Boolean)} />

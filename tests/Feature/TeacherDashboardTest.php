@@ -165,7 +165,7 @@ test('administrators keep the school dashboard and teacher placeholders render',
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page->component('dashboard')->where('shellUser.portal', 'admin'));
 
-    foreach (['/teaching-log', '/lesson-notes', '/question-bank'] as $uri) {
+    foreach (['/lesson-notes', '/question-bank'] as $uri) {
         $this->actingAs($world['teacher'])
             ->get("http://teacha.ekol.test{$uri}")
             ->assertOk()

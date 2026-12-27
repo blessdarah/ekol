@@ -75,6 +75,13 @@ export function longDate(iso: string | null, withYear = true): string {
     return `${day} ${t(MONTHS[Number(month) - 1])}${withYear ? ` ${year}` : ''}`;
 }
 
+/** "December 2026", from "2026-12". */
+export function monthYear(month: string): string {
+    const [year, number] = month.split('-');
+
+    return `${t(MONTHS[Number(number) - 1])} ${year}`;
+}
+
 export interface Pronouns {
     subject: string;
     possessive: string;

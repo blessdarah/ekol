@@ -8,6 +8,7 @@ import {
     pronounsFor,
 } from '../ui';
 import { t } from '../../../lib/i18n';
+import { type PayForms, type SalaryTerms } from '../pay/model';
 
 export interface UnavailableTime {
     weekday: number;
@@ -47,6 +48,8 @@ export interface RecordProps {
     schoolDays: number;
     periods: string[];
     lastEdit: { by: string | null; on: string } | null;
+    /** Set for a school-paid teacher, when the reader may see salaries. */
+    pay: { currency: string; terms: SalaryTerms; forms: PayForms } | null;
 }
 
 export const EMPLOYMENT_NOTES: Record<string, string> = {

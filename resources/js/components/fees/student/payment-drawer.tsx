@@ -5,6 +5,7 @@ import { pay } from '@/actions/App/Http/Controllers/FeePaymentController';
 import { figure } from '../ui';
 import { ErrorText, capsLabelClass } from '../../structure/ui';
 import { t } from '../../../lib/i18n';
+import { DateInput } from '../../date-input';
 import { type StudentFeesProps } from './model';
 
 /** Recording money received against the invoice. */
@@ -256,18 +257,14 @@ export function PaymentDrawer({
                                 className="h-9 w-full rounded-md border border-solid border-border px-3 font-mono text-[13px] leading-4 font-normal text-text outline-none focus:border-primary"
                             />
                         </label>
-                        <label className="flex min-w-0 flex-1 flex-col gap-[6px] text-[13px] leading-4 font-medium text-text">
+                        <div className="flex min-w-0 flex-1 flex-col gap-[6px] text-[13px] leading-4 font-medium text-text">
                             {t('Date')}
-                            <input
-                                type="date"
+                            <DateInput
                                 value={data.date}
                                 max={today}
-                                onChange={(e) =>
-                                    setData('date', e.target.value)
-                                }
-                                className="h-9 w-full rounded-md border border-solid border-border px-2 text-[13px] leading-[18px] font-normal text-text outline-none focus:border-primary"
+                                onChange={(iso) => setData('date', iso)}
                             />
-                        </label>
+                        </div>
                     </div>
                     <ErrorText
                         message={

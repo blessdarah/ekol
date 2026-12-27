@@ -414,8 +414,8 @@ test('rooms can be added, changed and retired', function () {
 
     expect($lab->refresh()->capacity)->toBe(30)
         ->and($lab->unavailable[0]['reason'])->toBe('cleaning')
-        ->and($world['subjects']['English']->refresh()->room_kind)->toBe(RoomKind::Laboratory)
-        ->and($world['subjects']['Physics']->refresh()->room_kind)->toBeNull();
+        ->and($world['subjects']['English']->refresh()->room_kind)->toBeNull()
+        ->and($world['subjects']['Physics']->refresh()->room_kind)->toBe(RoomKind::Laboratory);
 
     $this->actingAs($world['admin'])
         ->get('http://timea.ekol.test/timetable/rooms')

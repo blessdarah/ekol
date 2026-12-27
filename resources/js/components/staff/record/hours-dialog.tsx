@@ -1,6 +1,7 @@
 import { useForm } from '@inertiajs/react';
 import { useEffect, useState, type FormEvent } from 'react';
 import { updateHours } from '@/actions/App/Http/Controllers/StaffController';
+import { Select } from '../../structure/ui';
 import { FieldError, WEEKDAYS, WEEKDAY_NAMES, pronounsFor } from '../ui';
 import { t } from '../../../lib/i18n';
 import { describeTime, type MemberProp, type UnavailableTime } from './model';
@@ -214,52 +215,51 @@ export function HoursDialog({
                     ))}
                     {adding ? (
                         <div className="flex flex-wrap items-center gap-2 rounded-md border border-solid border-border p-3">
-                            <select
-                                aria-label={t('Day')}
-                                value={draft.weekday}
-                                onChange={(e) =>
+                            <Select
+                                label={t('Day')}
+                                value={String(draft.weekday)}
+                                onChange={(v) =>
                                     setDraft({
                                         ...draft,
-                                        weekday: Number(e.target.value),
+                                        weekday: Number(v),
                                     })
                                 }
-                                className={smallSelectClass}
-                            >
-                                {WEEKDAY_NAMES.map((day, i) =>
-                                    (schoolDays & (1 << i)) !== 0 ? (
-                                        <option key={day} value={i}>
-                                            {day}
-                                        </option>
-                                    ) : null,
-                                )}
-                            </select>
-                            <select
-                                aria-label={t('From period')}
+                                options={WEEKDAY_NAMES.filter(
+                                    (_, i) => (schoolDays & (1 << i)) !== 0,
+                                ).map((day) => ({
+                                    value: String(WEEKDAY_NAMES.indexOf(day)),
+                                    label: day,
+                                }))}
+                                size="compact"
+                                searchable={false}
+                            />
+                            <Select
+                                label={t('From period')}
                                 value={draft.from}
-                                onChange={(e) =>
-                                    setDraft({ ...draft, from: e.target.value })
+                                onChange={(v) =>
+                                    setDraft({ ...draft, from: v })
                                 }
-                                className={smallSelectClass}
-                            >
-                                {periods.map((period) => (
-                                    <option key={period}>{period}</option>
-                                ))}
-                            </select>
+                                options={periods.map((period) => ({
+                                    value: period,
+                                    label: period,
+                                }))}
+                                size="compact"
+                                searchable={false}
+                            />
                             <span className="text-[13px] text-text-muted">
                                 {t('to')}
                             </span>
-                            <select
-                                aria-label={t('To period')}
+                            <Select
+                                label={t('To period')}
                                 value={draft.to}
-                                onChange={(e) =>
-                                    setDraft({ ...draft, to: e.target.value })
-                                }
-                                className={smallSelectClass}
-                            >
-                                {periods.map((period) => (
-                                    <option key={period}>{period}</option>
-                                ))}
-                            </select>
+                                onChange={(v) => setDraft({ ...draft, to: v })}
+                                options={periods.map((period) => ({
+                                    value: period,
+                                    label: period,
+                                }))}
+                                size="compact"
+                                searchable={false}
+                            />
                             <input
                                 type="text"
                                 aria-label={t('Reason')}

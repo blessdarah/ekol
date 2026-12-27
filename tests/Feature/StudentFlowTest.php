@@ -21,6 +21,13 @@ use App\Models\User;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
  * A school with a current year and term, a series level and two classes.
@@ -449,6 +456,83 @@ test('a spreadsheet is matched, checked and only its clean rows are imported', f
     expect(Student::count())->toBe(3)
         ->and(Student::where('full_name', 'Kum Sandrine Lum')->value('gender')->value)->toBe('female')
         ->and(Enrolment::where('school_class_id', $form4a->id)->count())->toBe(3);
+});
+
+test('an excel workbook is read with its date and number cells as text', function () {
+    Storage::fake('local');
+    $world = studentWorld();
+    [$form4a] = $world['classes'];
+
+    $spreadsheet = new Spreadsheet;
+    $sheet = $spreadsheet->getActiveSheet();
+    $sheet->fromArray(['Full name', 'Date of birth', 'Gender', 'Class', 'Guardian name', 'Guardian phone']);
+    $sheet->fromArray(['Fomum Brice Tamfu', null, 'Boy', 'Form 4 A', 'Mr Fomum', 677056231], null, 'A2');
+    $sheet->setCellValue('B2', ExcelDate::PHPToExcel(new DateTime('2011-01-20')));
+    $sheet->getStyle('B2')->getNumberFormat()->setFormatCode(NumberFormat::FORMAT_DATE_DDMMYYYY);
+    $path = tempnam(sys_get_temp_dir(), 'intake').'.xlsx';
+    (new Xlsx($spreadsheet))->save($path);
+
+    $this->actingAs($world['admin'])
+        ->post('http://studenta.ekol.test/students/import', [
+            'file' => new UploadedFile($path, 'intake.xlsx', null, null, true),
+        ])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('students.import'));
+
+    $this->actingAs($world['admin'])
+        ->get('http://studenta.ekol.test/students/import')
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('step', 'match')
+            ->where('file.rows', 1)
+            ->where('file.headers', ['Full name', 'Date of birth', 'Gender', 'Class', 'Guardian name', 'Guardian phone'])
+            ->where('sample.0', ['Fomum Brice Tamfu', '2011-01-20', 'Boy', 'Form 4 A', 'Mr Fomum', '677056231']));
+
+    $this->actingAs($world['admin'])
+        ->post('http://studenta.ekol.test/students/import/mapping', [
+            'mapping' => [
+                'full_name' => 0, 'date_of_birth' => 1, 'gender' => 2, 'class' => 3,
+                'guardian_name' => 4, 'guardian_phone' => 5, 'place_of_birth' => null,
+            ],
+        ]);
+
+    $this->actingAs($world['admin'])
+        ->post('http://studenta.ekol.test/students/import/run')
+        ->assertRedirect(route('students'));
+
+    expect(Enrolment::where('school_class_id', $form4a->id)->count())->toBe(1)
+        ->and(Student::where('full_name', 'Fomum Brice Tamfu')->value('date_of_birth')->toDateString())->toBe('2011-01-20');
+});
+
+test('a student import rejects files that are not a spreadsheet or csv', function () {
+    Storage::fake('local');
+    $world = studentWorld();
+
+    $this->actingAs($world['admin'])
+        ->post('http://studenta.ekol.test/students/import', [
+            'file' => UploadedFile::fake()->create('intake.pdf', 10, 'application/pdf'),
+        ])
+        ->assertSessionHasErrors('file');
+});
+
+test('the student import template offers the current classes as a dropdown', function () {
+    $world = studentWorld();
+
+    $response = $this->actingAs($world['admin'])
+        ->get('http://studenta.ekol.test/students/import/template')
+        ->assertOk()
+        ->assertDownload('students-template.xlsx');
+
+    $path = tempnam(sys_get_temp_dir(), 'template').'.xlsx';
+    file_put_contents($path, $response->streamedContent());
+    $workbook = IOFactory::load($path);
+    $classes = $workbook->getSheetByName('Classes');
+    $validation = $workbook->getSheetByName('Students')->getCell('D5')->getDataValidation();
+
+    expect($classes->getSheetState())->toBe(Worksheet::SHEETSTATE_HIDDEN)
+        ->and($classes->rangeToArray('A1:A2'))->toBe([['Form 4 A'], ['Form 4 B']])
+        ->and($validation->getType())->toBe(DataValidation::TYPE_LIST)
+        ->and($validation->getFormula1())->toBe('Classes!$A$1:$A$2')
+        ->and($workbook->getSheetByName('Students')->getCell('D2')->getValue())->toBe('Form 4 A');
 });
 
 test('a student record offers the students before and after it on the roster', function () {

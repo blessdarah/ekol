@@ -9,9 +9,11 @@ use App\Models\Concerns\BelongsToSchool;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -149,6 +151,52 @@ class User extends Authenticatable
         return $this->belongsToMany(Subject::class, 'class_subjects', 'staff_id', 'subject_id')
             ->distinct()
             ->orderBy('name');
+    }
+
+    /**
+     * Teachers the school pays itself, known as PTA teachers. Teachers
+     * the government pays are never among them.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopePtaTeachers(Builder $query): void
+    {
+        $query->where('employment_type', EmploymentType::SchoolPaid)->whereIn('role', UserRole::teaching());
+    }
+
+    public function isPtaTeacher(): bool
+    {
+        return $this->employment_type === EmploymentType::SchoolPaid && $this->role->teaches();
+    }
+
+    /**
+     * What the school has agreed to pay, from each month on.
+     *
+     * @return HasMany<StaffSalary, $this>
+     */
+    public function salaries(): HasMany
+    {
+        return $this->hasMany(StaffSalary::class, 'staff_id');
+    }
+
+    /**
+     * Periods counted for the months paid by the period.
+     *
+     * @return HasMany<StaffPayMonth, $this>
+     */
+    public function payMonths(): HasMany
+    {
+        return $this->hasMany(StaffPayMonth::class, 'staff_id');
+    }
+
+    /**
+     * Salary payments made to this person, the cancelled ones included.
+     *
+     * @return HasMany<StaffPayment, $this>
+     */
+    public function salaryPayments(): HasMany
+    {
+        return $this->hasMany(StaffPayment::class, 'staff_id');
     }
 
     /**

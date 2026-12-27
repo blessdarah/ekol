@@ -10,6 +10,9 @@ use App\Models\Student;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use PhpOffice\PhpSpreadsheet\Cell\Cell;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Shared\Date;
 
 class StudentImportDocument
 {
@@ -31,6 +34,11 @@ class StudentImportDocument
     public const array OPTIONAL = ['place_of_birth'];
 
     /**
+     * File extensions read as a spreadsheet workbook rather than as CSV.
+     */
+    public const array SPREADSHEET_EXTENSIONS = ['xlsx', 'xls', 'ods'];
+
+    /**
      * Header words that suggest a field, tried in order.
      */
     protected const array HINTS = [
@@ -44,16 +52,45 @@ class StudentImportDocument
     ];
 
     /**
-     * Header line and data rows of a stored CSV; comma or semicolon.
+     * Header line and data rows of a stored CSV (comma or semicolon)
+     * or of the first sheet of an Excel or OpenDocument workbook.
      *
      * @return array{0: list<string>, 1: list<list<string>>}
      */
     public function read(string $path): array
     {
+        $lines = in_array(Str::lower(pathinfo($path, PATHINFO_EXTENSION)), static::SPREADSHEET_EXTENSIONS, true)
+            ? $this->workbookLines($path)
+            : $this->csvLines($path);
+
+        if ($lines === []) {
+            return [[], []];
+        }
+
+        $headers = array_shift($lines);
+        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]) ?? $headers[0];
+
+        while ($headers !== [] && end($headers) === '') {
+            array_pop($headers);
+        }
+
+        $width = count($headers);
+
+        return [
+            $headers,
+            array_map(fn (array $cells) => array_slice(array_pad($cells, $width, ''), 0, $width), $lines),
+        ];
+    }
+
+    /**
+     * @return list<list<string>>
+     */
+    protected function csvLines(string $path): array
+    {
         $handle = Storage::disk('local')->readStream($path);
 
         if (! is_resource($handle)) {
-            return [[], []];
+            return [];
         }
 
         $first = (string) fgets($handle);
@@ -72,18 +109,58 @@ class StudentImportDocument
 
         fclose($handle);
 
-        if ($lines === []) {
-            return [[], []];
+        return $lines;
+    }
+
+    /**
+     * Rows of a workbook's first sheet, with date cells written as Y-m-d.
+     *
+     * @return list<list<string>>
+     */
+    protected function workbookLines(string $path): array
+    {
+        try {
+            $sheet = IOFactory::load(Storage::disk('local')->path($path))->getSheet(0);
+        } catch (\Throwable) {
+            return [];
         }
 
-        $headers = array_shift($lines);
-        $headers[0] = preg_replace('/^\xEF\xBB\xBF/', '', $headers[0]) ?? $headers[0];
-        $width = count($headers);
+        $lines = [];
 
-        return [
-            $headers,
-            array_map(fn (array $cells) => array_slice(array_pad($cells, $width, ''), 0, $width), $lines),
-        ];
+        foreach ($sheet->getRowIterator() as $row) {
+            $cellIterator = $row->getCellIterator();
+            $cellIterator->setIterateOnlyExistingCells(false);
+            $cells = [];
+
+            foreach ($cellIterator as $cell) {
+                $cells[] = $this->cellText($cell);
+            }
+
+            if (implode('', $cells) !== '') {
+                $lines[] = $cells;
+            }
+        }
+
+        return $lines;
+    }
+
+    protected function cellText(Cell $cell): string
+    {
+        try {
+            $value = $cell->getCalculatedValue();
+        } catch (\Throwable) {
+            $value = $cell->getValue();
+        }
+
+        if (is_numeric($value) && Date::isDateTime($cell)) {
+            return Date::excelToDateTimeObject((float) $value)->format('Y-m-d');
+        }
+
+        if (is_float($value) && floor($value) === $value && abs($value) < PHP_INT_MAX) {
+            return (string) (int) $value;
+        }
+
+        return trim(is_scalar($value) || $value instanceof \Stringable ? (string) $value : '');
     }
 
     /**
