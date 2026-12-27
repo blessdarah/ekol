@@ -1642,6 +1642,8 @@
     "Review the timetable →": "Réviser l’emploi du temps →",
     "Role": "Rôle",
     "Role in the portal": "Rôle sur le portail",
+    "You cannot change your own role. Ask another administrator.": "Vous ne pouvez pas modifier votre propre rôle. Demandez à un autre administrateur.",
+    "The school needs at least one principal or administrator. Give the role to someone else first.": "L’établissement doit garder au moins un chef d’établissement ou un administrateur. Confiez d’abord ce rôle à quelqu’un d’autre.",
     "Roll · :class": "Appel · :class",
     "Room": "Salle",
     "Room :home_room": "Salle :home_room",
