@@ -35,6 +35,6 @@ class StaffInvitationMail extends Mailable implements ShouldQueue
 
     public function content(): Content
     {
-        return new Content(text: 'mail.staff-invitation');
+        return new Content(markdown: 'mail.staff-invitation');
     }
 }

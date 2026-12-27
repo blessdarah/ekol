@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\UserRole;
+use App\Mail\DemoSchoolReadyMail;
 use App\Models\DemoRequest;
 use App\Models\DemoSchoolBuilder;
 use App\Models\Money;
@@ -185,8 +186,11 @@ class PlatformController extends Controller
         abort_unless($demo->email && $demo->demo_school_id && $demo->status === 'trying', 409);
         $school = School::findOrFail($demo->demo_school_id);
         abort_unless($school->demo_expires_at?->isFuture(), 410);
-        $link = $demo->accessLink($school);
-        Mail::raw(__('Your Campus demo school is ready.').' '.$link, fn ($message) => $message->to($demo->email)->subject(__('Your Campus demo school')));
+        Mail::to($demo->email)->locale($demo->locale)->send(new DemoSchoolReadyMail(
+            $demo,
+            $demo->accessLink($school),
+            $school->demo_expires_at,
+        ));
         $this->notify('Demo link emailed.');
 
         return back();
