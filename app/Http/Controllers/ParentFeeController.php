@@ -16,7 +16,7 @@ use Inertia\Response;
 /**
  * A parent reading their child's fees: what is owed and when, what is
  * paid at the school and what on the ministry's portal, and receipts.
- * Nothing is paid through Campus.
+ * Nothing is paid through ekøl.
  */
 class ParentFeeController extends Controller
 {

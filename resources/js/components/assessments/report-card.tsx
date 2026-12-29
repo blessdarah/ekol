@@ -909,7 +909,7 @@ export function ReportCard({
             <footer className="relative mt-auto flex flex-col gap-[1.2mm] border-t border-solid border-print-gold/70 pt-[1.6mm]">
                 <span className="flex items-center justify-between text-[5.5pt] text-text-muted">
                     <span>
-                        {t('Nº :serial · printed from Campus', {
+                        {t('Nº :serial · printed from ekøl', {
                             serial: card.serial,
                         })}
                     </span>

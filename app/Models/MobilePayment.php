@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 
 /**
  * A parent's request to pay school fees by mobile money, from when
- * Campus still took it. None can be opened any more; one still open is
+ * ekøl still took it. None can be opened any more; one still open is
  * followed until the operator answers, so money it took is not lost.
  *
  * @property string $id

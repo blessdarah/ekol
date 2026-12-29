@@ -28,7 +28,7 @@ export default function FindSchool() {
             }}
             topbar={
                 <TopBar
-                    text={t('New to Campus?')}
+                    text={t('New to ekøl?')}
                     linkText={t('Register your school')}
                     href={registerSchool.url()}
                 />

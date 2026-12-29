@@ -117,7 +117,7 @@ export default function Schools({
                 ]
                     .filter(Boolean)
                     .join(' · ')}{' '}
-                · {t('on Campus since')}{' '}
+                · {t('on ekøl since')}{' '}
                 {new Date(selected.created_at).toLocaleDateString()}
             </p>
             <dl>
@@ -146,7 +146,7 @@ export default function Schools({
                 </Form>
                 <p className="text-xs leading-[18px] text-text-muted">
                     {t(
-                        'You go in as Campus super-admin with full access. The visit is recorded in the school audit log and ends after 60 minutes.',
+                        'You go in as ekøl super-admin with full access. The visit is recorded in the school audit log and ends after 60 minutes.',
                     )}
                 </p>
             </div>

@@ -46,22 +46,22 @@ export const COMPARISON = [
     {
         what: 'Report cards',
         today: 'A week of copying marks into Excel',
-        campus: 'Same day, sent to parents on WhatsApp',
+        ekol: 'Same day, sent to parents on WhatsApp',
     },
     {
         what: 'Who still owes fees',
         today: 'Counting receipt books',
-        campus: 'One screen, with reminders',
+        ekol: 'One screen, with reminders',
     },
     {
         what: 'Timetable',
         today: 'Days on a board, clashes found in class',
-        campus: 'Generated, clashes flagged before it is published',
+        ekol: 'Generated, clashes flagged before it is published',
     },
     {
         what: 'New year’s classes',
         today: 'Lists rewritten by hand',
-        campus: 'Promote, place and confirm in one flow',
+        ekol: 'Promote, place and confirm in one flow',
     },
 ];
 

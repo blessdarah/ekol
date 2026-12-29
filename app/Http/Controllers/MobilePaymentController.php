@@ -10,7 +10,7 @@ use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * What parents paid by mobile money while Campus still took it. Read
+ * What parents paid by mobile money while ekøl still took it. Read
  * only: no new request can be made, and the ones still open when it was
  * dropped are followed up by the payments:check-mobile command.
  */

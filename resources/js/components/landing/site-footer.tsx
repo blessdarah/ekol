@@ -9,7 +9,7 @@ export function SiteFooter() {
         <footer
             className={`flex flex-wrap justify-between gap-4 border-t border-solid border-brand-surface pt-7 pb-10 text-[14px] leading-[18px] text-brand-muted ${gutter}`}
         >
-            <p>{t('© Campus · school management for Cameroon')}</p>
+            <p>{t('© ekøl · school management for Cameroon')}</p>
             <nav aria-label={t('Footer')} className="flex gap-7">
                 <a href="#features" className="hover:text-primary-muted">
                     {t('Features')}

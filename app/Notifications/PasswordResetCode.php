@@ -37,7 +37,7 @@ class PasswordResetCode extends Notification implements ShouldQueue
 
     public function toCamoo(object $notifiable): CamooMessage
     {
-        return CamooMessage::create(__(':code is your code to reset your :school password on Campus. It expires in 15 minutes. Never share it.', [
+        return CamooMessage::create(__(':code is your code to reset your :school password on ekøl. It expires in 15 minutes. Never share it.', [
             'code' => $this->code,
             'school' => $this->schoolName,
         ]))->sender((string) config('services.camoo.sender'));

@@ -61,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
         });
         AuditEvent::creating(function (AuditEvent $event) {
             if (app()->bound('currentPlatformVisit')) {
-                $event->diff = [...($event->diff ?? []), 'by' => 'Campus super-admin'];
+                $event->diff = [...($event->diff ?? []), 'by' => 'ekøl super-admin'];
             }
         });
         Event::listen(NotificationSending::class, function ($event) {
@@ -87,7 +87,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Pulse is for Campus super-admins only, on the admin site, where
+     * Pulse is for ekøl super-admins only, on the admin site, where
      * the platform guard holds who is signed in. Users are shown with
      * their school, and no email leaves for Gravatar. The gate takes an
      * optional user, or Laravel refuses it when only the platform guard
@@ -104,7 +104,7 @@ class AppServiceProvider extends ServiceProvider
         Pulse::user(fn (User $user): array => [
             'name' => $user->full_name,
             'extra' => $user->is_platform_admin
-                ? 'Campus super-admin'
+                ? 'ekøl super-admin'
                 : trim(($user->school->name ?? '').' · '.$user->role->label(), ' ·'),
             'avatar' => static::initialsAvatar($user->initials ?: mb_substr($user->full_name, 0, 2)),
         ]);

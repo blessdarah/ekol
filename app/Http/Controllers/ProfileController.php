@@ -16,7 +16,7 @@ use Inertia\Response;
 /**
  * The signed-in person's own profile: how their name shows, the phone
  * they sign in with, their password and language, and the schools on
- * Campus that know their email. The email itself is set by the school.
+ * ekøl that know their email. The email itself is set by the school.
  */
 class ProfileController extends Controller
 {

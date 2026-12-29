@@ -1,5 +1,5 @@
 @props(['school' => null])
-@php($logo = $school ? $school->emailLogoUrl() : rtrim((string) config('app.url'), '/').'/images/mail/campus-mark.png')
+@php($logo = $school ? $school->emailLogoUrl() : rtrim((string) config('app.url'), '/').'/images/mail/ekol-mark.png')
 <tr>
 <td class="brand">
 <table cellpadding="0" cellspacing="0" role="presentation">
@@ -9,7 +9,7 @@
 @else
 <td class="brand-initials" width="40" height="40" align="center" valign="middle" aria-hidden="true">{!! e($school->initials()) !!}</td>
 @endif
-<td class="brand-name">{!! e($school->name ?? __('Campus')) !!}</td>
+<td class="brand-name">{!! e($school->name ?? __('ekøl')) !!}</td>
 </tr>
 </table>
 </td>

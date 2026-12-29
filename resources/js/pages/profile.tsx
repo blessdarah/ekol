@@ -414,7 +414,7 @@ function Profile({ profile, schools }: ProfileProps) {
                 <Zone
                     title={t('Your schools')}
                     desc={t(
-                        'Schools on Campus that know you by this email. Each school sets your role.',
+                        'Schools on ekøl that know you by this email. Each school sets your role.',
                     )}
                 >
                     <div className="flex flex-col overflow-hidden rounded-lg border border-solid border-border">
