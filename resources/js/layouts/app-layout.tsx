@@ -3,6 +3,7 @@ import { leave } from '@/actions/App/Http/Controllers/PlatformController';
 import { start } from '@/actions/App/Http/Controllers/DemoSchoolController';
 import { useEffect, useState } from 'react';
 import type { ComponentType, ReactNode } from 'react';
+import SchoolMark from '../components/shell/school-mark';
 import Sidebar, {
     type ShellSchool,
     type ShellTerm,
@@ -148,9 +149,10 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                             <path d="M3 5.5h14M3 10h14M3 14.5h14" />
                         </svg>
                     </button>
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-primary font-display text-[11px] font-extrabold text-white">
-                        {school ? school.code.slice(0, 2).toUpperCase() : '··'}
-                    </span>
+                    <SchoolMark
+                        school={school}
+                        className="h-7 w-7 rounded-md text-[11px]"
+                    />
                     <span className="min-w-0 flex-1 truncate text-[14px] leading-[18px] font-semibold text-text">
                         {school?.name ?? ''}
                     </span>
