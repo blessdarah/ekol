@@ -196,11 +196,15 @@ class PasswordResetController extends Controller
     }
 
     /**
-     * @return array{name: string, address: string}
+     * @return array{name: string, address: string, logo_url: string|null}
      */
     protected function identity(School $school): array
     {
-        return ['name' => $school->name, 'address' => $school->slug.'.'.parse_url((string) config('app.url'), PHP_URL_HOST)];
+        return [
+            'name' => $school->name,
+            'address' => $school->slug.'.'.parse_url((string) config('app.url'), PHP_URL_HOST),
+            'logo_url' => $school->logoUrl(),
+        ];
     }
 
     /**

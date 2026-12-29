@@ -150,7 +150,12 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         </svg>
                     </button>
                     <SchoolMark
-                        school={school}
+                        logo={school?.logo_url}
+                        letters={
+                            school
+                                ? school.code.slice(0, 2).toUpperCase()
+                                : '··'
+                        }
                         className="h-7 w-7 rounded-md text-[11px]"
                     />
                     <span className="min-w-0 flex-1 truncate text-[14px] leading-[18px] font-semibold text-text">

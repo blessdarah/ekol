@@ -261,6 +261,26 @@ test('school subdomain renders branded login and binds the session', function ()
     expect($response->getContent())->toContain('Acme Academy');
 });
 
+test('signed-out school pages carry the school logo, or none when there is no upload', function (string $uri, ?string $path, ?string $url) {
+    School::create([
+        'name' => 'Acme Academy', 'code' => 'ACME', 'slug' => 'acme',
+        'cycle' => SchoolCycle::Secondary, 'currency' => 'XAF',
+        'timezone' => 'Africa/Douala', 'logo_path' => $path,
+    ]);
+
+    $this->get("http://acme.ekol.test{$uri}")
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('school.name', 'Acme Academy')
+            ->where('school.logo_url', $url));
+})->with([
+    'sign-in' => '/login',
+    'password reset' => '/forgot-password',
+])->with([
+    'uploaded logo' => ['logos/1/crest.png', '/storage/logos/1/crest.png'],
+    'no logo' => [null, null],
+]);
+
 test('email and phone login route first-visit admins to setup', function () {
     $school = School::create([
         'name' => 'Acme Academy', 'code' => 'ACME', 'slug' => 'acme',

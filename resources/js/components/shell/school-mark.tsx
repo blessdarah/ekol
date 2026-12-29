@@ -1,16 +1,18 @@
-/** The school's uploaded logo, or the first two letters of its code. */
+/** The school's uploaded logo, or the letters that stand in for it. */
 export default function SchoolMark({
-    school,
+    logo,
+    letters,
     className,
 }: {
-    school: { code: string; logo_url: string | null } | null;
+    logo: string | null | undefined;
+    letters: string;
     /** Its size, corners and letter size. */
     className: string;
 }) {
-    if (school?.logo_url) {
+    if (logo) {
         return (
             <img
-                src={school.logo_url}
+                src={logo}
                 alt=""
                 className={`shrink-0 border border-solid border-border bg-white object-contain p-[2px] ${className}`}
             />
@@ -21,7 +23,7 @@ export default function SchoolMark({
         <span
             className={`flex shrink-0 items-center justify-center bg-primary font-display font-extrabold text-white ${className}`}
         >
-            {school ? school.code.slice(0, 2).toUpperCase() : '··'}
+            {letters}
         </span>
     );
 }

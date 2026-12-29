@@ -29,6 +29,7 @@ export default function ResetPassword({
         <AuthLayout
             middle={{
                 variant: 'identity',
+                logo: school.logo_url,
                 initials: initialsOf(school.name),
                 name: school.name,
                 address: school.address,

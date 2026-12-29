@@ -108,7 +108,10 @@ function AccountMenu({
                 }`}
             >
                 <SchoolMark
-                    school={school}
+                    logo={school?.logo_url}
+                    letters={
+                        school ? school.code.slice(0, 2).toUpperCase() : '··'
+                    }
                     className="h-9 w-9 rounded-lg text-[14px]"
                 />
                 <span className="flex min-w-0 flex-1 flex-col">
