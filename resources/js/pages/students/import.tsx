@@ -20,13 +20,24 @@ function ImportStudents(props: ImportProps) {
                 tag={t('Enrolment:year_label', {
                     year_label: props.yearLabel ? ` · ${props.yearLabel}` : '',
                 })}
-                meta={t('bring in a whole intake from a spreadsheet')}
+                meta={
+                    props.className
+                        ? t('into :class', { class: props.className })
+                        : t('one class at a time, from a spreadsheet')
+                }
             />
             <Progress step={stepIndex} />
 
-            {props.step === 'upload' && <UploadStep hasYear={props.hasYear} />}
+            {props.step === 'upload' && (
+                <UploadStep
+                    hasYear={props.hasYear}
+                    classes={props.classes ?? []}
+                    chosenClass={props.chosenClass ?? null}
+                />
+            )}
             {props.step === 'match' && props.file && (
                 <MatchStep
+                    className={props.className ?? ''}
                     fields={props.fields}
                     file={props.file}
                     sample={props.sample ?? []}
@@ -35,6 +46,7 @@ function ImportStudents(props: ImportProps) {
             )}
             {props.step === 'check' && props.file && props.report && (
                 <CheckStep
+                    className={props.className ?? ''}
                     file={props.file}
                     mapping={props.mapping ?? []}
                     report={props.report}

@@ -203,6 +203,8 @@ export function useStudentRoster({
         yearLabel,
         currency,
         counts,
+        /** The one class the list is narrowed to, to import into. */
+        importClass: filters.class.length === 1 ? filters.class[0] : undefined,
         students,
         sort,
         values,

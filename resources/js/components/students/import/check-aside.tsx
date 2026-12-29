@@ -15,16 +15,24 @@ import { type CheckStepModel } from './model';
 
 /** What the import will do, running it, and the columns it reads. */
 export function CheckAside({ check }: { check: CheckStepModel }) {
-    const { mapping, report, nextMatricule, hasYear, importing, setImporting } =
-        check;
+    const {
+        className,
+        mapping,
+        report,
+        nextMatricule,
+        hasYear,
+        importing,
+        setImporting,
+    } = check;
 
     return (
         <aside className="flex shrink-0 flex-col gap-5 border-solid border-border lg:w-[328px] lg:border-l lg:pl-8">
             <div className="flex flex-col gap-[10px] rounded-lg border border-solid border-border bg-surface p-4">
                 <p className={capsLabelClass}>{t('When you import')}</p>
                 <p className="font-display text-[16px] leading-[22px] font-bold text-text">
-                    {t(':ready students are created now.', {
+                    {t(':ready students are added to :class now.', {
                         ready: money(report.ready),
+                        class: className,
                     })}
                 </p>
                 <p className="text-[13px] leading-[19px] text-text-muted">
@@ -75,7 +83,7 @@ export function CheckAside({ check }: { check: CheckStepModel }) {
                                 {pair.column}
                             </dt>
                             <dd className="shrink-0 text-[13px] leading-[18px] text-text">
-                                {pair.field}
+                                {t(pair.field)}
                             </dd>
                         </div>
                     ))}

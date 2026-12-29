@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\EnrolmentStatus;
 use App\Enums\Gender;
 use App\Models\Concerns\BelongsToSchool;
+use App\Models\Concerns\InsertsInBulk;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
@@ -46,7 +47,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Student extends Model
 {
-    use BelongsToSchool, HasUuids, SoftDeletes;
+    use BelongsToSchool, HasUuids, InsertsInBulk, SoftDeletes;
 
     protected $fillable = [
         'school_id',
@@ -109,6 +110,16 @@ class Student extends Model
      */
     public static function nextMatricule(School $school, \DateTimeInterface $admittedOn): string
     {
+        return static::nextMatricules($school, $admittedOn, 1)[0];
+    }
+
+    /**
+     * The next matricules for a school, as many as are asked for.
+     *
+     * @return list<string>
+     */
+    public static function nextMatricules(School $school, \DateTimeInterface $admittedOn, int $count): array
+    {
         $prefix = mb_strtoupper($school->code).'-'.$admittedOn->format('y').'-';
 
         $last = static::withTrashed()
@@ -118,7 +129,10 @@ class Student extends Model
             ->map(fn (string $number) => (int) substr($number, strlen($prefix)))
             ->max();
 
-        return $prefix.str_pad((string) (((int) $last) + 1), 4, '0', STR_PAD_LEFT);
+        return array_map(
+            fn (int $number) => $prefix.str_pad((string) $number, 4, '0', STR_PAD_LEFT),
+            $count > 0 ? range((int) $last + 1, (int) $last + $count) : [],
+        );
     }
 
     /**
@@ -198,6 +212,59 @@ class Student extends Model
             }
 
             return $student;
+        });
+    }
+
+    /**
+     * Admit many new students at once, as admit() does one: matricules
+     * in the order given, parents, places and the fee plans of their
+     * levels. The caller locks the school and checks the seats.
+     *
+     * @param  list<array{class: SchoolClass, profile: array<string, mixed>, guardians: list<array{relation: string, name: string, phone: string|null, occupation: string|null, is_main: bool}>}>  $intake  profiles with the same fields filled in
+     */
+    public static function admitMany(School $school, AcademicYear $year, ?Term $term, array $intake): void
+    {
+        DB::transaction(function () use ($school, $year, $term, $intake): void {
+            $matricules = static::nextMatricules($school, today(), count($intake));
+            $plans = $term
+                ? FeePlan::where('school_id', $school->id)->where('academic_year_id', $year->id)->get()->keyBy('level_id')
+                : collect();
+
+            foreach (array_chunk($intake, self::ROWS_PER_INSERT, true) as $chunk) {
+                $students = $guardians = $enrolments = $bills = [];
+
+                foreach ($chunk as $index => $entry) {
+                    $students[] = $student = (new self([
+                        ...$entry['profile'],
+                        'school_id' => $school->id,
+                        'admission_no' => $matricules[$index],
+                        'admitted_on' => today(),
+                    ]))->applyMainContact($entry['guardians'])->prepareForInsert();
+
+                    foreach ($entry['guardians'] as $guardian) {
+                        $guardians[] = (new StudentGuardian([...$guardian, 'student_id' => $student->id]))->prepareForInsert();
+                    }
+
+                    $enrolments[] = (new Enrolment([
+                        'student_id' => $student->id,
+                        'academic_year_id' => $year->id,
+                        'school_class_id' => $entry['class']->id,
+                        'status' => EnrolmentStatus::Enrolled,
+                    ]))->prepareForInsert();
+
+                    if ($plan = $plans->get($entry['class']->level_id)) {
+                        $bills[] = $plan->billFor($student, newStudent: true);
+                    }
+                }
+
+                static::insertPrepared($students);
+                StudentGuardian::insertPrepared($guardians);
+                Enrolment::insertPrepared($enrolments);
+
+                if ($term && $bills !== []) {
+                    Invoice::issueMany($bills, $term);
+                }
+            }
         });
     }
 

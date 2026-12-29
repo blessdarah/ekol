@@ -25,9 +25,19 @@ export interface Problem {
     problem: string;
 }
 
+export interface ClassOption {
+    id: string;
+    name: string;
+    capacity: number;
+    students: number;
+}
+
 export interface ImportProps {
     yearLabel: string | null;
     hasYear: boolean;
+    className?: string;
+    classes?: ClassOption[];
+    chosenClass?: string | null;
     fields: Field[];
     step: 'upload' | 'match' | 'check';
     file?: FileInfo;
@@ -46,12 +56,14 @@ export interface ImportProps {
 
 export interface MatchStepProps {
     fields: Field[];
+    className: string;
     file: FileInfo;
     sample: string[][];
     guess: Record<string, number | null>;
 }
 
 export interface CheckStepProps {
+    className: string;
     file: FileInfo;
     mapping: { field: string; column: string }[];
     report: NonNullable<ImportProps['report']>;
@@ -61,9 +73,12 @@ export interface CheckStepProps {
 
 export const STEPS = ['Upload', 'Match columns', 'Check and import'];
 
-/** The CSV file picked for upload, and sending it. */
-export function useUploadStep() {
-    const form = useForm({ file: null as File | null });
+/** The class and file picked for upload, and sending them. */
+export function useUploadStep(chosenClass: string | null) {
+    const form = useForm({
+        class_id: chosenClass ?? '',
+        file: null as File | null,
+    });
 
     function submit(event: FormEvent) {
         event.preventDefault();
@@ -126,6 +141,7 @@ export type MatchStepModel = ReturnType<typeof useMatchStep>;
 
 /** The check of the rows before import, and running the import. */
 export function useCheckStep({
+    className,
     file,
     mapping,
     report,
@@ -136,13 +152,14 @@ export function useCheckStep({
     const [importing, setImporting] = useState(false);
     const shown = showAll ? report.problems : report.problems.slice(0, 6);
     const stats: [string, number, string][] = [
-        ['Rows', report.rows, 'text-text'],
-        ['Ready', report.ready, 'text-success'],
+        [t('Rows'), report.rows, 'text-text'],
+        [t('Ready'), report.ready, 'text-success'],
         [t('Need fixing'), report.fix, 'text-danger'],
         [t('Possible duplicates'), report.duplicates, 'text-warning-text'],
     ];
 
     return {
+        className,
         file,
         mapping,
         report,

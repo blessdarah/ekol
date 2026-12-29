@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\EnrolmentDecision;
 use App\Enums\EnrolmentStatus;
+use App\Models\Concerns\InsertsInBulk;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -27,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class Enrolment extends Model
 {
-    use HasUuids;
+    use HasUuids, InsertsInBulk;
 
     protected $table = 'enrolments';
 

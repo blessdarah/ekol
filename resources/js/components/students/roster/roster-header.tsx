@@ -12,7 +12,7 @@ import { type StudentRoster } from './model';
 
 /** The year's enrolment, with importing and adding a student. */
 export function RosterHeader({ roster }: { roster: StudentRoster }) {
-    const { yearLabel, counts } = roster;
+    const { yearLabel, counts, importClass } = roster;
 
     return (
         <StudentHeader
@@ -28,7 +28,9 @@ export function RosterHeader({ roster }: { roster: StudentRoster }) {
             action={
                 <div className="flex gap-2">
                     <Link
-                        href={importPage.url()}
+                        href={importPage.url({
+                            query: { class: importClass },
+                        })}
                         className={`${outlineButtonClass} gap-2`}
                     >
                         <svg

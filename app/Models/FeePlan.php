@@ -125,10 +125,26 @@ class FeePlan extends Model
      */
     public function billTo(Student $student, Term $term, ?string $issuedOn = null, ?bool $newStudent = null): Invoice
     {
-        $lines = $this->lines($newStudent ?? $student->isNewIn($this->academic_year_id));
-        $total = Money::sum(array_column($lines, 'amount'));
+        $bill = $this->billFor($student, $newStudent ?? $student->isNewIn($this->academic_year_id));
 
-        return Invoice::issue($student, $term, $this, Money::decimal($total), $issuedOn, $lines);
+        return Invoice::issue($student, $term, $this, $bill['amount'], $issuedOn, $bill['lines']);
+    }
+
+    /**
+     * What this plan charges a student, ready to be issued with others.
+     *
+     * @return array{student: Student, plan: self, amount: string, lines: list<array{fee_item_id: string|null, name: string, position: int, is_spread: bool, amount: string, paid_to_ministry: bool}>}
+     */
+    public function billFor(Student $student, bool $newStudent): array
+    {
+        $lines = $this->lines($newStudent);
+
+        return [
+            'student' => $student,
+            'plan' => $this,
+            'amount' => Money::decimal(Money::sum(array_column($lines, 'amount'))),
+            'lines' => $lines,
+        ];
     }
 
     /**

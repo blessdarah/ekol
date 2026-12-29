@@ -26,7 +26,6 @@ use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Shared\Date as ExcelDate;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
-use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 
 /**
@@ -415,6 +414,7 @@ test('a spreadsheet is matched, checked and only its clean rows are imported', f
 
     $this->actingAs($world['admin'])
         ->post('http://studenta.ekol.test/students/import', [
+            'class_id' => $form4a->id,
             'file' => UploadedFile::fake()->createWithContent('intake.csv', $csv),
         ])
         ->assertRedirect(route('students.import'));
@@ -447,7 +447,7 @@ test('a spreadsheet is matched, checked and only its clean rows are imported', f
             ->where('report.fix', 3)
             ->where('report.duplicates', 1)
             ->where('report.problems.0.problem', 'Date of birth is missing')
-            ->where('report.problems.1.problem', 'Class "Form 9 Z" does not exist'));
+            ->where('report.problems.1.problem', 'Class is "Form 9 Z", not "Form 4 A"'));
 
     $this->actingAs($world['admin'])
         ->post('http://studenta.ekol.test/students/import/run')
@@ -474,6 +474,7 @@ test('an excel workbook is read with its date and number cells as text', functio
 
     $this->actingAs($world['admin'])
         ->post('http://studenta.ekol.test/students/import', [
+            'class_id' => $form4a->id,
             'file' => new UploadedFile($path, 'intake.xlsx', null, null, true),
         ])
         ->assertSessionHasNoErrors()
@@ -509,12 +510,14 @@ test('a student import rejects files that are not a spreadsheet or csv', functio
 
     $this->actingAs($world['admin'])
         ->post('http://studenta.ekol.test/students/import', [
+            'class_id' => $world['classes'][0]->id,
             'file' => UploadedFile::fake()->create('intake.pdf', 10, 'application/pdf'),
         ])
-        ->assertSessionHasErrors('file');
+        ->assertSessionHasErrors('file')
+        ->assertSessionDoesntHaveErrors('class_id');
 });
 
-test('the student import template offers the current classes as a dropdown', function () {
+test('the student import template asks for everything but the class', function () {
     $world = studentWorld();
 
     $response = $this->actingAs($world['admin'])
@@ -525,14 +528,13 @@ test('the student import template offers the current classes as a dropdown', fun
     $path = tempnam(sys_get_temp_dir(), 'template').'.xlsx';
     file_put_contents($path, $response->streamedContent());
     $workbook = IOFactory::load($path);
-    $classes = $workbook->getSheetByName('Classes');
-    $validation = $workbook->getSheetByName('Students')->getCell('D5')->getDataValidation();
+    $sheet = $workbook->getSheetByName('Students');
+    $validation = $sheet->getCell('C5')->getDataValidation();
 
-    expect($classes->getSheetState())->toBe(Worksheet::SHEETSTATE_HIDDEN)
-        ->and($classes->rangeToArray('A1:A2'))->toBe([['Form 4 A'], ['Form 4 B']])
+    expect($workbook->getSheetCount())->toBe(1)
+        ->and($sheet->rangeToArray('A1:G1')[0])->toBe(['Full name', 'Date of birth', 'Gender', 'Guardian name', 'Guardian phone', 'Place of birth', null])
         ->and($validation->getType())->toBe(DataValidation::TYPE_LIST)
-        ->and($validation->getFormula1())->toBe('Classes!$A$1:$A$2')
-        ->and($workbook->getSheetByName('Students')->getCell('D2')->getValue())->toBe('Form 4 A');
+        ->and($validation->getFormula1())->toBe('"Girl,Boy"');
 });
 
 test('a student record offers the students before and after it on the roster', function () {
@@ -598,6 +600,7 @@ test('two student fields cannot be read from the same column', function () {
     Storage::fake('local');
     $world = studentWorld();
     $this->actingAs($world['admin'])->post('http://studenta.ekol.test/students/import', [
+        'class_id' => $world['classes'][0]->id,
         'file' => UploadedFile::fake()->createWithContent('pupils.csv', "Name,Born,Sex,Class,Parent,Phone\nNgu Paul,2012-01-01,M,Form 1 A,Ngu Peter,677000000\n"),
     ])->assertSessionHasNoErrors();
 

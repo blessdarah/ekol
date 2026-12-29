@@ -14,6 +14,7 @@ import { type MatchStepProps, useMatchStep } from './model';
 export function MatchStep(props: MatchStepProps) {
     const match = useMatchStep(props);
     const { fields, file, errors, saving, matched, submit } = match;
+    const readsClass = match.chosen.class !== '';
 
     return (
         <form onSubmit={submit} className="flex flex-col gap-5">
@@ -25,6 +26,16 @@ export function MatchStep(props: MatchStepProps) {
                 )}
             />
             <MatchTable match={match} />
+            <p className="text-[13px] leading-[19px] text-text-muted">
+                {readsClass
+                    ? t(
+                          'Every student goes into :class. Rows that name another class are not imported.',
+                          { class: props.className },
+                      )
+                    : t('Every student in this file goes into :class.', {
+                          class: props.className,
+                      })}
+            </p>
             <ErrorText message={errors.mapping} />
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-[13px] leading-4 text-text-muted">

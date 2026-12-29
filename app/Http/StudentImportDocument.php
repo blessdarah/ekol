@@ -2,7 +2,6 @@
 
 namespace App\Http;
 
-use App\Models\AcademicYear;
 use App\Models\Enrolment;
 use App\Models\School;
 use App\Models\SchoolClass;
@@ -19,19 +18,21 @@ class StudentImportDocument
     public const int MAX_ROWS = 5000;
 
     /**
-     * What a spreadsheet column can be matched to; place of birth is optional.
+     * What a spreadsheet column can be matched to. Every row goes to the
+     * class chosen for the upload, so a class column is optional: when a
+     * file has one, it is only checked against that class.
      */
     public const array FIELDS = [
         'full_name' => 'Full name',
         'date_of_birth' => 'Date of birth',
         'gender' => 'Gender',
-        'class' => 'Class',
         'guardian_name' => 'Guardian name',
         'guardian_phone' => 'Guardian phone',
         'place_of_birth' => 'Place of birth',
+        'class' => 'Class',
     ];
 
-    public const array OPTIONAL = ['place_of_birth'];
+    public const array OPTIONAL = ['place_of_birth', 'class'];
 
     /**
      * File extensions read as a spreadsheet workbook rather than as CSV.
@@ -114,21 +115,26 @@ class StudentImportDocument
 
     /**
      * Rows of a workbook's first sheet, with date cells written as Y-m-d.
+     * Cells that are only formatted are left out: one stray border on the
+     * sheet's last row or column would otherwise be read as millions of
+     * blank cells.
      *
      * @return list<list<string>>
      */
     protected function workbookLines(string $path): array
     {
         try {
-            $sheet = IOFactory::load(Storage::disk('local')->path($path))->getSheet(0);
+            $file = Storage::disk('local')->path($path);
+            $sheet = IOFactory::createReaderForFile($file)->setReadEmptyCells(false)->load($file)->getSheet(0);
         } catch (\Throwable) {
             return [];
         }
 
         $lines = [];
+        $lastColumn = $sheet->getHighestDataColumn();
 
-        foreach ($sheet->getRowIterator() as $row) {
-            $cellIterator = $row->getCellIterator();
+        foreach ($sheet->getRowIterator(1, $sheet->getHighestDataRow()) as $row) {
+            $cellIterator = $row->getCellIterator('A', $lastColumn);
             $cellIterator->setIterateOnlyExistingCells(false);
             $cells = [];
 
@@ -188,23 +194,16 @@ class StudentImportDocument
 
     /**
      * Read every row through the mapping and say whether it can be
-     * imported, needs fixing, or looks like a student already here.
+     * imported into the class, needs fixing, or looks like a student
+     * already here.
      *
      * @param  list<list<string>>  $rows
      * @param  array<string, int>  $mapping
-     * @return list<array{row: int, name: string, status: string, problem: string|null, class_id: string|null, date_of_birth: string|null, gender: string|null, guardian_name: string, guardian_phone: string, place_of_birth: string|null}>
+     * @return list<array{row: int, name: string, status: string, problem: string|null, date_of_birth: string|null, gender: string|null, guardian_name: string, guardian_phone: string, place_of_birth: string|null}>
      */
-    public function analyse(School $school, ?AcademicYear $year, array $rows, array $mapping): array
+    public function analyse(School $school, SchoolClass $class, array $rows, array $mapping): array
     {
-        $classes = $year
-            ? SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)->get()
-            : collect();
-        $byName = $classes->keyBy(fn (SchoolClass $class) => Str::lower($class->name));
-        $seats = Enrolment::whereIn('school_class_id', $classes->pluck('id'))
-            ->selectRaw('school_class_id, COUNT(*) as total')
-            ->groupBy('school_class_id')
-            ->pluck('total', 'school_class_id')
-            ->all();
+        $taken = Enrolment::where('school_class_id', $class->id)->count();
         $existing = Student::where('school_id', $school->id)
             ->get(['full_name', 'date_of_birth', 'admission_no'])
             ->keyBy(fn (Student $student) => Str::lower($student->full_name).'|'.$student->date_of_birth->toDateString());
@@ -216,37 +215,35 @@ class StudentImportDocument
             $name = preg_replace('/\s+/', ' ', $cell('full_name')) ?? '';
             $born = $this->date($cell('date_of_birth'));
             $gender = $this->gender($cell('gender'));
-            $class = $byName->get(Str::lower($cell('class')));
+            $written = $cell('class');
             $phone = $cell('guardian_phone');
             $digits = strlen(preg_replace('/\D+/', '', $phone) ?? '');
             $key = Str::lower($name).'|'.$born;
             $status = 'fix';
 
             $problem = match (true) {
-                $name === '' => 'Name is missing',
-                $cell('date_of_birth') === '' => 'Date of birth is missing',
-                $born === null => 'Date of birth "'.$cell('date_of_birth').'" is not a date',
-                $gender === null => 'Gender "'.$cell('gender').'" is not boy or girl',
-                $class === null => 'Class "'.$cell('class').'" does not exist',
-                $cell('guardian_name') === '' => 'Guardian name is missing',
-                $digits < 9 => "Guardian phone has {$digits} digits, not 9",
+                $name === '' => $this->say('Name is missing'),
+                $cell('date_of_birth') === '' => $this->say('Date of birth is missing'),
+                $born === null => $this->say('Date of birth ":value" is not a date', ['value' => $cell('date_of_birth')]),
+                $gender === null => $this->say('Gender ":value" is not boy or girl', ['value' => $cell('gender')]),
+                $written !== '' && Str::lower(Str::squish($written)) !== Str::lower(Str::squish($class->name)) => $this->say('Class is ":written", not ":class"', ['written' => $written, 'class' => $class->name]),
+                $cell('guardian_name') === '' => $this->say('Guardian name is missing'),
+                $digits < 9 => $this->say('Guardian phone has :digits digits, not 9', ['digits' => $digits]),
                 default => null,
             };
 
-            if ($problem === null && $class) {
-                $taken = (int) ($seats[$class->id] ?? 0);
-
+            if ($problem === null) {
                 if ($existing->has($key)) {
                     $status = 'duplicate';
-                    $problem = 'Same name and birth date as '.$existing->get($key)?->admission_no;
+                    $problem = $this->say('Same name and birth date as :matricule', ['matricule' => $existing->get($key)?->admission_no]);
                 } elseif (isset($seen[$key])) {
                     $status = 'duplicate';
-                    $problem = "Same name and birth date as row {$seen[$key]}";
+                    $problem = $this->say('Same name and birth date as row :row', ['row' => $seen[$key]]);
                 } elseif ($taken >= $class->capacity) {
-                    $problem = "Class \"{$class->name}\" is full, {$taken} of {$class->capacity}";
+                    $problem = $this->say('Class ":class" is full, :taken of :capacity', ['class' => $class->name, 'taken' => $taken, 'capacity' => $class->capacity]);
                 } else {
                     $status = 'ready';
-                    $seats[$class->id] = $taken + 1;
+                    $taken++;
                     $seen[$key] = $index + 2;
                 }
             }
@@ -256,7 +253,6 @@ class StudentImportDocument
                 'name' => $name !== '' ? $name : '—',
                 'status' => $status,
                 'problem' => $problem,
-                'class_id' => $class?->id,
                 'date_of_birth' => $born,
                 'gender' => $gender,
                 'guardian_name' => $cell('guardian_name'),
@@ -292,5 +288,17 @@ class StudentImportDocument
             'm', 'male', 'boy', 'garçon', 'masculin' => 'male',
             default => null,
         };
+    }
+
+    /**
+     * What is wrong with a row, in the reader's language.
+     *
+     * @param  array<string, string|int|null>  $replace
+     */
+    protected function say(string $key, array $replace = []): string
+    {
+        $text = __($key, $replace);
+
+        return is_string($text) ? $text : $key;
     }
 }
