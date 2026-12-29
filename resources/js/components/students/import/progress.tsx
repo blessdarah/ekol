@@ -40,7 +40,7 @@ export function Progress({ step }: { step: number }) {
                         <span
                             className={`text-[13px] leading-4 ${position <= step ? 'font-semibold text-text' : 'text-text-muted'}`}
                         >
-                            {label}
+                            {t(label)}
                         </span>
                     </span>
                 </li>

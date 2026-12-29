@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\InstallmentStatus;
+use App\Models\Concerns\InsertsInBulk;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -20,7 +21,7 @@ use Illuminate\Support\Carbon;
  */
 class Installment extends Model
 {
-    use HasUuids;
+    use HasUuids, InsertsInBulk;
 
     protected $fillable = [
         'invoice_id',

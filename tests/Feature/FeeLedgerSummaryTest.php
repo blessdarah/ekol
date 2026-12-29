@@ -148,7 +148,7 @@ test('moving and deleting installment and line records reconciles their invoice 
     $this->assertDatabaseHas('invoices', ['id' => $other->id, 'overdue_minor' => 0]);
 });
 
-test('issuing a bill settles its ledger once, when all its parts are there', function () {
+test('issuing a bill writes its ledger already settled, with no update after it', function () {
     $world = summaryWorld();
     foreach ([[1, 50, '2025-09-15'], [2, 50, '2025-11-15']] as [$seq, $percent, $due]) {
         FeeInstallmentTemplate::create(['school_id' => $world['school']->id, 'academic_year_id' => $world['year']->id, 'seq' => $seq, 'percent' => $percent, 'due_on' => $due]);
@@ -159,7 +159,7 @@ test('issuing a bill settles its ledger once, when all its parts are there', fun
     $settled = collect(DB::getQueryLog())->filter(fn (array $query) => str_starts_with($query['query'], 'update "invoices"'));
     DB::disableQueryLog();
 
-    expect($settled)->toHaveCount(1)->and($invoice->installments)->toHaveCount(2);
+    expect($settled)->toBeEmpty()->and($invoice->installments)->toHaveCount(2);
     $this->assertDatabaseHas('invoices', ['id' => $invoice->id, 'school_id' => $world['school']->id, 'due_minor' => 10001, 'balance_minor' => 10001, 'overdue_minor' => 5001, 'status' => 'overdue']);
     expect((int) $invoice->installments()->sum('net_due_minor'))->toBe(10001);
 });

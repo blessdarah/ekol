@@ -8,6 +8,8 @@ use App\Http\Requests\Students\UploadStudentImportRequest;
 use App\Http\SchoolContext;
 use App\Http\StudentImportDocument;
 use App\Http\StudentImportTemplate;
+use App\Http\StudentRegistrationForm;
+use App\Models\Enrolment;
 use App\Models\SchoolClass;
 use App\Models\Student;
 use Illuminate\Http\RedirectResponse;
@@ -43,10 +45,29 @@ class StudentImportController extends Controller
                 'required' => ! in_array($key, StudentImportDocument::OPTIONAL, true),
             ])->values(),
         ];
+        $asked = (string) $request->query('class', '');
 
-        if (! $state) {
-            return Inertia::render('students/import', [...$props, 'step' => 'upload']);
+        if (! $state || ($asked !== '' && $asked !== $state['class']->id)) {
+            $classes = StudentRegistrationForm::classes($school, $year);
+            $students = Enrolment::whereIn('school_class_id', $classes->modelKeys())
+                ->selectRaw('school_class_id, COUNT(*) as total')
+                ->groupBy('school_class_id')
+                ->pluck('total', 'school_class_id');
+
+            return Inertia::render('students/import', [
+                ...$props,
+                'step' => 'upload',
+                'chosenClass' => $classes->contains('id', $asked) ? $asked : null,
+                'classes' => $classes->map(fn (SchoolClass $class) => [
+                    'id' => $class->id,
+                    'name' => $class->name,
+                    'capacity' => $class->capacity,
+                    'students' => (int) ($students[$class->id] ?? 0),
+                ])->values(),
+            ]);
         }
+
+        $props['className'] = $state['class']->name;
 
         [$headers, $rows] = $this->document->read($state['path']);
         $file = ['name' => $state['name'], 'rows' => count($rows), 'headers' => $headers];
@@ -61,7 +82,7 @@ class StudentImportController extends Controller
             ]);
         }
 
-        $report = $this->document->analyse($school, $year, $rows, $state['mapping']);
+        $report = $this->document->analyse($school, $state['class'], $rows, $state['mapping']);
         $problems = array_values(array_filter($report, fn (array $row) => $row['status'] !== 'ready'));
 
         return Inertia::render('students/import', [
@@ -118,6 +139,7 @@ class StudentImportController extends Controller
         $request->session()->put(static::SESSION_KEY, [
             'path' => $path,
             'name' => $upload->getClientOriginalName(),
+            'class_id' => $request->validated('class_id'),
             'mapping' => null,
         ]);
 
@@ -133,7 +155,7 @@ class StudentImportController extends Controller
 
         abort_unless($state !== null, 404);
 
-        $request->session()->put(static::SESSION_KEY, [...$state, 'mapping' => $request->mapping()]);
+        $request->session()->put(static::SESSION_KEY.'.mapping', $request->mapping());
 
         $this->notify('Columns matched.');
 
@@ -144,8 +166,8 @@ class StudentImportController extends Controller
     {
         $this->schoolContext->school();
 
-        if ($state = $this->state($request)) {
-            $request->session()->put(static::SESSION_KEY, [...$state, 'mapping' => null]);
+        if ($this->state($request)) {
+            $request->session()->put(static::SESSION_KEY.'.mapping', null);
         }
 
         return redirect()->route('students.import');
@@ -161,13 +183,13 @@ class StudentImportController extends Controller
 
         [, $rows] = $this->document->read($state['path']);
         $ready = array_filter(
-            $this->document->analyse($school, $year, $rows, $state['mapping']),
+            $this->document->analyse($school, $state['class'], $rows, $state['mapping']),
             fn (array $row) => $row['status'] === 'ready',
         );
         $term = $this->schoolContext->term();
         $imported = $importStudents->handle($school, $year, $term, $request->user(), array_values(array_map(fn (array $row) => [
             'name' => $row['name'],
-            'class_id' => (string) $row['class_id'],
+            'class_id' => $state['class']->id,
             'date_of_birth' => (string) $row['date_of_birth'],
             'gender' => (string) $row['gender'],
             'guardian_name' => $row['guardian_name'],
@@ -190,7 +212,7 @@ class StudentImportController extends Controller
         abort_unless($state !== null && $state['mapping'] !== null, 404);
 
         [$headers, $rows] = $this->document->read($state['path']);
-        $report = $this->document->analyse($school, $this->schoolContext->year(), $rows, $state['mapping']);
+        $report = $this->document->analyse($school, $state['class'], $rows, $state['mapping']);
 
         return response()->streamDownload(function () use ($headers, $rows, $report) {
             $out = fopen('php://output', 'w');
@@ -199,7 +221,7 @@ class StudentImportController extends Controller
                 return;
             }
 
-            fputcsv($out, [...$headers, 'Problem'], escape: '\\');
+            fputcsv($out, [...$headers, __('Problem')], escape: '\\');
 
             foreach ($report as $index => $row) {
                 if ($row['status'] !== 'ready') {
@@ -211,14 +233,10 @@ class StudentImportController extends Controller
         }, 'problem-rows.csv', ['Content-Type' => 'text/csv']);
     }
 
-    public function template(Request $request, StudentImportTemplate $studentImportTemplate): StreamedResponse
+    public function template(StudentImportTemplate $studentImportTemplate): StreamedResponse
     {
-        $school = $this->schoolContext->school();
-        $year = $this->schoolContext->year();
-        $classNames = $year
-            ? SchoolClass::where('school_id', $school->id)->where('academic_year_id', $year->id)->orderBy('name')->get(['name'])->map(fn (SchoolClass $class) => $class->name)->all()
-            : [];
-        $spreadsheet = $studentImportTemplate->build($classNames);
+        $this->schoolContext->school();
+        $spreadsheet = $studentImportTemplate->build();
 
         return response()->streamDownload(function () use ($spreadsheet) {
             (new Xlsx($spreadsheet))->save('php://output');
@@ -237,9 +255,10 @@ class StudentImportController extends Controller
     }
 
     /**
-     * The upload in progress, if its file is still there.
+     * The upload in progress, if its file is still there and its class is
+     * still one of the school's classes this year.
      *
-     * @return array{path: string, name: string, mapping: array<string, int>|null}|null
+     * @return array{path: string, name: string, class: SchoolClass, mapping: array<string, int>|null}|null
      */
     protected function state(Request $request): ?array
     {
@@ -249,9 +268,19 @@ class StudentImportController extends Controller
             return null;
         }
 
+        $class = SchoolClass::where('school_id', $this->schoolContext->school()->id)
+            ->where('academic_year_id', $this->schoolContext->year()?->id)
+            ->whereKey($state['class_id'] ?? null)
+            ->first();
+
+        if (! $class) {
+            return null;
+        }
+
         return [
             'path' => (string) $state['path'],
             'name' => (string) $state['name'],
+            'class' => $class,
             'mapping' => is_array($state['mapping'] ?? null) ? $state['mapping'] : null,
         ];
     }

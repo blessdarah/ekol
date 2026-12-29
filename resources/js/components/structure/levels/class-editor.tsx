@@ -1,9 +1,10 @@
-import { router, useForm } from '@inertiajs/react';
+import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState, type FormEvent } from 'react';
 import {
     destroyClass,
     updateClass,
 } from '@/actions/App/Http/Controllers/SchoolClassController';
+import { show as importStudents } from '@/actions/App/Http/Controllers/StudentImportController';
 import { storeRoom } from '@/actions/App/Http/Controllers/StructureController';
 import { t, tChoice } from '../../../lib/i18n';
 import { ErrorText, Select, type SelectOption } from '../ui';
@@ -37,6 +38,7 @@ export function ClassEditor({
         home_room_id: item.home_room_id ?? '',
     });
     const { data, setData, errors, processing } = form;
+    const { can } = usePage<{ can: Record<string, boolean> }>().props;
     const [addingRoom, setAddingRoom] = useState(false);
     const [room, setRoom] = useState({
         code: '',
@@ -139,8 +141,20 @@ export function ClassEditor({
                 <span className="text-[14px] leading-[18px] font-semibold text-primary">
                     {item.name}
                 </span>
-                <span className="font-mono text-[13px] leading-4 text-text">
-                    {item.students} / {item.capacity}
+                <span className="flex items-center gap-3">
+                    {can['manage-students'] && (
+                        <Link
+                            href={importStudents.url({
+                                query: { class: item.id },
+                            })}
+                            className="text-[13px] leading-4 font-medium text-primary hover:underline"
+                        >
+                            {t('Import students')}
+                        </Link>
+                    )}
+                    <span className="font-mono text-[13px] leading-4 text-text">
+                        {item.students} / {item.capacity}
+                    </span>
                 </span>
             </div>
             <div className="flex gap-2">

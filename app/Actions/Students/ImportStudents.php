@@ -34,7 +34,7 @@ class ImportStudents
             $seats = Enrolment::whereIn('school_class_id', $classes->modelKeys())
                 ->selectRaw('school_class_id, COUNT(*) as total')->groupBy('school_class_id')
                 ->pluck('total', 'school_class_id');
-            $imported = 0;
+            $intake = [];
 
             foreach ($rows as $row) {
                 $class = $classes->get($row['class_id']);
@@ -47,24 +47,26 @@ class ImportStudents
                 }
 
                 [$surname, $given] = array_pad(explode(' ', $row['name'], 2), 2, '');
-                Student::admit($school, $year, $term, $class, [
+                $intake[] = ['class' => $class, 'profile' => [
                     'surname' => $surname,
                     'given_names' => $given !== '' ? $given : $surname,
                     'full_name' => $row['name'],
                     'date_of_birth' => $row['date_of_birth'],
                     'gender' => $row['gender'],
                     'place_of_birth' => $row['place_of_birth'],
-                ], [[
+                ], 'guardians' => [[
                     'relation' => 'guardian',
                     'name' => $row['guardian_name'],
                     'phone' => $row['guardian_phone'],
                     'occupation' => null,
                     'is_main' => true,
-                ]]);
+                ]]];
                 $existing->put($key, true);
                 $seats->put($class->id, (int) $seats->get($class->id, 0) + 1);
-                $imported++;
             }
+
+            Student::admitMany($school, $year, $term, $intake);
+            $imported = count($intake);
 
             AuditEvent::record($school, $actor, 'student_import', $school->id, 'imported', ['file' => $fileName, 'students' => $imported]);
 

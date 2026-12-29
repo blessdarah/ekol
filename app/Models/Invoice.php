@@ -6,6 +6,8 @@ use App\Enums\InstallmentStatus;
 use App\Enums\InvoiceStatus;
 use App\Enums\PaymentMethod;
 use App\Models\Concerns\BelongsToSchool;
+use App\Models\Concerns\InsertsInBulk;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -29,7 +31,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Invoice extends Model
 {
-    use BelongsToSchool, HasUuids;
+    use BelongsToSchool, HasUuids, InsertsInBulk;
 
     protected $fillable = [
         'school_id',
@@ -176,48 +178,92 @@ class Invoice extends Model
         ?string $issuedOn = null,
         ?array $lines = null,
     ): self {
-        return DB::transaction(function () use ($student, $term, $feePlan, $amountDue, $issuedOn, $lines) {
-            $lines ??= [['name' => FeeItem::TUITION, 'position' => 1, 'is_spread' => true, 'amount' => $amountDue]];
+        [$invoice] = static::issueMany([[
+            'student' => $student, 'plan' => $feePlan, 'amount' => $amountDue, 'lines' => $lines,
+        ]], $term, $issuedOn);
 
-            $invoice = new self([
-                'school_id' => $student->school_id,
-                'student_id' => $student->id,
-                'term_id' => $term->id,
-                'fee_plan_id' => $feePlan->id,
-                'amount_due' => $amountDue,
-                'issued_on' => $issuedOn ?? today()->toDateString(),
-            ]);
-            $invoice->saveQuietly();
+        return $invoice->refresh()->load(['payments', 'exemption', 'installments', 'lines']);
+    }
 
-            $templates = FeeInstallmentTemplate::where('school_id', $student->school_id)
+    /**
+     * Issue many invoices for a term at once. Each is settled before it
+     * is written, so a whole intake is billed in a few inserts instead
+     * of saving and settling every bill, line and installment in turn.
+     *
+     * @param  list<array{student: Student, plan: FeePlan, amount: string, lines: list<array{fee_item_id?: string|null, name: string, position: int, is_spread: bool, amount: string, paid_to_ministry?: bool}>|null}>  $bills
+     * @return list<self>
+     */
+    public static function issueMany(array $bills, Term $term, ?string $issuedOn = null): array
+    {
+        $templates = [];
+        $invoices = [];
+
+        foreach ($bills as $bill) {
+            $schoolId = $bill['student']->school_id;
+            $templates[$schoolId] ??= FeeInstallmentTemplate::where('school_id', $schoolId)
                 ->where('academic_year_id', $term->academic_year_id)
                 ->orderBy('seq')
                 ->get();
 
-            $parts = static::schedule($lines, array_values($templates->map(fn (FeeInstallmentTemplate $template) => (string) $template->percent)->all()));
+            $invoices[] = static::draft($bill, $term, $templates[$schoolId], $issuedOn);
+        }
 
-            // Each part would settle the ledger again as it is saved. The
-            // bill is only whole once they are all there: settle it once.
-            static::withoutEvents(function () use ($invoice, $lines, $templates, $parts): void {
-                foreach ($lines as $line) {
-                    $invoice->lines()->create($line);
-                }
-
-                foreach ($parts as $index => $cents) {
-                    $template = $templates[$index];
-
-                    $invoice->installments()->create([
-                        'seq' => $template->seq,
-                        'label' => "Installment {$template->seq}",
-                        'amount' => Money::decimal($cents),
-                        'due_on' => $template->due_on ?? $invoice->issued_on,
-                        'status' => InstallmentStatus::Pending,
-                    ]);
-                }
-            });
-
-            return $invoice->syncStatus();
+        DB::transaction(function () use ($invoices): void {
+            static::insertPrepared($invoices);
+            InvoiceLine::insertPrepared(array_merge(...array_map(fn (self $invoice) => array_values($invoice->lines->all()), $invoices)));
+            Installment::insertPrepared(array_merge(...array_map(fn (self $invoice) => array_values($invoice->installments->all()), $invoices)));
         });
+
+        return $invoices;
+    }
+
+    /**
+     * A new bill with its lines, installments and ledger summary, not
+     * yet written. Nothing has been paid or exempted on it.
+     *
+     * @param  array{student: Student, plan: FeePlan, amount: string, lines: list<array{fee_item_id?: string|null, name: string, position: int, is_spread: bool, amount: string, paid_to_ministry?: bool}>|null}  $bill
+     * @param  Collection<int, FeeInstallmentTemplate>  $templates
+     */
+    protected static function draft(array $bill, Term $term, Collection $templates, ?string $issuedOn): self
+    {
+        $lines = $bill['lines'] ?? [['name' => FeeItem::TUITION, 'position' => 1, 'is_spread' => true, 'amount' => $bill['amount']]];
+        $parts = static::schedule($lines, array_values($templates->map(fn (FeeInstallmentTemplate $template) => (string) $template->percent)->all()));
+
+        $invoice = (new self([
+            'school_id' => $bill['student']->school_id,
+            'student_id' => $bill['student']->id,
+            'term_id' => $term->id,
+            'fee_plan_id' => $bill['plan']->id,
+            'amount_due' => $bill['amount'],
+            'issued_on' => $issuedOn ?? today()->toDateString(),
+        ]))->prepareForInsert();
+
+        $invoice->setRelation('payments', new Collection);
+        $invoice->setRelation('exemption', null);
+        $invoice->setRelation('lines', new Collection(array_map(fn (array $line) => (new InvoiceLine([
+            'fee_item_id' => null,
+            'paid_to_ministry' => false,
+            ...$line,
+            'invoice_id' => $invoice->id,
+        ]))->prepareForInsert(), $lines)));
+        $invoice->setRelation('installments', new Collection(array_map(fn (int $cents, FeeInstallmentTemplate $template) => (new Installment([
+            'invoice_id' => $invoice->id,
+            'seq' => $template->seq,
+            'label' => "Installment {$template->seq}",
+            'amount' => Money::decimal($cents),
+            'due_on' => $template->due_on ?? $invoice->issued_on,
+            'status' => InstallmentStatus::Pending,
+        ]))->prepareForInsert(), $parts, array_slice($templates->all(), 0, count($parts)))));
+
+        $ledger = $invoice->ledgerMinor();
+        $invoice->forceFill($invoice->ledgerSummary($ledger));
+        $netDue = array_column($ledger['installments'], 'amount', 'seq');
+
+        foreach ($invoice->installments as $installment) {
+            $installment->forceFill(['net_due_minor' => $netDue[$installment->seq]]);
+        }
+
+        return $invoice;
     }
 
     /**
@@ -670,25 +716,35 @@ class Invoice extends Model
     protected function persistLedgerSummary(): void
     {
         $ledger = $this->ledgerMinor();
-        $status = match (true) {
-            $ledger['balance'] <= 0 => InvoiceStatus::Paid,
-            $ledger['overdue'] > 0 => InvoiceStatus::Overdue,
-            $ledger['paid'] > 0 => InvoiceStatus::Partial,
-            default => InvoiceStatus::Pending,
-        };
 
-        $this->forceFill([
-            'status' => $status,
+        $this->forceFill($this->ledgerSummary($ledger))->saveQuietly();
+
+        foreach ($ledger['installments'] as $part) {
+            $this->installments()->where('seq', $part['seq'])->update(['net_due_minor' => $part['amount']]);
+        }
+    }
+
+    /**
+     * The columns that keep a settled ledger on the invoice.
+     *
+     * @param  array{balance: int, overdue: int, paid: int, due: int, ...}  $ledger
+     * @return array{status: InvoiceStatus, due_minor: int, paid_minor: int, balance_minor: int, overdue_minor: int, ledger_updated_on: string}
+     */
+    protected function ledgerSummary(array $ledger): array
+    {
+        return [
+            'status' => match (true) {
+                $ledger['balance'] <= 0 => InvoiceStatus::Paid,
+                $ledger['overdue'] > 0 => InvoiceStatus::Overdue,
+                $ledger['paid'] > 0 => InvoiceStatus::Partial,
+                default => InvoiceStatus::Pending,
+            },
             'due_minor' => $ledger['due'],
             'paid_minor' => $ledger['paid'],
             'balance_minor' => $ledger['balance'],
             'overdue_minor' => $ledger['overdue'],
             'ledger_updated_on' => today()->toDateString(),
-        ])->saveQuietly();
-
-        foreach ($ledger['installments'] as $part) {
-            $this->installments()->where('seq', $part['seq'])->update(['net_due_minor' => $part['amount']]);
-        }
+        ];
     }
 
     /**

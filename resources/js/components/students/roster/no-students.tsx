@@ -9,7 +9,7 @@ export function NoStudents() {
         <div className="flex flex-col items-start gap-3 rounded-md bg-surface p-4">
             <p className="text-[13px] leading-[19px] text-text">
                 {t(
-                    'No students yet. Register one at a time, or bring in a whole intake from a spreadsheet.',
+                    'No students yet. Register one at a time, or import a class from a spreadsheet.',
                 )}
             </p>
             <Link href={importPage.url()} className={outlineButtonClass}>
