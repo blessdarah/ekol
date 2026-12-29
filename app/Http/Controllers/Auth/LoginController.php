@@ -38,7 +38,7 @@ class LoginController extends Controller
     {
         if ($school = ($this->schoolContext->hasSchool() ? $this->schoolContext->school() : null)) {
             return Inertia::render('auth/login', [
-                'school' => $school->only(['name', 'slug']),
+                'school' => [...$school->only(['name', 'slug']), 'logo_url' => $school->logoUrl()],
                 'address' => "{$school->slug}.".$this->parentDomain(),
                 'switchUrl' => '//'.$this->parentDomain().'/login',
                 'parentsUrl' => '//'.$this->parentDomain().'/parents?school='.rawurlencode($school->slug),

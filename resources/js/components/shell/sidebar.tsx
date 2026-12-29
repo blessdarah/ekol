@@ -7,7 +7,9 @@ import { index as feesIndex } from '@/actions/App/Http/Controllers/FeeController
 import { index as teachingLogIndex } from '@/actions/App/Http/Controllers/TeachingLogController';
 import { index as teacherAnnouncements } from '@/actions/App/Http/Controllers/TeacherAnnouncementController';
 import { useT } from '../../lib/i18n';
+import BrandLogo from '../brand-logo';
 import LanguageSwitch from './language-switch';
+import SchoolMark from './school-mark';
 import { Icons, NAV_SECTIONS, TEACHER_NAV_SECTIONS } from './nav';
 
 export interface ShellSchool {
@@ -15,6 +17,7 @@ export interface ShellSchool {
     name: string;
     code: string;
     slug: string;
+    logo_url: string | null;
     sections: string[];
     role: string | null;
 }
@@ -104,9 +107,13 @@ function AccountMenu({
                         : 'hover:bg-white'
                 }`}
             >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-primary font-display text-[14px] font-extrabold text-white">
-                    {school ? school.code.slice(0, 2).toUpperCase() : '··'}
-                </span>
+                <SchoolMark
+                    logo={school?.logo_url}
+                    letters={
+                        school ? school.code.slice(0, 2).toUpperCase() : '··'
+                    }
+                    className="h-9 w-9 rounded-lg text-[14px]"
+                />
                 <span className="flex min-w-0 flex-1 flex-col">
                     <span className="truncate text-[14px] font-semibold text-text">
                         {school?.name ?? '…'}
@@ -387,6 +394,10 @@ export default function Sidebar({
                     </div>
                 ))}
             </nav>
+
+            <div className="flex shrink-0 border-t border-solid border-border px-5 pt-[14px] pb-[18px]">
+                <BrandLogo className="h-[18px]" />
+            </div>
         </aside>
     );
 }

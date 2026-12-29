@@ -50,7 +50,7 @@ class SetupController extends Controller
                     'id', 'name', 'motto', 'code', 'slug', 'ownership', 'region', 'town',
                     'sections', 'subsystem', 'currency', 'timezone', 'school_days', 'locale',
                 ]),
-                'logo_url' => $school->logo_path ? "/storage/{$school->logo_path}" : null,
+                'logo_url' => $school->logoUrl(),
                 'day_starts_at' => substr((string) $school->day_starts_at, 0, 5),
                 'period_minutes' => $school->period_minutes,
             ],
