@@ -7,6 +7,23 @@ import { index as ptaTeachersIndex } from '@/actions/App/Http/Controllers/PtaTea
 import { index as announcementsIndex } from '@/actions/App/Http/Controllers/AnnouncementController';
 import { index as teacherAnnouncementsIndex } from '@/actions/App/Http/Controllers/TeacherAnnouncementController';
 import { index as roomsIndex } from '@/actions/App/Http/Controllers/TimetableRoomController';
+import { show as dashboard } from '@/actions/App/Http/Controllers/DashboardController';
+import { index as studentsIndex } from '@/actions/App/Http/Controllers/StudentRosterController';
+import { index as assessmentsIndex } from '@/actions/App/Http/Controllers/AssessmentController';
+import { index as timetableIndex } from '@/actions/App/Http/Controllers/TimetableController';
+import { index as enrolmentIndex } from '@/actions/App/Http/Controllers/EnrolmentController';
+import { index as applicationsIndex } from '@/actions/App/Http/Controllers/ApplicationRosterController';
+import { reEnrolment } from '@/actions/App/Http/Controllers/ReEnrolmentController';
+import { placement } from '@/actions/App/Http/Controllers/StudentPlacementController';
+import { index as feesIndex } from '@/actions/App/Http/Controllers/FeeController';
+import { index as staffIndex } from '@/actions/App/Http/Controllers/StaffRosterController';
+import { show as setup } from '@/actions/App/Http/Controllers/SetupController';
+import { show as teacherTimetable } from '@/actions/App/Http/Controllers/TeacherTimetableController';
+import { show as attendance } from '@/actions/App/Http/Controllers/AttendanceController';
+import { index as teachingLogIndex } from '@/actions/App/Http/Controllers/TeachingLogController';
+import { index as markSheetsIndex } from '@/actions/App/Http/Controllers/MarkSheetController';
+import { index as teacherSchemeIndex } from '@/actions/App/Http/Controllers/TeacherSchemeController';
+import { lessonNotes, questionBank } from '@/routes';
 
 function Icon({ d }: { d: string }) {
     return (
@@ -104,8 +121,8 @@ export const NAV_SECTIONS: NavSection[] = [
     {
         label: 'Academics',
         links: [
-            { href: '/dashboard', label: 'Dashboard', icon: 'dashboard' },
-            { href: '/students', label: 'Students', icon: 'students' },
+            { href: dashboard.url(), label: 'Dashboard', icon: 'dashboard' },
+            { href: studentsIndex.url(), label: 'Students', icon: 'students' },
             {
                 href: levelsIndex.url(),
                 label: 'Levels and series',
@@ -131,30 +148,34 @@ export const NAV_SECTIONS: NavSection[] = [
                 icon: 'scheme',
             },
             {
-                href: '/assessments',
+                href: assessmentsIndex.url(),
                 label: 'Sequences & Exams',
                 icon: 'assessments',
                 assessed: true,
             },
-            { href: '/timetable', label: 'Timetable', icon: 'timetable' },
+            {
+                href: timetableIndex.url(),
+                label: 'Timetable',
+                icon: 'timetable',
+            },
         ],
     },
     {
         label: 'New school year',
         links: [
-            { href: '/enrolment', label: 'Overview', icon: 'newYear' },
+            { href: enrolmentIndex.url(), label: 'Overview', icon: 'newYear' },
             {
-                href: '/enrolment/applications',
+                href: applicationsIndex.url(),
                 label: 'Admissions',
                 icon: 'admissions',
             },
             {
-                href: '/enrolment/re-enrolment',
+                href: reEnrolment.url(),
                 label: 'Promotion',
                 icon: 'promotion',
             },
             {
-                href: '/enrolment/placement',
+                href: placement.url(),
                 label: 'Class placement',
                 icon: 'placement',
             },
@@ -163,14 +184,18 @@ export const NAV_SECTIONS: NavSection[] = [
     {
         label: 'Administration',
         links: [
-            { href: '/fees', label: 'Fees', icon: 'fees' },
+            { href: feesIndex.url(), label: 'Fees', icon: 'fees' },
             {
                 href: announcementsIndex.url(),
                 label: 'Announcements',
                 icon: 'announcements',
                 ability: 'manage-announcements',
             },
-            { href: '/staff', label: 'Teachers & Staff', icon: 'staff' },
+            {
+                href: staffIndex.url(),
+                label: 'Teachers & Staff',
+                icon: 'staff',
+            },
             {
                 href: ptaTeachersIndex.url(),
                 label: 'PTA teachers',
@@ -178,7 +203,7 @@ export const NAV_SECTIONS: NavSection[] = [
                 ability: 'pay-staff',
             },
             {
-                href: '/setup',
+                href: setup.url(),
                 label: 'School Setup',
                 icon: 'settings',
                 ability: 'manage-setup',
@@ -191,8 +216,12 @@ export const TEACHER_NAV_SECTIONS: NavSection[] = [
     {
         label: '',
         links: [
-            { href: '/dashboard', label: 'Today', icon: 'today' },
-            { href: '/my-timetable', label: 'My Timetable', icon: 'timetable' },
+            { href: dashboard.url(), label: 'Today', icon: 'today' },
+            {
+                href: teacherTimetable.url(),
+                label: 'My Timetable',
+                icon: 'timetable',
+            },
             {
                 href: teacherAnnouncementsIndex.url(),
                 label: 'Announcements',
@@ -203,10 +232,14 @@ export const TEACHER_NAV_SECTIONS: NavSection[] = [
     {
         label: 'In class',
         links: [
-            { href: '/attendance', label: 'Attendance', icon: 'attendance' },
-            { href: '/teaching-log', label: 'Teaching Log', icon: 'log' },
+            { href: attendance.url(), label: 'Attendance', icon: 'attendance' },
             {
-                href: '/assessments/sheets',
+                href: teachingLogIndex.url(),
+                label: 'Teaching Log',
+                icon: 'log',
+            },
+            {
+                href: markSheetsIndex.url(),
                 label: 'Marks',
                 icon: 'marks',
                 assessed: true,
@@ -216,9 +249,13 @@ export const TEACHER_NAV_SECTIONS: NavSection[] = [
     {
         label: 'Preparation',
         links: [
-            { href: '/my-scheme', label: 'Scheme of Work', icon: 'scheme' },
-            { href: '/lesson-notes', label: 'Lesson Notes', icon: 'notes' },
-            { href: '/question-bank', label: 'Question Bank', icon: 'bank' },
+            {
+                href: teacherSchemeIndex.url(),
+                label: 'Scheme of Work',
+                icon: 'scheme',
+            },
+            { href: lessonNotes.url(), label: 'Lesson Notes', icon: 'notes' },
+            { href: questionBank.url(), label: 'Question Bank', icon: 'bank' },
         ],
     },
 ];

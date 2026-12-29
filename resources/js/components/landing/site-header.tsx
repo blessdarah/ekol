@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { login, parents } from '@/routes';
+import { home, login, parents } from '@/routes';
 import { switchLocale } from '../shell/language-switch';
 import { t } from '../../lib/i18n';
 import { type LandingModel, gutter } from './model';
@@ -12,7 +12,10 @@ export function SiteHeader({ landing }: { landing: LandingModel }) {
         <header
             className={`flex h-[68px] items-center justify-between gap-4 border-b border-solid border-brand-surface ${gutter}`}
         >
-            <Link href="/" className="flex shrink-0 items-center gap-[10px]">
+            <Link
+                href={home.url()}
+                className="flex shrink-0 items-center gap-[10px]"
+            >
                 <span className="h-[26px] w-[26px] shrink-0 rounded-[7px] bg-brand-accent" />
                 <span className="font-display text-[19px] leading-6 font-extrabold text-primary-soft">
                     Campus

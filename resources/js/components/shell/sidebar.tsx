@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react';
 import { show as profile } from '@/actions/App/Http/Controllers/ProfileController';
 import { logout } from '@/actions/App/Http/Controllers/Auth/LoginController';
 import { logout as platformLogout } from '@/actions/App/Http/Controllers/PlatformAuthController';
+import { index as feesIndex } from '@/actions/App/Http/Controllers/FeeController';
+import { index as teachingLogIndex } from '@/actions/App/Http/Controllers/TeachingLogController';
 import { index as teacherAnnouncements } from '@/actions/App/Http/Controllers/TeacherAnnouncementController';
 import { useT } from '../../lib/i18n';
 import LanguageSwitch from './language-switch';
@@ -349,9 +351,9 @@ export default function Sidebar({
                         {section.links.map((link) => {
                             const active = link.href === current;
                             const badge =
-                                link.href === '/fees'
+                                link.href === feesIndex.url()
                                     ? feeBadge
-                                    : link.href === '/teaching-log'
+                                    : link.href === teachingLogIndex.url()
                                       ? logBadge
                                       : link.href === teacherAnnouncements.url()
                                         ? announcementBadge
