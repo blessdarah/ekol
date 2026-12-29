@@ -55,7 +55,7 @@ class ReEnrolmentController extends Controller
 
         $rows = $class
             ? Enrolment::whereIn('id', $continuing->where('school_class_id', $class->id)->modelKeys())
-                ->with(['student.invoices.payments', 'student.invoices.exemption'])
+                ->with(['student.invoices.payments', 'student.invoices.exemption', 'student.invoices.lines'])
                 ->get()
                 ->sortBy(fn (Enrolment $enrolment) => $enrolment->student?->full_name)
                 ->values()

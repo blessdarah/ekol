@@ -127,7 +127,7 @@ export default function Login({
                         </span>
                         <span className="text-[13px] text-text-muted">
                             {t(
-                                'Pay fees by mobile money and follow attendance. No account needed.',
+                                'See school fees and receipts, and follow attendance. No account needed.',
                             )}
                         </span>
                     </span>

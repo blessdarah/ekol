@@ -9,7 +9,6 @@ use App\Models\DemoRequest;
 use App\Models\DemoSchoolBuilder;
 use App\Models\Invoice;
 use App\Models\Mark;
-use App\Models\MobilePayment;
 use App\Models\Scheme;
 use App\Models\School;
 use App\Models\SchoolVisit;
@@ -17,13 +16,11 @@ use App\Models\Student;
 use App\Models\Term;
 use App\Models\User;
 use App\Notifications\PlatformSignInCode;
-use BlessDarah\PhpCampay\Campay;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia as Assert;
-use Symfony\Component\HttpKernel\Exception\HttpException;
 
 function platformAdmin(): User
 {
@@ -121,7 +118,7 @@ test('a visit uses the platform identity with full school access and records cha
     $school = platformSchool();
     $this->actingAs($admin, 'platform')->post('http://admin.ekol.test/platform/schools/'.$school->id.'/visit')->assertRedirect('/dashboard');
     $visit = SchoolVisit::firstOrFail();
-    $this->get('http://admin.ekol.test/setup')->assertOk()->assertInertia(fn (Assert $page) => $page->where('platformVisit.school', $school->name)->where('shellUser.roleLabel', 'Campus super-admin'));
+    $this->get('http://admin.ekol.test/setup')->assertOk()->assertInertia(fn (Assert $page) => $page->where('platformVisit.school', $school->name)->where('shellUser.roleLabel', 'ekøl super-admin'));
     $this->get('http://admin.ekol.test/staff')->assertOk();
     $otherSchool = platformSchool('another-school');
     $this->post('http://admin.ekol.test/platform/schools/'.$otherSchool->id.'/visit')->assertConflict();
@@ -131,7 +128,7 @@ test('a visit uses the platform identity with full school access and records cha
         'cycle' => 'secondary', 'subsystem' => 'anglophone', 'currency' => 'XAF', 'timezone' => 'Africa/Douala', 'locale' => 'en',
     ])->assertSessionHasNoErrors();
     expect($school->fresh()->name)->toBe('Updated school');
-    expect(AuditEvent::where('action', 'visit.changed')->where('actor_id', $admin->id)->firstOrFail()->diff['by'])->toBe('Campus super-admin');
+    expect(AuditEvent::where('action', 'visit.changed')->where('actor_id', $admin->id)->firstOrFail()->diff['by'])->toBe('ekøl super-admin');
     $this->post('http://admin.ekol.test/platform/leave')->assertRedirect('/platform');
     expect($visit->fresh()->ended_at)->not->toBeNull();
     expect(AuditEvent::where('entity_id', $visit->id)->where('action', 'visit.ended')->count())->toBe(1);
@@ -269,22 +266,6 @@ test('demo links require a valid signature and the correct school host then sign
     expect(Auth::guard('web')->id())->toBe($demo->fresh()->demo_user_id);
     $this->get('http://'.$school->slug.'.ekol.test/dashboard')->assertOk()->assertInertia(fn (Assert $page) => $page->where('demoSchool.expires', $school->demo_expires_at->toDateString()));
     $this->get('http://'.$school->slug.'.ekol.test/staff/'.$demo->fresh()->demo_user_id.'/access')->assertForbidden();
-});
-
-test('demo mobile money cannot reach the gateway', function () {
-    $demo = platformDemo();
-    $school = app(DemoSchoolBuilder::class)->create($demo);
-    $gateway = Mockery::mock(Campay::class);
-    $gateway->shouldNotReceive('collect');
-    $student = Student::where('school_id', $school->id)->firstOrFail();
-    $invoice = Invoice::where('student_id', $student->id)->firstOrFail();
-    try {
-        MobilePayment::start($invoice, $student, 1000, '677123456', $gateway);
-        $this->fail('A demo payment must be refused.');
-    } catch (HttpException $error) {
-        expect($error->getStatusCode())->toBe(403);
-    }
-    expect(MobilePayment::count())->toBe(0);
 });
 
 test('demo extension is limited to once and expired demos close and are deleted a week later', function () {

@@ -8,7 +8,7 @@ import { type StudentFeesModel } from './model';
 
 /** The student, their guardian, and recording a payment. */
 export function StudentHeader({ fees }: { fees: StudentFeesModel }) {
-    const { student, invoice, setPaying, trail } = fees;
+    const { student, invoice, setPaying, setRecordingReceipt, trail } = fees;
 
     return (
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -40,7 +40,16 @@ export function StudentHeader({ fees }: { fees: StudentFeesModel }) {
                 >
                     {t('Student record')}
                 </Link>
-                {invoice && invoice.balance > 0 && (
+                {invoice && invoice.ministry.due > 0 && (
+                    <button
+                        type="button"
+                        onClick={() => setRecordingReceipt(true)}
+                        className={outlineButtonClass}
+                    >
+                        {t('Add ministry receipt')}
+                    </button>
+                )}
+                {invoice && invoice.school.balance > 0 && (
                     <button
                         type="button"
                         onClick={() => setPaying(true)}

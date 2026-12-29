@@ -58,7 +58,7 @@ class SchoolVisit extends Model
         AuditEvent::create([
             'school_id' => $this->school_id, 'actor_id' => $this->user_id,
             'entity' => 'school_visit', 'entity_id' => $this->id, 'action' => $action,
-            'diff' => ['by' => 'Campus super-admin'], 'occurred_at' => $this->ended_at ?? $this->started_at,
+            'diff' => ['by' => 'ekøl super-admin'], 'occurred_at' => $this->ended_at ?? $this->started_at,
         ]);
     }
 }

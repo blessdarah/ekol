@@ -20,7 +20,7 @@ class StudentController extends Controller
         $school = $this->schoolContext->school();
         $year = $this->schoolContext->year();
         $term = $this->schoolContext->term();
-        $target = $this->student($school, $student)->load(['guardians', 'invoices.payments', 'invoices.exemption']);
+        $target = $this->student($school, $student)->load(['guardians', 'invoices.payments', 'invoices.exemption', 'invoices.lines']);
         $private = (bool) $request->user()?->can('see-private-student-details');
 
         $enrolment = $year

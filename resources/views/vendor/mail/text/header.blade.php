@@ -1,2 +1,2 @@
 @props(['school' => null])
-{{ $school->name ?? __('Campus') }}
+{{ $school->name ?? __('ekøl') }}

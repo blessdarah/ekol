@@ -10,11 +10,15 @@ use App\Models\School;
 use App\Models\User;
 use BlessDarah\PhpCampay\Campay;
 use Carbon\CarbonImmutable;
+use Illuminate\Cache\DatabaseStore;
+use Illuminate\Cache\Repository;
+use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\DevCommands;
 use Illuminate\Mail\Markdown;
 use Illuminate\Notifications\Events\NotificationSending;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -46,6 +50,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureGates();
+        $this->configurePulseCache();
         $this->configurePulse();
 
         // Names typed by users must not become links or markup in emails.
@@ -56,7 +61,7 @@ class AppServiceProvider extends ServiceProvider
         });
         AuditEvent::creating(function (AuditEvent $event) {
             if (app()->bound('currentPlatformVisit')) {
-                $event->diff = [...($event->diff ?? []), 'by' => 'Campus super-admin'];
+                $event->diff = [...($event->diff ?? []), 'by' => 'ekøl super-admin'];
             }
         });
         Event::listen(NotificationSending::class, function ($event) {
@@ -82,7 +87,7 @@ class AppServiceProvider extends ServiceProvider
     }
 
     /**
-     * Pulse is for Campus super-admins only, on the admin site, where
+     * Pulse is for ekøl super-admins only, on the admin site, where
      * the platform guard holds who is signed in. Users are shown with
      * their school, and no email leaves for Gravatar.
      */
@@ -97,7 +102,7 @@ class AppServiceProvider extends ServiceProvider
         Pulse::user(fn (User $user): array => [
             'name' => $user->full_name,
             'extra' => $user->is_platform_admin
-                ? 'Campus super-admin'
+                ? 'ekøl super-admin'
                 : trim(($user->school->name ?? '').' · '.$user->role->label(), ' ·'),
             'avatar' => static::initialsAvatar($user->initials ?: mb_substr($user->full_name, 0, 2)),
         ]);
@@ -105,6 +110,29 @@ class AppServiceProvider extends ServiceProvider
         Livewire::component('pulse.school-exceptions', SchoolExceptions::class);
 
         DevCommands::artisan('pulse:check', 'pulse');
+    }
+
+    /**
+     * The database cache store Pulse uses. Laravel applies one
+     * serializable_classes setting to every store it builds, so this
+     * driver is what lets Pulse have a list of its own.
+     */
+    protected function configurePulseCache(): void
+    {
+        Cache::extend('pulse', function (Application $app, array $config): Repository {
+            $store = new DatabaseStore(
+                DB::connection($config['connection']),
+                $config['table'],
+                config('cache.prefix'),
+                $config['lock_table'] ?? 'cache_locks',
+                serializableClasses: $config['serializable_classes'],
+            );
+
+            return Cache::repository(
+                $store->setLockConnection(DB::connection($config['lock_connection'] ?? $config['connection'])),
+                $config,
+            );
+        });
     }
 
     /**

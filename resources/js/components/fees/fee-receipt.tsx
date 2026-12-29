@@ -15,7 +15,7 @@ export interface FeeReceiptProps {
     };
     currency: string;
     receipt: {
-        kind: 'digital' | 'counter';
+        kind: 'digital' | 'counter' | 'ministry';
         number: string | null;
         on: string;
         time: string;
@@ -29,7 +29,6 @@ export interface FeeReceiptProps {
         balance: number;
         due: number;
         paid: number;
-        can_pay: boolean;
         state: 'paid' | 'partial';
         next: { amount: number; due_on: string } | null;
         covers: { name: string; amount: number }[];
@@ -55,6 +54,25 @@ function figure(amount: number): string {
     return new Intl.NumberFormat(numberLocale(), {
         maximumFractionDigits: 2,
     }).format(amount);
+}
+
+/** Who signs: the ministry took its own money, the school only checked it. */
+function signedBy(receipt: FeeReceiptProps['receipt']): string {
+    return receipt.kind === 'ministry' ? t('Checked by') : t('Received by');
+}
+
+/** When it was paid. A ministry receipt gives a day, not a time. */
+function paidAt(receipt: FeeReceiptProps['receipt']): string {
+    return receipt.kind === 'ministry'
+        ? dayMonth(receipt.on)
+        : `${dayMonth(receipt.on)} · ${receipt.time}`;
+}
+
+/** The money went to the ministry, so the school issues no receipt for it. */
+function documentName(receipt: FeeReceiptProps['receipt']): string {
+    return receipt.kind === 'ministry'
+        ? t('Ministry payment record')
+        : t('Official receipt');
 }
 
 function Label({ children }: { children: ReactNode }) {
@@ -125,7 +143,12 @@ export function ReceiptStamp({
                         lengthAdjust="spacingAndGlyphs"
                     >
                         {issuer.name.toUpperCase()} · {t('BURSARY')} ·{' '}
-                        {t('OFFICIAL RECEIPT')} ·{' '}
+                        {t(
+                            receipt.kind === 'ministry'
+                                ? 'MINISTRY PAYMENT'
+                                : 'OFFICIAL RECEIPT',
+                        )}{' '}
+                        ·{' '}
                     </textPath>
                 </text>
                 <text
@@ -266,9 +289,7 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                 <hr />
                 <div>
                     <Label>{t('Date')}</Label>
-                    <p>
-                        {dayMonth(receipt.on)} · {receipt.time}
-                    </p>
+                    <p>{paidAt(receipt)}</p>
                 </div>
                 <div>
                     <Label>{t('Student')}</Label>
@@ -304,7 +325,7 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                 </div>
                 <footer>
                     <Label>
-                        {t('Received by')} · {t('Signature')}
+                        {signedBy(receipt)} · {t('Signature')}
                     </Label>
                     <p>{receipt.by ?? t('Mobile money confirmation')}</p>
                 </footer>
@@ -330,7 +351,7 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                         )}
                     </div>
                     <div className="receipt-serial">
-                        <Label>{t('Official receipt')}</Label>
+                        <Label>{documentName(receipt)}</Label>
                         <p className="font-serif text-[19px] italic">
                             {t('School fees')}
                         </p>
@@ -338,7 +359,7 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                             Nº {receipt.number}
                         </p>
                         <p className="text-[10px] text-text-muted">
-                            {dayMonth(receipt.on)} · {receipt.time}
+                            {paidAt(receipt)}
                         </p>
                     </div>
                 </header>
@@ -358,7 +379,13 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                 </div>
                 <div className="receipt-columns">
                     <section className="receipt-amount">
-                        <Label>{t('Amount received')}</Label>
+                        <Label>
+                            {t(
+                                receipt.kind === 'ministry'
+                                    ? 'Amount confirmed'
+                                    : 'Amount received',
+                            )}
+                        </Label>
                         <p>
                             <strong>{figure(receipt.amount)}</strong>{' '}
                             <span>{currency}</span>
@@ -452,7 +479,7 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                 </div>
                 <footer className="receipt-footer">
                     <div className="receipt-signature">
-                        <Label>{t('Received by')}</Label>
+                        <Label>{signedBy(receipt)}</Label>
                         <p>
                             {receipt.by ?? t('Mobile money confirmation')}
                             <span>{t('Signature')}</span>
@@ -464,7 +491,7 @@ function CounterfoilReceipt(props: FeeReceiptProps) {
                     {Array.from(
                         { length: 4 },
                         () =>
-                            `${issuer.name} · ${t('Official receipt')} · ${receipt.number} · ${money(receipt.amount)} · `,
+                            `${issuer.name} · ${documentName(receipt)} · ${receipt.number} · ${money(receipt.amount)} · `,
                     ).join('')}
                 </div>
             </div>
@@ -491,7 +518,11 @@ function PhoneCounterReceipt({
             <header>
                 <SchoolMark issuer={issuer} />
                 <h1>{issuer.name}</h1>
-                <Label>{t('Official receipt · school fees')}</Label>
+                <Label>
+                    {receipt.kind === 'ministry'
+                        ? documentName(receipt)
+                        : t('Official receipt · school fees')}
+                </Label>
                 <p className="receipt-phone-amount">
                     {figure(receipt.amount)} <span>{currency}</span>
                 </p>
@@ -499,7 +530,8 @@ function PhoneCounterReceipt({
                     {receipt.words}
                 </p>
                 <p className="receipt-received">
-                    ✓ {t('Received')} {dayMonth(receipt.on)} · {receipt.time}
+                    ✓ {t(receipt.kind === 'ministry' ? 'Paid' : 'Received')}{' '}
+                    {paidAt(receipt)}
                 </p>
             </header>
             <div className="receipt-phone-details">
@@ -559,8 +591,8 @@ function PhoneCounterReceipt({
                     )}
                 </span>
                 <p>
-                    {t('Issued by :school on Campus.', { school: issuer.name })}{' '}
-                    {t('Received by')}{' '}
+                    {t('Issued by :school on ekøl.', { school: issuer.name })}{' '}
+                    {signedBy(receipt)}{' '}
                     {receipt.by ?? t('Mobile money confirmation')}.
                 </p>
             </div>
@@ -622,7 +654,7 @@ function PaymentConfirmation({
                     </span>
                 </ConfirmationLine>
                 <ConfirmationLine label={t('Date and time')}>
-                    {dayMonth(receipt.on)} · {receipt.time}
+                    {paidAt(receipt)}
                 </ConfirmationLine>
                 <ConfirmationLine label={t('Student')}>
                     {student.name}

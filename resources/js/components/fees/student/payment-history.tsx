@@ -20,12 +20,12 @@ export function PaymentHistory({ invoice }: { invoice: Invoice }) {
                     {invoice.payments.map((payment) => (
                         <li
                             key={payment.id}
-                            className="flex min-h-11 shrink-0 items-center gap-4 border-b border-solid border-border py-2 last:border-b-0"
+                            className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-4 gap-y-1 border-b border-solid border-border py-2 last:border-b-0"
                         >
-                            <span className="w-24 shrink-0 font-mono text-[13px] leading-4 text-text-muted">
+                            <span className="w-full shrink-0 font-mono text-[13px] leading-4 text-text-muted sm:w-24">
                                 {dayMonth(payment.on, false)}
                             </span>
-                            <span className="min-w-0 flex-1 text-[14px] leading-[18px] text-text">
+                            <span className="min-w-0 flex-1 basis-40 text-[14px] leading-[18px] text-text">
                                 {payment.method}
                                 {payment.reference
                                     ? t(' · ref :reference', {
@@ -34,12 +34,12 @@ export function PaymentHistory({ invoice }: { invoice: Invoice }) {
                                     : ''}
                                 {payment.by ? ` · ${payment.by}` : ''}
                             </span>
-                            <span className="w-[120px] shrink-0 text-right font-mono text-[14px] leading-[18px] text-text">
+                            <span className="shrink-0 text-right font-mono text-[14px] leading-[18px] text-text sm:w-[120px]">
                                 {figure(payment.amount)}
                             </span>
                             <Link
                                 href={receipt.url(payment.id)}
-                                className="w-[130px] shrink-0 text-right text-[13px] leading-4 font-medium text-primary hover:underline"
+                                className="w-full shrink-0 text-[13px] leading-4 font-medium text-primary hover:underline sm:w-[130px] sm:text-right"
                             >
                                 {t('Receipt')} {payment.receipt ?? ''}
                             </Link>

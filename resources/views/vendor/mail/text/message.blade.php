@@ -17,9 +17,9 @@
 <x-slot:footer>
 <x-mail::footer>
 @if ($school)
-{{ __('Sent by :school through Campus', ['school' => $school->name]) }}
+{{ __('Sent by :school through ekøl', ['school' => $school->name]) }}
 @else
-{{ __('© Campus · school management for Cameroon') }}
+{{ __('© ekøl · school management for Cameroon') }}
 @endif
 </x-mail::footer>
 </x-slot:footer>

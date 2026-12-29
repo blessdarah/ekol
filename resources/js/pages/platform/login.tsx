@@ -4,6 +4,7 @@ import {
     verify,
     show,
 } from '@/actions/App/Http/Controllers/PlatformAuthController';
+import BrandLogo from '@/components/brand-logo';
 import {
     ErrorText,
     fieldInputClass,
@@ -21,9 +22,12 @@ export default function PlatformLogin({
         <main className="flex min-h-screen items-center justify-center bg-surface px-4 font-auth text-text">
             <Head title={t('Platform sign in')} />
             <section className="flex w-full max-w-[420px] flex-col gap-6 rounded-xl border border-border bg-white p-8">
-                <p className="font-mono text-xs tracking-[0.06em] text-primary">
-                    CAMPUS · PLATFORM
-                </p>
+                <div className="flex items-center justify-between">
+                    <BrandLogo />
+                    <span className="font-mono text-xs tracking-[0.06em] text-text-muted uppercase">
+                        {t('Platform')}
+                    </span>
+                </div>
                 <div className="flex flex-col gap-2">
                     <h1 className="font-display text-[32px] font-extrabold tracking-tight">
                         {t(
@@ -36,7 +40,7 @@ export default function PlatformLogin({
                         {t(
                             awaitingCode
                                 ? 'Enter the six-digit code. It expires in 10 minutes.'
-                                : 'For Campus super-admin accounts. Every sign-in requires an email code.',
+                                : 'For ekøl super-admin accounts. Every sign-in requires an email code.',
                         )}
                     </p>
                 </div>

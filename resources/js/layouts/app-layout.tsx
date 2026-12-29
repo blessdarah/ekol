@@ -82,7 +82,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 <div className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 bg-warning-tint px-6 py-3 font-auth text-[13px] text-warning print:hidden">
                     <div>
                         <strong>
-                            {t('You are in :school as Campus super-admin', {
+                            {t('You are in :school as ekøl super-admin', {
                                 school: props.platformVisit.school,
                             })}
                         </strong>
@@ -113,7 +113,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         </strong>
                         <p>
                             {t('Open until')} {props.demoSchool.expires} ·{' '}
-                            {t('mobile money and messages are off')}
+                            {t('messages are off')}
                         </p>
                     </div>
                     <Link

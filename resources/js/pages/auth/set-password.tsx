@@ -4,7 +4,7 @@ import { login } from '@/routes';
 import { useState, type FormEvent } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Auth/StaffInvitationController';
 import { FlowSteps } from '../../components/staff/ui';
-import { LogoMark } from '../../layouts/auth-layout';
+import BrandLogo from '../../components/brand-logo';
 
 interface SetPasswordProps {
     token: string;
@@ -63,7 +63,7 @@ function SetPassword({ token, schoolName, member }: SetPasswordProps) {
             <Head title={t('Set your password')} />
             <aside className="hidden w-[440px] shrink-0 flex-col justify-between border-r border-solid border-border bg-surface px-12 py-10 lg:flex">
                 <div className="flex flex-col gap-20">
-                    <LogoMark />
+                    <BrandLogo />
                     {member && (
                         <div className="flex flex-col gap-3">
                             <p className="text-[11px] leading-[14px] font-semibold tracking-[0.06em] text-text-muted uppercase">

@@ -4,16 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Models\MobilePayment;
 use App\Models\Money;
-use BlessDarah\PhpCampay\Campay;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
 /**
- * The bursar's log of what parents paid by mobile money: what went
- * through, what is still waiting on the parent's phone, what failed.
+ * What parents paid by mobile money while ekøl still took it. Read
+ * only: no new request can be made, and the ones still open when it was
+ * dropped are followed up by the payments:check-mobile command.
  */
 class MobilePaymentController extends Controller
 {
@@ -65,33 +64,5 @@ class MobilePaymentController extends Controller
                 'total' => $listed->total(),
             ],
         ]);
-    }
-
-    /**
-     * Ask Campay again about a request still waiting or unconfirmed.
-     */
-    public function check(Request $request, string $payment, Campay $campay): RedirectResponse
-    {
-        $school = $this->schoolContext->school();
-        $target = MobilePayment::where('school_id', $school->id)->whereKey($payment)->firstOrFail();
-
-        if (! $target->isOpen()) {
-            return back();
-        }
-
-        $target->refreshStatus($campay);
-
-        $this->notify(match ($target->status) {
-            MobilePayment::SUCCESSFUL => 'The payment went through and is on the student’s account.',
-            MobilePayment::FAILED => 'The payment did not go through.',
-            MobilePayment::TIMED_OUT => 'The operator has not confirmed this payment yet. It is checked again automatically.',
-            default => 'Still waiting for the parent to approve.',
-        }, match ($target->status) {
-            MobilePayment::SUCCESSFUL => 'success',
-            MobilePayment::FAILED => 'error',
-            default => 'info',
-        });
-
-        return back();
     }
 }

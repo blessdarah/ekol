@@ -30,7 +30,7 @@ export interface ShellUser {
     email?: string | null;
     roleLabel: string;
     portal?: 'teacher' | 'admin';
-    /** Every school on Campus that knows this person's email. */
+    /** Every school on ekøl that knows this person's email. */
     schools?: {
         name: string;
         code: string;

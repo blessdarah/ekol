@@ -86,7 +86,7 @@ class FeePlan extends Model
      * the student is not new. A plan set before items existed bills
      * its one annual amount as school fees.
      *
-     * @return list<array{fee_item_id: string|null, name: string, position: int, is_spread: bool, amount: string}>
+     * @return list<array{fee_item_id: string|null, name: string, position: int, is_spread: bool, amount: string, paid_to_ministry: bool}>
      */
     public function lines(bool $newStudent): array
     {
@@ -96,7 +96,7 @@ class FeePlan extends Model
             ->get();
 
         if ($amounts->isEmpty()) {
-            return [['fee_item_id' => null, 'name' => FeeItem::TUITION, 'position' => 1, 'is_spread' => true, 'amount' => $this->annual_amount]];
+            return [['fee_item_id' => null, 'name' => FeeItem::TUITION, 'position' => 1, 'is_spread' => true, 'amount' => $this->annual_amount, 'paid_to_ministry' => false]];
         }
 
         $lines = [];
@@ -111,6 +111,7 @@ class FeePlan extends Model
                     'position' => $item->position,
                     'is_spread' => $item->is_spread,
                     'amount' => $row->amount,
+                    'paid_to_ministry' => $item->paid_to_ministry,
                 ];
             }
         }

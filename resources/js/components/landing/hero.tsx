@@ -25,13 +25,13 @@ export function Hero({ roles, sizes, dialCode }: LandingProps) {
                 </h1>
                 <p className="max-w-[560px] text-[18px] leading-7 text-primary-muted">
                     {t(
-                        'Campus moves your students, marks, fees and timetable online in a day. Your first term is free, and we do the setup with you.',
+                        'ekøl moves your students, marks, fees and timetable online in a day. Your first term is free, and we do the setup with you.',
                     )}
                 </p>
                 <ul className="flex flex-col gap-3">
                     <Tick>{t('Report cards in an afternoon, not a week')}</Tick>
                     <Tick>
-                        {t('Every payment receipted, cash or mobile money')}
+                        {t('Every payment receipted, cash, bank or ministry')}
                     </Tick>
                     <Tick>
                         {t('Parents reached on WhatsApp, in English or French')}

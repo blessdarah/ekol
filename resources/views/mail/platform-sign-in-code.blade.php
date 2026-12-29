@@ -1,7 +1,7 @@
 <x-mail::message :preheader="__('It expires in 10 minutes. Never share this code.')">
 <x-mail::heading>{{ __('Your sign-in code') }}</x-mail::heading>
 
-{{ __('Enter this code to finish signing in to the Campus platform.') }}
+{{ __('Enter this code to finish signing in to the ekøl platform.') }}
 
 <x-mail::code :code="$code" />
 

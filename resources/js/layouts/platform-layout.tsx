@@ -8,6 +8,7 @@ import {
     signups,
 } from '@/actions/App/Http/Controllers/PlatformController';
 import { logout } from '@/actions/App/Http/Controllers/PlatformAuthController';
+import BrandLogo from '@/components/brand-logo';
 import Toasts from '@/components/shell/toasts';
 import { useT } from '@/lib/i18n';
 
@@ -40,18 +41,11 @@ export default function PlatformLayout({
             <Head title={t(title)} />
             <aside className="flex shrink-0 flex-col justify-between gap-8 bg-text p-3 text-primary-soft lg:sticky lg:top-0 lg:h-screen lg:w-[232px] lg:py-5">
                 <div className="flex flex-col gap-7">
-                    <div className="flex items-center gap-2.5 px-2">
-                        <span className="flex size-7 items-center justify-center rounded-[7px] bg-brand-accent font-display text-[13px] font-extrabold text-brand-bg">
-                            C
+                    <div className="flex flex-col items-start gap-1.5 px-2">
+                        <BrandLogo onDark />
+                        <span className="font-mono text-[11px] tracking-[0.06em] text-primary-muted uppercase">
+                            {t('Platform')}
                         </span>
-                        <div>
-                            <div className="font-display text-[15px] font-bold">
-                                Campus
-                            </div>
-                            <div className="font-mono text-[11px] tracking-[0.06em] text-primary-muted">
-                                PLATFORM
-                            </div>
-                        </div>
                     </div>
                     <nav
                         className="flex flex-wrap gap-0.5 lg:flex-col"

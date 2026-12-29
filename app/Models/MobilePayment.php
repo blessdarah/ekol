@@ -15,9 +15,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * A parent paying school fees from their phone through Campay. It is a
- * request until the operator answers: only a successful one becomes a
- * payment on the invoice, with its receipt.
+ * A parent's request to pay school fees by mobile money, from when
+ * ekøl still took it. None can be opened any more; one still open is
+ * followed until the operator answers, so money it took is not lost.
  *
  * @property string $id
  * @property string $school_id
@@ -60,14 +60,7 @@ class MobilePayment extends Model
     public const array OPEN = [self::PENDING, self::TIMED_OUT];
 
     /**
-     * How long the parent is shown the prompt before being told it was
-     * not approved. The request itself stays open a little longer.
-     */
-    public const int APPROVAL_SECONDS = 120;
-
-    /**
-     * A request with no answer after this long stops blocking a new one
-     * and is marked timed out.
+     * A request with no answer after this long is marked timed out.
      */
     public const int GIVE_UP_MINUTES = 10;
 
@@ -82,13 +75,6 @@ class MobilePayment extends Model
      * request.
      */
     public const int RECHECK_MINUTES = 5;
-
-    /**
-     * How many requests a student may have open at once. Each open one
-     * is asked about until CONFIRM_HOURS, so past this a parent is
-     * shown the latest one instead of sending another prompt.
-     */
-    public const int MAX_OPEN_PER_STUDENT = 3;
 
     protected $fillable = [
         'school_id',
@@ -118,21 +104,6 @@ class MobilePayment extends Model
     }
 
     /**
-     * The network a Cameroonian number belongs to, from its first digits,
-     * or null when it is not a mobile money number.
-     */
-    public static function operatorFor(string $phone): ?string
-    {
-        $digits = static::localDigits($phone);
-
-        return match (true) {
-            preg_match('/^6(7\d|8[0-4]|5[0-4])\d{6}$/', $digits) === 1 => 'MTN',
-            preg_match('/^6(9\d|5[5-9])\d{6}$/', $digits) === 1 => 'Orange',
-            default => null,
-        };
-    }
-
-    /**
      * The nine digits of a Cameroonian number, without +237 or spaces.
      */
     public static function localDigits(string $phone): string
@@ -140,89 +111,6 @@ class MobilePayment extends Model
         $digits = (string) preg_replace('/\D/', '', $phone);
 
         return strlen($digits) > 9 ? substr($digits, -9) : $digits;
-    }
-
-    /**
-     * Ask Campay to send the payment prompt to the parent's phone. A
-     * request Campay refuses is kept as failed, so the parent sees why.
-     * The student is locked while the request is opened, so two taps or
-     * two tabs cannot both open one: the second is handed the request
-     * already waiting instead. Campay is asked only once that row is
-     * committed, so money it collects always has a request to land on.
-     */
-    public static function start(Invoice $invoice, Student $student, int $amount, string $phone, Campay $campay): self
-    {
-        abort_if(School::whereKey($student->school_id)->where('is_demo', true)->exists(), 403, 'Mobile money is off in demo schools.');
-        $digits = static::localDigits($phone);
-
-        [$request, $opened] = DB::transaction(function () use ($invoice, $student, $amount, $digits): array {
-            $lock = DB::getDriverName() === 'pgsql' ? 'for no key update' : true;
-            Student::withoutGlobalScopes()->whereKey($student->id)->lock($lock)->first();
-            $waiting = static::waitingFor($student) ?? static::latestOpenWhenAtCap($student);
-
-            return $waiting !== null ? [$waiting, false] : [static::create([
-                'school_id' => $student->school_id,
-                'student_id' => $student->id,
-                'invoice_id' => $invoice->id,
-                'amount' => Money::decimal($amount * 100),
-                'phone' => $digits,
-                'operator' => static::operatorFor($digits),
-                'status' => static::PENDING,
-            ]), true];
-        });
-
-        if (! $opened) {
-            return $request;
-        }
-
-        try {
-            $answer = static::decode($campay->collect([
-                'amount' => (string) $amount,
-                'currency' => 'XAF',
-                'from' => '237'.$digits,
-                'description' => mb_substr("School fees - {$student->full_name}", 0, 100),
-                'external_reference' => $request->id,
-            ]));
-            $reference = is_string($answer['reference'] ?? null) ? $answer['reference'] : null;
-
-            if ($reference === null) {
-                return $request->fail('unreachable');
-            }
-
-            $request->update(['reference' => $reference, 'checked_at' => now()]);
-        } catch (CampayException $exception) {
-            $said = static::campaySaid($exception);
-            Log::warning('Campay collection request failed.', ['mobile_payment' => $request->id, 'error' => $exception->getMessage(), 'campay' => $said]);
-
-            return $request->fail($exception->getCode() >= 400 && $exception->getCode() < 500 ? 'rejected' : 'unreachable');
-        }
-
-        return $request;
-    }
-
-    /**
-     * The student's latest open request, when they already have as many
-     * open as MAX_OPEN_PER_STUDENT allows.
-     */
-    protected static function latestOpenWhenAtCap(Student $student): ?self
-    {
-        $open = static::where('student_id', $student->id)
-            ->whereIn('status', static::OPEN)
-            ->where('created_at', '>=', now()->subHours(static::CONFIRM_HOURS));
-
-        return (clone $open)->count() >= static::MAX_OPEN_PER_STUDENT ? $open->latest()->first() : null;
-    }
-
-    /**
-     * The request a student's parent is still being prompted for, if any.
-     */
-    public static function waitingFor(Student $student): ?self
-    {
-        return static::where('student_id', $student->id)
-            ->where('status', static::PENDING)
-            ->where('created_at', '>=', now()->subMinutes(static::GIVE_UP_MINUTES))
-            ->latest()
-            ->first();
     }
 
     /**
@@ -262,15 +150,6 @@ class MobilePayment extends Model
     public function isOpen(): bool
     {
         return in_array($this->status, static::OPEN, true);
-    }
-
-    /**
-     * Whether the parent should still be waiting for the prompt.
-     */
-    public function awaitingApproval(): bool
-    {
-        return $this->status === static::PENDING
-            && $this->created_at->diffInSeconds(now()) < static::APPROVAL_SECONDS;
     }
 
     public function tooOld(): bool
@@ -328,7 +207,7 @@ class MobilePayment extends Model
             }
 
             $invoice = Invoice::lockForLedger($fresh->invoice_id);
-            $overpaid = max(0, $collected - $invoice->ledgerMinor()['balance']);
+            $overpaid = max(0, $collected - $invoice->ledgerMinor()['school']['balance']);
             $operatorReference = $answer['operator_reference'] ?? null;
             $payment = $invoice->recordPayment(
                 Money::decimal($collected),

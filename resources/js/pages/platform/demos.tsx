@@ -158,7 +158,7 @@ export default function Demos({
             {selected.link && (
                 <div className="flex flex-col gap-3">
                     <a
-                        href={`https://wa.me/${selected.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(t('Your Campus demo school is ready. Try it here:') + ' ' + selected.link)}`}
+                        href={`https://wa.me/${selected.whatsapp.replace(/\D/g, '')}?text=${encodeURIComponent(t('Your ekøl demo school is ready. Try it here:') + ' ' + selected.link)}`}
                         target="_blank"
                         rel="noreferrer"
                         className={`${solidButtonClass} h-auto min-h-10 py-2`}
@@ -223,7 +223,7 @@ export default function Demos({
                 action(selected, 'close', 'Close, not interested')}
             <p className="text-xs leading-[18px] text-text-muted">
                 {t(
-                    'Demo schools contain sample data. Mobile money and messages are off, so nothing real is charged or sent. The WhatsApp button opens a prepared message for you to send.',
+                    'Demo schools contain sample data. Messages are off, so nothing real is sent. The WhatsApp button opens a prepared message for you to send.',
                 )}
             </p>
         </>

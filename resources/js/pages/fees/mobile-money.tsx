@@ -4,10 +4,7 @@ import {
     receipt,
     student,
 } from '@/actions/App/Http/Controllers/FeePaymentController';
-import {
-    check,
-    index,
-} from '@/actions/App/Http/Controllers/MobilePaymentController';
+import { index } from '@/actions/App/Http/Controllers/MobilePaymentController';
 import { FeesHeader, amberText, figure } from '../../components/fees/ui';
 import { OperatorBadge, spacedPhone } from '../../components/pay/ui';
 import { capsLabelClass } from '../../components/structure/ui';
@@ -126,12 +123,13 @@ function MobileMoney({
 
     return (
         <div className="flex flex-col gap-5">
-            <Head title={t('Mobile money payments')} />
+            <Head title={t('Past mobile money payments')} />
             <FeesHeader
-                active="mobile"
-                title={t('Mobile money payments')}
+                active="ministry"
+                trail={[{ label: t('Past mobile money payments') }]}
+                title={t('Past mobile money payments')}
                 meta={t(
-                    'what parents paid from their phones, recorded on each student’s account',
+                    'what parents paid from their phones before ekøl stopped taking mobile money',
                 )}
             />
 
@@ -182,9 +180,7 @@ function MobileMoney({
             {requests.rows.length === 0 ? (
                 <p className="rounded-md bg-surface p-4 text-[13px] leading-[19px] text-text">
                     {filters.show === 'all'
-                        ? t(
-                              'No parent has paid by mobile money yet. Parents pay from the “Pay school fees” link on your school’s sign-in page.',
-                          )
+                        ? t('No parent paid by mobile money.')
                         : t('No payment matches.')}
                 </p>
             ) : (
@@ -285,24 +281,6 @@ function MobileMoney({
                                         )}
                                     </span>
                                     <span className="flex w-[100px] shrink-0 justify-end">
-                                        {(row.status === 'pending' ||
-                                            row.status === 'timed_out') && (
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    router.post(
-                                                        check.url(row.id),
-                                                        {},
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                                className="text-[13px] font-medium text-primary hover:underline"
-                                            >
-                                                {t('Check now')}
-                                            </button>
-                                        )}
                                         {row.receipt && (
                                             <Link
                                                 href={receipt.url(

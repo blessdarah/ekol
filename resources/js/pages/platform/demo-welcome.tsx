@@ -1,4 +1,5 @@
 import { Form, Head } from '@inertiajs/react';
+import BrandLogo from '@/components/brand-logo';
 import { solidButtonClass } from '@/components/structure/ui';
 import { useT } from '@/lib/i18n';
 
@@ -15,8 +16,8 @@ export default function DemoWelcome({
     return (
         <main className="min-h-screen bg-white font-auth text-text">
             <Head title={t('Your demo school')} />
-            <header className="border-b border-border px-6 py-5 font-display text-xl font-bold text-primary">
-                Campus
+            <header className="border-b border-border px-6 py-5">
+                <BrandLogo />
             </header>
             <section className="mx-auto flex max-w-[540px] flex-col gap-6 px-6 py-10 sm:py-16">
                 <p className="text-xs font-semibold text-science">
