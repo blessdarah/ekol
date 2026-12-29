@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { login, parents } from '@/routes';
+import { home, login, parents } from '@/routes';
 import BrandLogo from '../brand-logo';
 import { switchLocale } from '../shell/language-switch';
 import { t } from '../../lib/i18n';
@@ -13,7 +13,7 @@ export function SiteHeader({ landing }: { landing: LandingModel }) {
         <header
             className={`flex h-[68px] items-center justify-between gap-4 border-b border-solid border-brand-surface ${gutter}`}
         >
-            <Link href="/" className="flex shrink-0 items-center">
+            <Link href={home.url()} className="flex shrink-0 items-center">
                 <BrandLogo onDark className="h-7" />
             </Link>
             <nav
