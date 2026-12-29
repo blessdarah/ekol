@@ -89,11 +89,13 @@ class AppServiceProvider extends ServiceProvider
     /**
      * Pulse is for ekøl super-admins only, on the admin site, where
      * the platform guard holds who is signed in. Users are shown with
-     * their school, and no email leaves for Gravatar.
+     * their school, and no email leaves for Gravatar. The gate takes an
+     * optional user, or Laravel refuses it when only the platform guard
+     * is signed in.
      */
     protected function configurePulse(): void
     {
-        Gate::define('viewPulse', function (): bool {
+        Gate::define('viewPulse', function (?User $user = null): bool {
             $admin = Auth::guard('platform')->user();
 
             return $admin instanceof User && $admin->is_platform_admin && $admin->school_id === null;
