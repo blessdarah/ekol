@@ -6,6 +6,7 @@ use App\Livewire\Pulse\SchoolExceptions as SchoolExceptionsCard;
 use App\Models\School;
 use App\Models\User;
 use App\Pulse\Recorders\SchoolExceptions;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Laravel\Pulse\Facades\Pulse;
@@ -25,6 +26,15 @@ test('only a signed-in super-admin opens the health dashboard, on the admin site
     $this->actingAs($staff)->get('http://admin.ekol.test/platform/pulse')->assertRedirect('/platform/login');
     $this->actingAs($admin, 'platform')->get('http://pulse-school.ekol.test/platform/pulse')->assertNotFound();
     $this->actingAs($admin, 'platform')->get('http://admin.ekol.test/platform/pulse')->assertOk();
+});
+
+test('a super-admin with no school sign-in opens the health dashboard', function () {
+    $admin = User::factory()->create(['role' => UserRole::Admin, 'school_id' => null]);
+    $admin->forceFill(['is_platform_admin' => true])->save();
+    // Not actingAs(), which would also make the platform guard the default one.
+    Auth::guard('platform')->login($admin);
+
+    $this->get('http://admin.ekol.test/platform/pulse')->assertOk();
 });
 
 test('errors are counted against the school they happen in and listed by school', function () {
