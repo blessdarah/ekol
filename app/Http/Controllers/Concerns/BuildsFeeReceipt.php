@@ -56,7 +56,7 @@ trait BuildsFeeReceipt
         return [
             'issuer' => [
                 'name' => $school->name, 'code' => $school->code, 'town' => $school->town,
-                'motto' => $school->motto, 'logo_url' => $school->logo_path ? "/storage/{$school->logo_path}" : null,
+                'motto' => $school->motto, 'logo_url' => $school->logoUrl(),
             ],
             'currency' => $school->currency,
             'receipt' => [

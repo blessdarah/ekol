@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import Stepper, { type Step } from '../components/auth/stepper';
 import BrandLogo from '../components/brand-logo';
 import LanguageSwitch from '../components/shell/language-switch';
+import SchoolMark from '../components/shell/school-mark';
 import Toasts from '../components/shell/toasts';
 import { useT } from '../lib/i18n';
 
@@ -26,7 +27,13 @@ function PrivacyNote() {
 export type BrandMiddle =
     | { variant: 'stepper'; steps: Step[]; active: number }
     | { variant: 'statement'; title: string; body: string }
-    | { variant: 'identity'; initials: string; name: string; address: string };
+    | {
+          variant: 'identity';
+          logo: string | null;
+          initials: string;
+          name: string;
+          address: string;
+      };
 
 export default function AuthLayout({
     middle,
@@ -64,9 +71,11 @@ export default function AuthLayout({
                     )}
                     {middle.variant === 'identity' && (
                         <div className="flex flex-col gap-4">
-                            <span className="flex h-16 w-16 items-center justify-center rounded-xl bg-primary font-display text-[24px] font-extrabold text-white">
-                                {middle.initials}
-                            </span>
+                            <SchoolMark
+                                logo={middle.logo}
+                                letters={middle.initials}
+                                className="h-16 w-16 rounded-xl text-[24px]"
+                            />
                             <p className="font-display text-[28px] leading-[1.2] font-bold text-text">
                                 {middle.name}
                             </p>
@@ -86,6 +95,18 @@ export default function AuthLayout({
                     {topbar && (
                         <div className="mb-6 flex justify-end text-[13px] sm:mb-10">
                             {topbar}
+                        </div>
+                    )}
+                    {middle.variant === 'identity' && middle.logo && (
+                        <div className="mb-6 flex items-center gap-3 lg:hidden">
+                            <SchoolMark
+                                logo={middle.logo}
+                                letters={middle.initials}
+                                className="h-12 w-12 rounded-lg text-[18px]"
+                            />
+                            <p className="min-w-0 font-display text-[18px] leading-[1.25] font-bold text-text">
+                                {middle.name}
+                            </p>
                         </div>
                     )}
                     {children}

@@ -198,3 +198,17 @@ test('an action tells the user what happened with a one-time message', function 
         ->assertSessionHasErrors('label')
         ->assertInertiaFlashMissing('toast');
 });
+
+test('every page carries the school logo for the menu, or none when there is no upload', function (?string $path, ?string $url) {
+    $user = shellAdmin(shellSchool(['logo_path' => $path]));
+
+    $this->actingAs($user)
+        ->get('http://shella.ekol.test/students')
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('school.code', 'SHA')
+            ->where('school.logo_url', $url));
+})->with([
+    'uploaded logo' => ['logos/1/crest.png', '/storage/logos/1/crest.png'],
+    'no logo' => [null, null],
+]);

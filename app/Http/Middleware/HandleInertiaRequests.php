@@ -101,6 +101,7 @@ class HandleInertiaRequests extends Middleware
             'name' => $school->name,
             'code' => $school->code,
             'slug' => $school->slug,
+            'logo_url' => $school->logoUrl(),
             'sections' => $school->sections,
             'role' => $request->user()?->role->value,
         ];

@@ -232,6 +232,14 @@ class School extends Model
     }
 
     /**
+     * Where the browser finds the uploaded logo, if there is one.
+     */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path ? "/storage/{$this->logo_path}" : null;
+    }
+
+    /**
      * The full address of the logo for an email. Mail apps do not draw
      * SVG, so a school with one gets its initials instead.
      */

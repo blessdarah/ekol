@@ -153,7 +153,7 @@ class TermReportController extends Controller
             'code' => $school->code,
             'motto' => $school->motto,
             'town' => $school->town,
-            'logo_url' => $school->logo_path ? "/storage/{$school->logo_path}" : null,
+            'logo_url' => $school->logoUrl(),
         ];
     }
 
