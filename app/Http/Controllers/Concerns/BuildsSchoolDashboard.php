@@ -95,6 +95,9 @@ trait BuildsSchoolDashboard
     }
 
     /**
+     * Keep a section for two minutes. Build plain arrays only: the cache
+     * does not restore objects, collections included.
+     *
      * @template TValue
      *
      * @param  Closure(): TValue  $build
@@ -102,7 +105,7 @@ trait BuildsSchoolDashboard
      */
     protected function rememberDashboard(School $school, ?AcademicYear $year, ?Term $term, string $range, string $section, Closure $build): mixed
     {
-        $key = implode(':', ['school-dashboard-v1', $school->id, $year->id ?? '-', $term->id ?? '-', $range, app()->getLocale(), now($school->timezone)->toDateString(), $section]);
+        $key = implode(':', ['school-dashboard-v2', $school->id, $year->id ?? '-', $term->id ?? '-', $range, app()->getLocale(), now($school->timezone)->toDateString(), $section]);
 
         return Cache::remember($key, 120, $build);
     }
@@ -146,7 +149,7 @@ trait BuildsSchoolDashboard
             'collected' => Money::number((int) $totals->paid),
             'overdue' => Money::number((int) $totals->overdue),
             'overdue_students' => (int) $totals->overdue_students,
-            'series' => $series,
+            'series' => array_values($series->all()),
             'today' => $series->search(fn (array $point) => $point['starts_on'] <= $today->toDateString() && $point['ends_on'] >= $today->toDateString()),
         ];
     }

@@ -27,6 +27,7 @@ use App\Models\Subject;
 use App\Models\Term;
 use App\Models\TimetableSlot;
 use App\Models\User;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -157,4 +158,21 @@ test('dashboard fee series use net installment summaries and exact daily payment
         ->where('fees.due', 31.1)->where('fees.collected', 0.6)->where('fees.overdue', 15.1)
         ->where('fees.series.0.due', 0.3)->where('fees.series.2.due', 15.7)
         ->where('fees.series.4.collected', 0.6)->where('fees.series.5.collected', null));
+});
+
+test('the dashboard reads the same from the database cache on reload', function () {
+    config(['cache.default' => 'database']);
+    $this->travelTo('2025-10-01 09:00:00');
+    $world = aggregateDashboardWorld('aggregatereload');
+    $slots = aggregateDashboardSlots($world);
+    Attendance::create(['timetable_slot_id' => $slots[0]->id, 'student_id' => $world['students'][0]->id, 'date' => '2025-10-01', 'status' => 'present']);
+
+    foreach (['', '?range=year'] as $query) {
+        $first = $this->actingAs($world['admin'])->get('http://aggregatereload.ekol.test/dashboard'.$query)->assertOk()->inertiaProps();
+        $reloaded = $this->get('http://aggregatereload.ekol.test/dashboard'.$query)->assertOk()->inertiaProps();
+
+        expect($first['fees']['series'])->toBeList()->not->toBeEmpty()
+            ->and(Arr::only($reloaded, ['fees', 'attendance', 'marks', 'schemes', 'results', 'levels', 'admissions']))
+            ->toBe(Arr::only($first, ['fees', 'attendance', 'marks', 'schemes', 'results', 'levels', 'admissions']));
+    }
 });
