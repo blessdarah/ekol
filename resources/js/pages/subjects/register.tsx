@@ -220,7 +220,7 @@ function Register({
                                             e.target.value.toUpperCase(),
                                         )
                                     }
-                                    className={`${fieldInputClass} font-mono`}
+                                    className={`${fieldInputClass} tabular-nums`}
                                 />
                                 <ErrorText message={errors.code} />
                             </label>
@@ -241,7 +241,7 @@ function Register({
                                                 e.target.value,
                                             )
                                         }
-                                        className="w-16 bg-transparent font-mono text-[16px] leading-5 font-normal text-text outline-none"
+                                        className="w-16 bg-transparent text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none"
                                     />
                                     <span className="text-[13px] leading-4 font-medium text-text-muted">
                                         {t('tests & exams')}
@@ -319,7 +319,7 @@ function Register({
                                     onChange={(e) =>
                                         setData('note', e.target.value)
                                     }
-                                    className={`${fieldInputClass} text-[14px]`}
+                                    className={fieldInputClass}
                                 />
                                 <ErrorText message={errors.note} />
                             </label>

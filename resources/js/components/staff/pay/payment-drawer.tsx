@@ -179,7 +179,7 @@ export function PaymentDrawer({
                             {t('Amount paid')}
                         </label>
                         <div
-                            className={`flex h-[52px] shrink-0 items-center justify-between rounded-md border-2 border-solid px-[14px] ${(over && units > 0n) || errors.amount ? 'border-danger' : 'border-border focus-within:border-primary'}`}
+                            className={`flex h-10 shrink-0 items-center justify-between rounded-md border border-solid px-[14px] ${(over && units > 0n) || errors.amount ? 'border-danger' : 'border-border focus-within:border-primary'}`}
                         >
                             <input
                                 id="salary-paid"
@@ -196,7 +196,7 @@ export function PaymentDrawer({
                                             .replace(/[^\d.]/g, ''),
                                     );
                                 }}
-                                className="w-full min-w-0 bg-transparent font-mono text-[22px] leading-7 text-text outline-none"
+                                className="w-full min-w-0 bg-transparent text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none"
                             />
                             <span className="shrink-0 text-[14px] leading-[18px] font-medium text-text-muted">
                                 {currency}

@@ -36,7 +36,7 @@ export function TeacherProgress({
                             )}
                             <span className="flex min-w-0 flex-col gap-[2px]">
                                 <span
-                                    className={`truncate text-[15px] leading-5 font-semibold ${teacher.id ? 'text-text' : amberText}`}
+                                    className={`truncate text-[14px] leading-[18px] font-medium ${teacher.id ? 'text-text' : amberText}`}
                                 >
                                     {teacher.name ?? t('No teacher')}
                                 </span>

@@ -119,7 +119,7 @@ export function PaymentDrawer({
                             {t('Amount received')}
                         </label>
                         <div
-                            className={`flex h-[52px] shrink-0 items-center justify-between rounded-md border-2 border-solid px-[14px] ${over || errors.amount ? 'border-danger' : 'border-primary'}`}
+                            className={`flex h-10 shrink-0 items-center justify-between rounded-md border border-solid px-[14px] ${over || errors.amount ? 'border-danger' : 'border-primary'}`}
                         >
                             <input
                                 id="payment-amount"
@@ -135,7 +135,7 @@ export function PaymentDrawer({
                                             .replace(/[^\d.]/g, ''),
                                     )
                                 }
-                                className="w-full min-w-0 bg-transparent font-mono text-[22px] leading-7 text-text outline-none"
+                                className="w-full min-w-0 bg-transparent text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none"
                             />
                             <span className="shrink-0 text-[14px] leading-[18px] font-medium text-text-muted">
                                 {currency}
@@ -261,7 +261,7 @@ export function PaymentDrawer({
                                 onChange={(e) =>
                                     setData('reference', e.target.value)
                                 }
-                                className="h-9 w-full rounded-md border border-solid border-border px-3 font-mono text-[13px] leading-4 font-normal text-text outline-none focus:border-primary"
+                                className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none focus:border-primary"
                             />
                         </label>
                         <div className="flex min-w-0 flex-1 flex-col gap-[6px] text-[13px] leading-4 font-medium text-text">

@@ -37,9 +37,9 @@ export function HoursDialog({
         reason: '',
     });
     const fieldClass =
-        'h-10 w-full rounded-md border border-solid border-border bg-white px-3 font-mono text-[15px] leading-5 text-text outline-none focus:border-primary';
+        'h-10 w-full rounded-md border border-solid border-border bg-white px-3 tabular-nums text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
     const smallSelectClass =
-        'h-9 rounded-md border border-solid border-border bg-white px-2 text-[13px] text-text outline-none focus:border-primary';
+        'h-9 rounded-md border border-solid border-border bg-white px-2 text-[14px] font-normal text-text outline-none focus:border-primary';
 
     useEffect(() => {
         function onKeyDown(event: KeyboardEvent) {

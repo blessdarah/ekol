@@ -115,7 +115,7 @@ export function ExemptionCard({
                                     e.target.value.replace(/[^\d.]/g, ''),
                                 )
                             }
-                            className="w-full min-w-0 bg-transparent font-mono text-[16px] leading-5 text-text outline-none"
+                            className="w-full min-w-0 bg-transparent text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none"
                         />
                         <span className="shrink-0 text-[13px] leading-4 text-text-muted">
                             {form.data.kind === 'percent'
@@ -150,7 +150,7 @@ export function ExemptionCard({
                         value={form.data.reason}
                         onChange={(e) => form.setData('reason', e.target.value)}
                         placeholder={t('Staff child, scholarship, hardship…')}
-                        className="h-9 w-full rounded-md border border-solid border-border px-3 text-[13px] leading-4 font-normal text-text outline-none focus:border-primary"
+                        className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary"
                     />
                     <ErrorText message={errors.reason} />
                 </label>

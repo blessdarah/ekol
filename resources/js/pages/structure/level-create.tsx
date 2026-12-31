@@ -124,7 +124,7 @@ function LevelCreate({
                                             e.target.value.toUpperCase(),
                                         )
                                     }
-                                    className={`${fieldInputClass} font-mono`}
+                                    className={`${fieldInputClass} tabular-nums`}
                                 />
                                 <ErrorText message={errors.code} />
                             </label>
@@ -273,7 +273,7 @@ function LevelCreate({
                                                 e.target.value,
                                             )
                                         }
-                                        className="w-14 bg-transparent font-mono text-[16px] leading-5 font-normal text-text outline-none"
+                                        className="w-14 bg-transparent text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none"
                                     />
                                     <span className="text-[13px] leading-4 font-normal text-text-muted">
                                         {t('classes')}

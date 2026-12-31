@@ -103,7 +103,7 @@ export function LevelPicker({
 }
 
 const cellInputClass =
-    'h-[30px] rounded-md border border-solid border-border bg-white px-[10px] text-[14px] leading-[18px] text-text outline-none focus:border-primary';
+    'h-[30px] rounded-md border border-solid border-border bg-white px-[10px] text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 export function ClassTable({
     classes,
@@ -230,7 +230,7 @@ export function ClassTable({
                                                 weekly_periods: e.target.value,
                                             })
                                         }
-                                        className="w-10 bg-transparent font-mono outline-none"
+                                        className="w-10 bg-transparent tabular-nums outline-none"
                                     />
                                     <span className="text-[12px] leading-4 text-text-muted">
                                         {t('per week')}
@@ -245,7 +245,7 @@ export function ClassTable({
                                     {t('Not offered in this class')}
                                 </span>
                                 <span
-                                    className={`${cellInputClass} flex w-32 shrink-0 items-center font-mono text-text-muted opacity-[0.64]`}
+                                    className={`${cellInputClass} flex w-32 shrink-0 items-center text-text-muted tabular-nums opacity-[0.64]`}
                                 >
                                     0
                                 </span>

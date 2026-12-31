@@ -82,7 +82,7 @@ export function UnplacedPanel({ mine }: { mine: MySchemeModel }) {
                                 topic: e.target.value,
                             })
                         }
-                        className="h-8 rounded-md border border-solid border-border bg-white px-2 text-[13px] outline-none focus:border-primary"
+                        className="h-8 rounded-md border border-solid border-border bg-white px-2 text-[14px] font-normal outline-none focus:border-primary"
                     />
                     <input
                         placeholder={t('Sub-topic (optional)')}
@@ -93,7 +93,7 @@ export function UnplacedPanel({ mine }: { mine: MySchemeModel }) {
                                 name: e.target.value,
                             })
                         }
-                        className="h-8 rounded-md border border-solid border-border bg-white px-2 text-[13px] outline-none focus:border-primary"
+                        className="h-8 rounded-md border border-solid border-border bg-white px-2 text-[14px] font-normal outline-none focus:border-primary"
                     />
                     <div className="flex items-center gap-2">
                         <input
@@ -109,7 +109,7 @@ export function UnplacedPanel({ mine }: { mine: MySchemeModel }) {
                                         ) || 1,
                                 })
                             }
-                            className="h-8 w-[56px] rounded-md border border-solid border-border bg-white px-2 font-mono text-[13px] outline-none focus:border-primary"
+                            className="h-8 w-[56px] rounded-md border border-solid border-border bg-white px-2 text-[14px] font-normal tabular-nums outline-none focus:border-primary"
                         />
                         <span className="text-[12px] text-text-muted">
                             {t('periods')}

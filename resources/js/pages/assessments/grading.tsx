@@ -45,7 +45,7 @@ const TONES = [
     'bg-danger',
 ];
 const cellClass =
-    'h-8 rounded-sm border border-solid border-transparent bg-transparent px-2 text-[13px] leading-4 text-text outline-none hover:border-border focus:border-primary focus:bg-white disabled:hover:border-transparent';
+    'h-8 rounded-sm border border-solid border-transparent bg-transparent px-2 text-[14px] leading-[18px] font-normal text-text outline-none hover:border-border focus:border-primary focus:bg-white disabled:hover:border-transparent';
 
 const draftOf = (band: Band): Draft => ({
     ...band,
@@ -135,7 +135,7 @@ function Grading({
                                             ),
                                         )
                                     }
-                                    className="w-full min-w-0 bg-transparent font-mono text-[16px] leading-5 text-text outline-none"
+                                    className="w-full min-w-0 bg-transparent text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none"
                                 />
                                 <span className="shrink-0 font-mono text-[12px] leading-4 text-text-muted">
                                     / {outOf}
@@ -218,7 +218,7 @@ function Grading({
                                                     letter: e.target.value.toUpperCase(),
                                                 })
                                             }
-                                            className={`${cellClass} w-12 shrink-0 text-center font-display text-[16px] font-bold`}
+                                            className={`${cellClass} w-12 shrink-0 text-center text-[14px] font-bold`}
                                         />
                                         <span className="flex w-[160px] shrink-0 items-center gap-1">
                                             <input
@@ -237,7 +237,7 @@ function Grading({
                                                         ),
                                                     })
                                                 }
-                                                className={`${cellClass} w-full min-w-0 font-mono`}
+                                                className={`${cellClass} w-full min-w-0 tabular-nums`}
                                             />
                                             <span className="text-text-muted">
                                                 –
@@ -258,7 +258,7 @@ function Grading({
                                                         ),
                                                     })
                                                 }
-                                                className={`${cellClass} w-full min-w-0 font-mono`}
+                                                className={`${cellClass} w-full min-w-0 tabular-nums`}
                                             />
                                         </span>
                                         <input

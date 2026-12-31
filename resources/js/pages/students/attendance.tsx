@@ -153,7 +153,7 @@ function Excuse({
                 placeholder={t(
                     'Reason, such as sick with a note from the parent',
                 )}
-                className="h-9 min-w-[240px] flex-1 rounded-md border border-solid border-border px-3 text-[13px] leading-4 text-text outline-none focus:border-primary"
+                className="h-9 min-w-[240px] flex-1 rounded-md border border-solid border-border px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary"
             />
             <button
                 type="submit"

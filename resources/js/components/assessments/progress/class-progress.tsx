@@ -37,7 +37,7 @@ export function ClassProgress({
                                 className="flex min-h-[68px] items-center gap-4 border-b border-solid border-border px-5 py-3 last:border-b-0"
                             >
                                 <span className="flex w-[200px] shrink-0 flex-col gap-[2px]">
-                                    <span className="truncate text-[15px] leading-5 font-semibold text-text">
+                                    <span className="truncate text-[14px] leading-[18px] font-medium text-text">
                                         {row.name}
                                     </span>
                                     <span className="truncate text-[13px] leading-4 text-text-muted">

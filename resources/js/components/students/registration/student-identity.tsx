@@ -123,7 +123,7 @@ export function StudentIdentity({
                 >
                     {t('Matricule')}
                     <span className="flex h-10 items-center justify-between rounded-md border border-solid border-border bg-surface px-3">
-                        <span className="font-mono text-[16px] leading-5 font-normal text-text">
+                        <span className="text-[14px] leading-[18px] font-normal text-text tabular-nums">
                             {props.matricule}
                         </span>
                         <span className="text-[12px] leading-4 font-medium text-text-muted">

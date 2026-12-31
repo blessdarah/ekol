@@ -48,7 +48,7 @@ export const fieldLabelClass =
     'text-[12px] leading-[1.35] font-medium text-text-muted';
 
 export const textInputClass =
-    'h-[44px] w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] text-text outline-none focus:border-primary';
+    'h-[44px] w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] font-normal text-text outline-none focus:border-primary';
 
 export const primaryButtonClass =
     'flex h-9 items-center justify-center rounded-md bg-primary px-4 text-[14px] font-semibold text-white hover:bg-primary-hover disabled:opacity-50';

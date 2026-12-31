@@ -171,7 +171,7 @@ function SetPassword({ token, schoolName, member }: SetPasswordProps) {
                                         }
                                         autoComplete="new-password"
                                         aria-describedby="password-rule"
-                                        className={`min-w-0 flex-1 bg-transparent font-mono text-[18px] leading-6 text-text outline-none ${visible ? '' : 'tracking-[0.18em]'}`}
+                                        className="min-w-0 flex-1 bg-transparent text-[14px] leading-[18px] font-normal text-text outline-none"
                                     />
                                     <button
                                         type="button"

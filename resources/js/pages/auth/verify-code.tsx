@@ -140,7 +140,7 @@ export default function VerifyCode({
                                         type="email"
                                         id="change-email-input"
                                         placeholder={t('New email address')}
-                                        className="h-9 rounded-lg border border-solid border-border bg-white px-3 text-[14px] text-text outline-none focus:border-primary"
+                                        className="h-9 rounded-lg border border-solid border-border bg-white px-3 text-[14px] font-normal text-text outline-none focus:border-primary"
                                     />
                                     <button
                                         type="button"

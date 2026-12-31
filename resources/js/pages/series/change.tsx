@@ -283,7 +283,7 @@ function ChangeSeries({ student, current, series, reasons }: ChangeProps) {
                                     onChange={(e) =>
                                         setData('note', e.target.value)
                                     }
-                                    className={`${fieldInputClass} text-[14px]`}
+                                    className={fieldInputClass}
                                 />
                                 <ErrorText message={errors.note} />
                             </label>

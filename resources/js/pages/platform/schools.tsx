@@ -236,7 +236,7 @@ export default function Schools({
                         defaultValue={filters.q}
                         placeholder={t('Name, town or address')}
                         aria-label={t('Search schools')}
-                        className={`${fieldInputClass} max-w-[260px] text-[14px]`}
+                        className={`${fieldInputClass} max-w-[260px]`}
                     />
                     <button className="text-[13px] font-medium text-primary">
                         {t('Search')}

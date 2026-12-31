@@ -39,7 +39,7 @@ export interface TopicEditorProps {
 }
 
 export const smallInput =
-    'h-8 rounded-md border border-solid border-border bg-white px-2 text-[13px] text-text outline-none focus:border-primary';
+    'h-8 rounded-md border border-solid border-border bg-white px-2 text-[14px] font-normal text-text outline-none focus:border-primary';
 
 export function weeksLabel(topic: Topic): string {
     if (topic.week_from === null) {

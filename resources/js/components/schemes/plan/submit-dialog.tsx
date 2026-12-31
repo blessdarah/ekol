@@ -133,7 +133,7 @@ export function SubmitDialog({
                                     ? t('What did you change?')
                                     : t('Anything to explain about the plan')
                             }
-                            className="w-full rounded-md border border-solid border-border bg-white px-3 py-2 text-[14px] leading-5 text-text outline-none focus:border-primary"
+                            className="w-full rounded-md border border-solid border-border bg-white px-3 py-2 text-[14px] leading-5 font-normal text-text outline-none focus:border-primary"
                         />
                         <ErrorText message={errors.note} />
                     </label>

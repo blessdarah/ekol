@@ -64,7 +64,7 @@ export function RollList({ register }: { register: RegisterModel }) {
                                           ? t('Anything known')
                                           : '—'
                                 }
-                                className={`h-8 min-w-0 rounded-sm bg-transparent px-2 text-[13px] leading-4 text-text-muted outline-none placeholder:text-text-muted focus:bg-white focus:text-text focus:outline focus:outline-1 focus:outline-primary ${
+                                className={`h-8 min-w-0 rounded-sm bg-transparent px-2 text-[14px] leading-[18px] font-normal text-text-muted outline-none placeholder:text-text-muted focus:bg-white focus:text-text focus:outline focus:outline-1 focus:outline-primary ${
                                     full ? 'flex-1' : 'w-[220px] shrink-0'
                                 }`}
                             />

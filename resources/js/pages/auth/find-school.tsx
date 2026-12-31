@@ -60,7 +60,7 @@ export default function FindSchool() {
                                     type="text"
                                     name="slug"
                                     placeholder={t('gbhs-bamenda')}
-                                    className={`${inputClass} font-mono`}
+                                    className={`${inputClass} tabular-nums`}
                                 />
                             </Field>
                             <div className="pt-2">

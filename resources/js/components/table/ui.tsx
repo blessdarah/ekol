@@ -670,7 +670,7 @@ export function TableToolbar({
                     placeholder={searchPlaceholder}
                     value={search}
                     onChange={(event) => onSearch(event.target.value)}
-                    className="min-w-0 flex-1 bg-transparent text-[14px] text-text outline-none placeholder:text-text-muted"
+                    className="min-w-0 flex-1 bg-transparent text-[14px] font-normal text-text outline-none placeholder:text-text-muted"
                 />
             </label>
             {fields.length > 0 && (

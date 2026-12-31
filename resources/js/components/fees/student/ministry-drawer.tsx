@@ -9,7 +9,7 @@ import { figure } from '../ui';
 import { type Invoice } from './model';
 
 const inputClass =
-    'h-10 w-full rounded-md border border-solid border-border px-3 font-mono text-[14px] leading-5 font-normal text-text outline-none focus:border-primary';
+    'h-10 w-full rounded-md border border-solid border-border px-3 tabular-nums text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 /** Copying a receipt a parent brought from the ministry's portal. */
 export function MinistryDrawer({

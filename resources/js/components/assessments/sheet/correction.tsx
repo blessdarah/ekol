@@ -50,7 +50,7 @@ export function Correction({
                             e.target.value.replace(/[^\d.]/g, ''),
                         )
                     }
-                    className="h-9 w-[110px] rounded-md border border-solid border-border bg-white px-3 text-right font-mono text-[14px] font-normal text-text outline-none focus:border-primary"
+                    className="h-9 w-[110px] rounded-md border border-solid border-border bg-white px-3 text-right text-[14px] font-normal text-text tabular-nums outline-none focus:border-primary"
                 />
             </label>
             <label className="flex min-w-[240px] flex-1 flex-col gap-[6px] text-[12px] leading-4 font-medium text-text">
@@ -60,7 +60,7 @@ export function Correction({
                     value={form.data.reason}
                     onChange={(e) => form.setData('reason', e.target.value)}
                     placeholder={t('What was wrong, and how you know')}
-                    className="h-9 w-full rounded-md border border-solid border-border bg-white px-3 text-[13px] font-normal text-text outline-none focus:border-primary"
+                    className="h-9 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] font-normal text-text outline-none focus:border-primary"
                 />
             </label>
             <div className="flex gap-2 pt-[22px]">

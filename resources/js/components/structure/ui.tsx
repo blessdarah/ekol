@@ -34,7 +34,7 @@ export const capsLabelClass =
 export const fieldLabelClass = 'text-[13px] leading-4 font-medium text-text';
 
 export const fieldInputClass =
-    'h-10 w-full rounded-md border border-solid border-border bg-white px-3 text-[16px] leading-5 text-text outline-none focus:border-primary';
+    'h-10 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 export const outlineButtonClass =
     'flex h-9 items-center justify-center rounded-md border border-solid border-border bg-white px-4 text-[13px] leading-4 font-medium text-text hover:bg-surface';
@@ -404,7 +404,7 @@ export function SearchPicker({
                                     setOpen(false);
                                 }
                             }}
-                            className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] text-text outline-none focus:border-primary"
+                            className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] font-normal text-text outline-none focus:border-primary"
                         />
                     </div>
                     <ul
@@ -572,8 +572,8 @@ export function Select({
 
     const triggerClass =
         size === 'compact'
-            ? `flex h-8 items-center justify-between gap-2 rounded-md border border-solid border-border bg-white px-2 text-[13px] text-text outline-none focus:border-primary ${className}`
-            : `flex h-10 w-full items-center justify-between gap-2 rounded-md border border-solid border-border bg-white px-3 text-[16px] leading-5 text-text outline-none focus:border-primary ${className}`;
+            ? `flex h-8 items-center justify-between gap-2 rounded-md border border-solid border-border bg-white px-2 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary ${className}`
+            : `flex h-10 w-full items-center justify-between gap-2 rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary ${className}`;
 
     return (
         <div ref={box} className="relative">
@@ -650,7 +650,7 @@ export function Select({
                                     setActive(0);
                                 }}
                                 onKeyDown={handleKeyDown}
-                                className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] text-text outline-none focus:border-primary"
+                                className="h-9 w-full rounded-md border border-solid border-border px-3 text-[14px] font-normal text-text outline-none focus:border-primary"
                             />
                         </div>
                     )}

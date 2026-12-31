@@ -28,7 +28,7 @@ export default function Segmented({
                         role="radio"
                         aria-checked={selected}
                         onClick={() => onChange(option.value)}
-                        className={`flex h-9 grow items-center justify-center rounded-lg border border-solid text-base leading-[18px] ${
+                        className={`flex h-9 grow items-center justify-center rounded-lg border border-solid text-[14px] leading-[18px] ${
                             selected
                                 ? 'border-primary bg-primary-tint font-semibold text-primary'
                                 : 'border-border font-medium text-text'

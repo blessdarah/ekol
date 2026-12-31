@@ -61,7 +61,7 @@ export default function PlatformLogin({
                                         pattern="[0-9]{6}"
                                         maxLength={6}
                                         required
-                                        className={`${fieldInputClass} font-mono tracking-[0.3em]`}
+                                        className={`${fieldInputClass} tracking-[0.3em] tabular-nums`}
                                     />
                                 </label>
                                 <ErrorText message={errors.code} />

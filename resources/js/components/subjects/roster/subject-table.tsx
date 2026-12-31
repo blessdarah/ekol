@@ -30,18 +30,18 @@ export function SubjectTable({ roster }: { roster: SubjectRosterModel }) {
                     <span className={`${headClass} min-w-[180px] flex-1`}>
                         {t('Subject')}
                     </span>
-                    <span className={`${headClass} w-[72px]`}>{t('Code')}</span>
-                    <span className={`${headClass} w-[104px]`}>
+                    <span className={`${headClass} w-14`}>{t('Code')}</span>
+                    <span className={`${headClass} w-[100px]`}>
                         {t('Department')}
                     </span>
-                    <span className={`${headClass} w-[110px]`}>
+                    <span className={`${headClass} w-[72px]`}>
                         {t('Levels')}
                     </span>
-                    <span className={`${headClass} w-16`}>{t('Coeff.')}</span>
-                    <span className={`${headClass} w-[200px]`}>
+                    <span className={`${headClass} w-14`}>{t('Coeff.')}</span>
+                    <span className={`${headClass} w-[172px]`}>
                         {t('Classes & teachers')}
                     </span>
-                    <span className={`${headClass} w-[84px]`}>
+                    <span className={`${headClass} w-[68px]`}>
                         {t('Periods')}
                     </span>
                     <span className="w-8 shrink-0" />
@@ -57,7 +57,7 @@ export function SubjectTable({ roster }: { roster: SubjectRosterModel }) {
                     <div
                         key={row.id}
                         onClick={() => router.visit(show.url(row.id))}
-                        className={`flex h-[62px] shrink-0 cursor-pointer items-center gap-3 border-b border-solid border-border px-4 py-2 last:rounded-b-lg last:border-b-0 ${tableRowClass({ index: position, selected: selection.has(row.id), interactive: true })}`}
+                        className={`flex h-14 shrink-0 cursor-pointer items-center gap-3 border-b border-solid border-border px-4 py-2 last:rounded-b-lg last:border-b-0 ${tableRowClass({ index: position, selected: selection.has(row.id), interactive: true })}`}
                     >
                         <span className="flex w-4 shrink-0">
                             <Checkbox
@@ -68,15 +68,15 @@ export function SubjectTable({ roster }: { roster: SubjectRosterModel }) {
                                 onChange={() => selection.toggle(row.id)}
                             />
                         </span>
-                        <span className="flex min-w-[180px] flex-1 flex-col">
+                        <span className="flex min-w-[180px] flex-1 flex-col gap-[2px]">
                             <Link
                                 href={show.url(row.id)}
                                 onClick={(event) => event.stopPropagation()}
-                                className="truncate text-[16px] leading-5 font-medium text-text hover:underline"
+                                className="truncate text-[14px] leading-[18px] font-medium text-text hover:underline"
                             >
                                 {row.name}
                             </Link>
-                            <span className="text-[13px] leading-4 text-text-muted">
+                            <span className="truncate text-[13px] leading-4 text-text-muted">
                                 {row.kind} ·{' '}
                                 <span
                                     className={
@@ -96,22 +96,22 @@ export function SubjectTable({ roster }: { roster: SubjectRosterModel }) {
                                 </span>
                             </span>
                         </span>
-                        <span className="w-[72px] shrink-0 font-mono text-[13px] leading-4 text-text">
+                        <span className="w-14 shrink-0 font-mono text-[13px] leading-4 text-text">
                             {row.code}
                         </span>
-                        <span className="w-[104px] shrink-0 truncate text-[13px] leading-4 text-text">
+                        <span className="w-[100px] shrink-0 truncate text-[14px] leading-[18px] text-text">
                             {row.department}
                         </span>
-                        <span className="w-[110px] shrink-0 truncate text-[13px] leading-4 text-text-muted">
+                        <span className="w-[72px] shrink-0 truncate text-[14px] leading-[18px] text-text">
                             {row.levels.join(', ') || '—'}
                         </span>
-                        <span className="w-16 shrink-0 font-mono text-[13px] leading-4 text-text">
+                        <span className="w-14 shrink-0 text-[14px] leading-[18px] text-text tabular-nums">
                             {row.coefficient ?? '—'}
                         </span>
-                        <span className="w-[200px] shrink-0">
+                        <span className="w-[172px] shrink-0">
                             <Staffing row={row} />
                         </span>
-                        <span className="w-[84px] shrink-0 font-mono text-[13px] leading-4 text-text">
+                        <span className="w-[68px] shrink-0 text-[14px] leading-[18px] text-text tabular-nums">
                             {t(':periods / wk', {
                                 periods: row.periods,
                             })}

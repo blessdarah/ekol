@@ -98,7 +98,7 @@ export function SchemeTable({
                                 />
                             </span>
                             <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                                <span className="truncate text-[15px] leading-5 font-semibold text-text">
+                                <span className="truncate text-[14px] leading-[18px] font-medium text-text">
                                     {row.subject}
                                 </span>
                                 <span className="truncate text-[13px] leading-4 text-text-muted">

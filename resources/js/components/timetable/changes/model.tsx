@@ -45,7 +45,7 @@ export interface ChangesProps {
 }
 
 export const inputClass =
-    'h-10 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] text-text outline-none focus:border-primary';
+    'h-10 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 export const MODES: { key: Mode; label: string }[] = [
     { key: 'cover', label: 'Cover a lesson' },

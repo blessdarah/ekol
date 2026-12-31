@@ -86,7 +86,7 @@ export interface Sibling {
 export const ORDINALS = ['1st', '2nd', '3rd', '4th', '5th', '6th'];
 
 export const smallInputClass =
-    'h-9 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] text-text outline-none focus:border-primary';
+    'h-9 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 export function YesNo({
     label,

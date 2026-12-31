@@ -139,7 +139,7 @@ export function MinutesInput({
                 onChange={(e) => setDraft(e.target.value.replace(/\D/g, ''))}
                 onBlur={commit}
                 onKeyDown={(e) => e.key === 'Enter' && commit()}
-                className="w-[34px] rounded-sm bg-transparent text-right outline-none hover:bg-primary-tint focus:bg-primary-tint"
+                className="w-[34px] rounded-sm bg-transparent text-right font-auth text-[14px] leading-[18px] text-text tabular-nums outline-none hover:bg-primary-tint focus:bg-primary-tint"
             />
             {t('min')}
         </span>
@@ -308,7 +308,7 @@ export function SchooldayZone({
                                 e.target.value &&
                                 save({ ...data, day_starts_at: e.target.value })
                             }
-                            className="h-[34px] w-[96px] rounded-md border border-solid border-border bg-white px-3 font-mono text-[14px] text-text outline-none focus:border-primary [&::-webkit-calendar-picker-indicator]:hidden"
+                            className="h-[34px] w-[96px] rounded-md border border-solid border-border bg-white px-3 text-[14px] font-normal text-text tabular-nums outline-none focus:border-primary [&::-webkit-calendar-picker-indicator]:hidden"
                         />
                     </label>
                     <div className="flex flex-col gap-[6px] text-[13px] leading-4 font-medium text-text">
@@ -402,7 +402,7 @@ export function SchooldayZone({
                                     }
                                     className={`w-[70px] shrink-0 rounded-sm bg-transparent outline-none hover:bg-primary-tint focus:bg-primary-tint ${
                                         row.is_break
-                                            ? 'text-[12px] leading-4 font-semibold tracking-[0.06em] text-text-muted uppercase'
+                                            ? 'text-[14px] leading-[18px] font-semibold tracking-[0.06em] text-text-muted uppercase'
                                             : 'text-[14px] leading-[18px] font-medium text-text'
                                     }`}
                                 />

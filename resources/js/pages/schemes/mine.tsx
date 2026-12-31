@@ -247,7 +247,7 @@ function MySchemes({ term, opening, schemes, toApprove }: MineProps) {
                                             className="flex min-h-[72px] cursor-pointer items-center gap-4 border-b border-solid border-border px-4 py-3 last:border-b-0 hover:bg-surface focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary"
                                         >
                                             <span className="flex min-w-0 flex-1 flex-col gap-[2px]">
-                                                <span className="text-[15px] leading-5 font-semibold text-text">
+                                                <span className="text-[14px] leading-[18px] font-medium text-text">
                                                     {row.subject} · {row.class}
                                                 </span>
                                                 <span className="text-[13px] leading-4 text-text-muted">

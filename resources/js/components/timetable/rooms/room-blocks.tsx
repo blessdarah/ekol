@@ -108,7 +108,7 @@ export function RoomBlocks({ panel }: { panel: RoomPanelModel }) {
                             }
                         }}
                         placeholder={t('Reason, such as cleaning')}
-                        className="h-9 min-w-[180px] flex-1 rounded-md border border-solid border-border bg-white px-[10px] text-[13px] text-text outline-none focus:border-primary"
+                        className="h-9 min-w-[180px] flex-1 rounded-md border border-solid border-border bg-white px-[10px] text-[14px] font-normal text-text outline-none focus:border-primary"
                     />
                     <div className="flex items-center gap-3">
                         <button

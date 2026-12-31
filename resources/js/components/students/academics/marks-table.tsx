@@ -46,7 +46,7 @@ export function MarksTable({ academics }: { academics: StudentAcademics }) {
                                 className={`flex h-[52px] shrink-0 items-center gap-4 border-b border-solid border-border px-4 ${tableRowClass({ index: position })}`}
                             >
                                 <span className="flex min-w-0 flex-1 items-center gap-[10px]">
-                                    <span className="truncate text-[15px] leading-5 text-text">
+                                    <span className="truncate text-[14px] leading-[18px] font-medium text-text">
                                         {subject.subject}
                                     </span>
                                     {subject.kind && (
