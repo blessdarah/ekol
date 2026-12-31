@@ -65,7 +65,7 @@ export function GuardiansSection({
                                         phone: e.target.value,
                                     })
                                 }
-                                className={`${smallInputClass} font-mono`}
+                                className={`${smallInputClass} tabular-nums`}
                             />
                         </label>
                         <label

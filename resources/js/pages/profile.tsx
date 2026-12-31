@@ -293,7 +293,7 @@ function Profile({ profile, schools }: ProfileProps) {
                                 'To change it, ask your school’s administrator.',
                             )}
                         >
-                            <span className="flex h-10 items-center justify-between gap-2 rounded-md border border-solid border-border bg-surface px-3 text-[16px] leading-5 font-normal text-text-muted">
+                            <span className="flex h-10 items-center justify-between gap-2 rounded-md border border-solid border-border bg-surface px-3 text-[14px] leading-[18px] font-normal text-text-muted">
                                 <span className="truncate">
                                     {profile.email ?? '—'}
                                 </span>
@@ -328,7 +328,7 @@ function Profile({ profile, schools }: ProfileProps) {
                                 onChange={(e) =>
                                     form.setData('phone', e.target.value)
                                 }
-                                className={`${fieldInputClass} font-mono`}
+                                className={`${fieldInputClass} tabular-nums`}
                             />
                         </Field>
                     </div>

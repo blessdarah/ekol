@@ -43,7 +43,7 @@ const CHANNELS = [
 ];
 
 const contactInputClass =
-    'h-[44px] w-full rounded-md border border-solid border-border bg-white px-[14px] font-mono text-[14px] text-text outline-none focus:border-primary';
+    'h-[44px] w-full rounded-md border border-solid border-border bg-white px-[14px] tabular-nums text-[14px] font-normal text-text outline-none focus:border-primary';
 
 function Access({
     yearLabel,

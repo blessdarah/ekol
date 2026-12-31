@@ -67,7 +67,7 @@ export function TopicEditor(props: TopicEditorProps) {
                                           ),
                             })
                         }
-                        className={`${smallInput} w-[64px] font-mono`}
+                        className={`${smallInput} w-[64px] tabular-nums`}
                     />
                 </label>
                 <label className="flex flex-col gap-1 text-[12px] font-medium text-text">
@@ -86,7 +86,7 @@ export function TopicEditor(props: TopicEditorProps) {
                                           ),
                             })
                         }
-                        className={`${smallInput} w-[64px] font-mono`}
+                        className={`${smallInput} w-[64px] tabular-nums`}
                     />
                 </label>
                 <label className="flex flex-col gap-1 text-[12px] font-medium text-text">
@@ -108,7 +108,7 @@ export function TopicEditor(props: TopicEditorProps) {
                                         ) || 0,
                                 })
                             }
-                            className={`${smallInput} w-[64px] font-mono`}
+                            className={`${smallInput} w-[64px] tabular-nums`}
                         />
                     )}
                 </label>

@@ -50,7 +50,7 @@ export const smallLabelClass =
     'text-[12px] leading-4 font-medium text-text-muted';
 
 export const smallInputClass =
-    'h-9 w-full rounded-md border border-solid border-border bg-white px-[10px] text-[14px] leading-[18px] text-text outline-none focus:border-primary';
+    'h-9 w-full rounded-md border border-solid border-border bg-white px-[10px] text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 export function useStructureLevels({
     yearLabel,

@@ -117,7 +117,7 @@ export function AmountsByLevel({ fees }: { fees: FeeStructure }) {
                                                         })
                                                     }
                                                     placeholder="—"
-                                                    className={`h-9 w-full rounded-md border border-solid bg-white px-[10px] text-right font-mono text-[14px] leading-[18px] text-text outline-none placeholder:text-text-muted focus:border-primary ${error ? 'border-danger' : 'border-border'}`}
+                                                    className={`h-9 w-full rounded-md border border-solid bg-white px-[10px] text-right text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none placeholder:text-text-muted focus:border-primary ${error ? 'border-danger' : 'border-border'}`}
                                                 />
                                                 <ErrorText message={error} />
                                             </span>

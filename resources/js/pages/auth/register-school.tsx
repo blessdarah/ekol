@@ -167,7 +167,7 @@ export default function RegisterSchool({
                                                 check(e.target.value)
                                             }
                                             placeholder={t('gbhs-bamenda')}
-                                            className={`${inputClass} rounded-r-none border-r-0 font-mono`}
+                                            className={`${inputClass} rounded-r-none border-r-0 tabular-nums`}
                                         />
                                         <span className="flex h-9 shrink-0 items-center rounded-r-lg border border-solid border-border bg-surface px-3 font-mono text-[13px] text-text-muted">
                                             .{parentDomain}

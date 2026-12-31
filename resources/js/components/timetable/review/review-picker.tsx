@@ -46,7 +46,7 @@ export function ReviewPicker({
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder={t('Find a :noun', { noun })}
-                className="h-[34px] shrink-0 rounded-md border border-solid border-border px-[10px] text-[13px] leading-4 text-text outline-none placeholder:text-text-muted focus:border-primary"
+                className="h-[34px] shrink-0 rounded-md border border-solid border-border px-[10px] text-[14px] leading-[18px] font-normal text-text outline-none placeholder:text-text-muted focus:border-primary"
             />
             <div className="flex max-h-[420px] flex-col gap-1 overflow-y-auto">
                 {listed.map((row) => {

@@ -31,7 +31,7 @@ export function SeriesDetails({ model }: { model: SeriesEditModel }) {
                         onChange={(e) =>
                             setData('code', e.target.value.toUpperCase())
                         }
-                        className={`${fieldInputClass} font-mono`}
+                        className={`${fieldInputClass} tabular-nums`}
                     />
                 </label>
                 <label
@@ -143,7 +143,7 @@ export function SeriesDetails({ model }: { model: SeriesEditModel }) {
                         onChange={(e) =>
                             setData('min_subjects', e.target.value)
                         }
-                        className={`${fieldInputClass} font-mono`}
+                        className={`${fieldInputClass} tabular-nums`}
                     />
                 </label>
                 <label
@@ -158,7 +158,7 @@ export function SeriesDetails({ model }: { model: SeriesEditModel }) {
                         onChange={(e) =>
                             setData('max_subjects', e.target.value)
                         }
-                        className={`${fieldInputClass} font-mono`}
+                        className={`${fieldInputClass} tabular-nums`}
                     />
                 </label>
             </div>

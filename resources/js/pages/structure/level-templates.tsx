@@ -302,7 +302,7 @@ function LevelTemplates({
                                                             e.target.value,
                                                     })
                                                 }
-                                                className="h-7 w-12 rounded-sm border border-solid border-border bg-white px-1 font-mono text-[13px] text-text outline-none focus:border-primary"
+                                                className="h-7 w-12 rounded-sm border border-solid border-border bg-white px-1 text-[14px] font-normal text-text tabular-nums outline-none focus:border-primary"
                                             />
                                         ) : (
                                             <span className="font-mono text-[13px] leading-4 text-text-muted">

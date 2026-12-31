@@ -381,7 +381,7 @@ function Roster({ yearLabel, counts, filters, roles, staff }: RosterProps) {
                                             onClick={(event) =>
                                                 event.stopPropagation()
                                             }
-                                            className="truncate text-[14px] leading-[1.35] font-semibold text-text hover:underline"
+                                            className="truncate text-[14px] leading-[18px] font-medium text-text hover:underline"
                                         >
                                             {row.name}
                                         </Link>

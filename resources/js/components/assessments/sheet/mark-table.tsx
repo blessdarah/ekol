@@ -130,7 +130,7 @@ export function MarkTable({ model }: { model: MarkSheetModel }) {
                                                             ]?.focus();
                                                         }
                                                     }}
-                                                    className={`h-8 w-full rounded-sm border border-solid px-[10px] text-right font-mono text-[14px] leading-[18px] outline-none focus:border-2 focus:border-primary disabled:bg-surface ${
+                                                    className={`h-8 w-full rounded-sm border border-solid px-[10px] text-right text-[14px] leading-[18px] font-normal tabular-nums outline-none focus:border-2 focus:border-primary disabled:bg-surface ${
                                                         over
                                                             ? 'border-danger bg-danger-tint text-danger'
                                                             : below
@@ -175,7 +175,7 @@ export function MarkTable({ model }: { model: MarkSheetModel }) {
                                                     placeholder={t(
                                                         'Add a remark…',
                                                     )}
-                                                    className="h-8 w-full rounded-sm bg-transparent text-[13px] leading-4 text-text outline-none placeholder:text-text-muted focus:bg-white focus:px-2 focus:outline focus:outline-1 focus:outline-primary"
+                                                    className="h-8 w-full rounded-sm bg-transparent text-[14px] leading-[18px] font-normal text-text outline-none placeholder:text-text-muted focus:bg-white focus:px-2 focus:outline focus:outline-1 focus:outline-primary"
                                                 />
                                             ) : (
                                                 <span className="text-[13px] leading-4 text-text-muted">

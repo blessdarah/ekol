@@ -283,7 +283,7 @@ function AnnouncementForm({ teachers, today, announcement }: FormProps) {
                                     onChange={(event) =>
                                         setData(bodyField, event.target.value)
                                     }
-                                    className={`w-full rounded-md border border-solid bg-white px-3 py-2 text-[16px] leading-6 text-text outline-none focus:border-primary ${errors[bodyField] ? 'border-danger' : 'border-border'}`}
+                                    className={`w-full rounded-md border border-solid bg-white px-3 py-2 text-[14px] leading-6 font-normal text-text outline-none focus:border-primary ${errors[bodyField] ? 'border-danger' : 'border-border'}`}
                                 />
                                 <ErrorText message={errors[bodyField]} />
                             </div>

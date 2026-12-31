@@ -178,8 +178,8 @@ export function DateInput({
 
     const triggerClass =
         size === 'compact'
-            ? `h-7 rounded-sm border border-solid border-border bg-white px-1 font-mono text-[12px] text-text outline-none focus:border-primary ${className}`
-            : `h-10 w-full rounded-md border border-solid border-border bg-white px-3 text-[16px] leading-5 text-text outline-none focus:border-primary ${className}`;
+            ? `h-7 rounded-sm border border-solid border-border bg-white px-1 text-[14px] leading-[18px] font-normal text-text tabular-nums outline-none focus:border-primary ${className}`
+            : `h-10 w-full rounded-md border border-solid border-border bg-white px-3 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary ${className}`;
 
     return (
         <div ref={box}>

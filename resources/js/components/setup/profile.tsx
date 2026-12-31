@@ -124,7 +124,7 @@ export function ProfileZone({ school }: { school: SchoolProp }) {
                         onChange={(e) =>
                             save({ ...data, name: e.target.value })
                         }
-                        className="w-full border-b border-solid border-transparent bg-transparent text-[16px] leading-5 font-semibold text-text outline-none hover:border-border focus:border-primary"
+                        className="w-full border-b border-solid border-transparent bg-transparent text-[14px] leading-[18px] font-semibold text-text outline-none hover:border-border focus:border-primary"
                     />
                     <input
                         type="text"
@@ -135,7 +135,7 @@ export function ProfileZone({ school }: { school: SchoolProp }) {
                         onChange={(e) =>
                             save({ ...data, motto: e.target.value })
                         }
-                        className="w-full border-b border-solid border-transparent bg-transparent text-[13px] leading-4 text-text italic outline-none placeholder:text-text-muted placeholder:not-italic hover:border-border focus:border-primary"
+                        className="w-full border-b border-solid border-transparent bg-transparent text-[14px] leading-[18px] font-normal text-text italic outline-none placeholder:text-text-muted placeholder:not-italic hover:border-border focus:border-primary"
                     />
                     <div className="flex flex-wrap items-center gap-2">
                         <label

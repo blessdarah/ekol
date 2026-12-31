@@ -178,7 +178,7 @@ export function ClassEditor({
                         min={1}
                         value={data.capacity}
                         onChange={(e) => setData('capacity', e.target.value)}
-                        className={`${smallInputClass} font-mono`}
+                        className={`${smallInputClass} tabular-nums`}
                     />
                 </label>
             </div>
@@ -259,7 +259,7 @@ export function ClassEditor({
                                         capacity: e.target.value,
                                     })
                                 }
-                                className={`${smallInputClass} font-mono`}
+                                className={`${smallInputClass} tabular-nums`}
                             />
                         </label>
                         <button

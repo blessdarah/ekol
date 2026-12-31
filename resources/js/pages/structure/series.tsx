@@ -140,7 +140,7 @@ function SeriesByLevel({
                                     setSearch(event.target.value)
                                 }
                                 placeholder={t('Code or name')}
-                                className="h-9 w-[200px] rounded-md border border-solid border-border bg-white px-3 text-[14px] text-text outline-none focus:border-primary"
+                                className="h-9 w-[200px] rounded-md border border-solid border-border bg-white px-3 text-[14px] font-normal text-text outline-none focus:border-primary"
                             />
                         </label>
                         <span className="flex-1" />

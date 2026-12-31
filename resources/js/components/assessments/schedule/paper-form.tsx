@@ -79,7 +79,7 @@ export function PaperForm({
                         type="time"
                         value={data.starts_at}
                         onChange={(e) => setData('starts_at', e.target.value)}
-                        className={`${inputClass} font-mono`}
+                        className={`${inputClass} tabular-nums`}
                     />
                 </label>
             </div>
@@ -95,7 +95,7 @@ export function PaperForm({
                         step={0.5}
                         value={data.hours}
                         onChange={(e) => setData('hours', e.target.value)}
-                        className={`${inputClass} font-mono`}
+                        className={`${inputClass} tabular-nums`}
                     />
                 </label>
                 <div

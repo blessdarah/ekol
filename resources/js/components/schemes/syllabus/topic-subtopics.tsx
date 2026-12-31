@@ -41,7 +41,7 @@ export function TopicSubtopics({ editor }: { editor: TopicEditorModel }) {
                                     0,
                             })
                         }
-                        className={`${smallInput} w-[56px] font-mono`}
+                        className={`${smallInput} w-[56px] tabular-nums`}
                     />
                     <button
                         type="button"

@@ -102,7 +102,7 @@ export const MONTHS = [
 export const DAY_MS = 86_400_000;
 
 export const dateInputClass =
-    'h-7 rounded-sm border border-solid border-border bg-white px-1 font-mono text-[12px] text-text outline-none focus:border-primary';
+    'h-7 rounded-sm border border-solid border-border bg-white px-1 tabular-nums text-[14px] font-normal text-text outline-none focus:border-primary';
 
 export const linkClass =
     'text-[13px] leading-4 font-medium text-primary hover:underline';

@@ -90,7 +90,7 @@ export function TermCard({
                         aria-label={t('Term name')}
                         value={term.label}
                         onChange={(e) => onChange({ label: e.target.value })}
-                        className={`${dateInputClass} w-full font-sans`}
+                        className={`${dateInputClass} w-full`}
                     />
                     <DateInput
                         aria-label={t(':label starts', { label: term.label })}
@@ -341,7 +341,7 @@ export function YearZone({
                         onChange={(e) =>
                             setDraft({ ...draft, label: e.target.value })
                         }
-                        className="h-[34px] w-24 rounded-md border border-solid border-border px-3 font-mono text-[14px] text-text outline-none focus:border-primary"
+                        className="h-[34px] w-24 rounded-md border border-solid border-border px-3 text-[14px] font-normal text-text tabular-nums outline-none focus:border-primary"
                     />
                     <DateInput
                         aria-label={t('Year starts')}

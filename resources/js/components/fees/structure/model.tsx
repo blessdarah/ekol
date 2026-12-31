@@ -62,7 +62,7 @@ export const linkClass =
     'text-[13px] leading-4 font-medium text-primary hover:underline';
 
 export const selectClass =
-    'h-9 min-w-0 rounded-md border border-solid border-border bg-white px-2 text-[13px] leading-4 text-text outline-none focus:border-primary';
+    'h-9 min-w-0 rounded-md border border-solid border-border bg-white px-2 text-[14px] leading-[18px] font-normal text-text outline-none focus:border-primary';
 
 export const moveClass =
     'flex h-[17px] w-6 items-center justify-center rounded-sm text-[10px] leading-none text-text-muted hover:bg-surface hover:text-text disabled:opacity-30 disabled:hover:bg-transparent';

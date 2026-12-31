@@ -72,7 +72,7 @@ export function StudentBackground({
                                             e.target.value,
                                         )
                                     }
-                                    className={`${fieldInputClass} text-[14px]`}
+                                    className={fieldInputClass}
                                 />
                             </label>
                         </div>
@@ -135,7 +135,7 @@ export function StudentBackground({
                                             e.target.value,
                                         )
                                     }
-                                    className={`${fieldInputClass} font-mono`}
+                                    className={`${fieldInputClass} tabular-nums`}
                                 />
                             </label>
                         </div>
