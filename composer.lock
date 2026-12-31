@@ -1180,16 +1180,16 @@
         },
         {
             "name": "giggsey/locale",
-            "version": "2.9.0",
+            "version": "2.11.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/giggsey/Locale.git",
-                "reference": "fe741e99ae6ccbe8132f3d63d8ec89924e689778"
+                "reference": "a1e16c0066d488ff6efe5bd335b1b21527c12a60"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/giggsey/Locale/zipball/fe741e99ae6ccbe8132f3d63d8ec89924e689778",
-                "reference": "fe741e99ae6ccbe8132f3d63d8ec89924e689778",
+                "url": "https://api.github.com/repos/giggsey/Locale/zipball/a1e16c0066d488ff6efe5bd335b1b21527c12a60",
+                "reference": "a1e16c0066d488ff6efe5bd335b1b21527c12a60",
                 "shasum": ""
             },
             "require": {
@@ -1232,9 +1232,9 @@
             "description": "Locale functions required by libphonenumber-for-php",
             "support": {
                 "issues": "https://github.com/giggsey/Locale/issues",
-                "source": "https://github.com/giggsey/Locale/tree/2.9.0"
+                "source": "https://github.com/giggsey/Locale/tree/2.11.0"
             },
-            "time": "2026-02-24T15:32:13+00:00"
+            "time": "2026-12-30T14:01:40+00:00"
         },
         {
             "name": "graham-campbell/result-type",
